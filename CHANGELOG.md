@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Implement support for FlatGeobuf visualization
+
 ### Changed
 
 - `getRequestUrl` is called for each tile URL once the placeholders are filled instead of for tile URL templates

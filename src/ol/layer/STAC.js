@@ -1,6 +1,7 @@
 /**
  * @module ol/layer/STAC
  */
+import {createLoader} from 'flatgeobuf/lib/mjs/ol.js';
 import {PMTilesRasterSource, PMTilesVectorSource} from 'ol-pmtiles';
 import {isEmpty} from 'ol/extent.js';
 import GeoJSON from 'ol/format/GeoJSON.js';
@@ -12,6 +13,7 @@ import TileLayer from 'ol/layer/Tile.js';
 import VectorLayer from 'ol/layer/Vector.js';
 import VectorTileLayer from 'ol/layer/VectorTile.js';
 import WebGLTileLayer from 'ol/layer/WebGLTile.js';
+import {bbox as bboxStrategy} from 'ol/loadingstrategy.js';
 import GeoTIFF from 'ol/source/GeoTIFF.js';
 import StaticImage from 'ol/source/ImageStatic.js';
 import TileJSON from 'ol/source/TileJSON.js';
@@ -25,6 +27,7 @@ import create, {Asset, Link} from 'stac-js';
 import {fixGeoJson, toGeoJSON, unionBoundingBox} from 'stac-js/src/geo.js';
 import {toAbsolute} from 'stac-js/src/http.js';
 import {
+  flatGeobufMediaType,
   geojsonMediaType,
   geotiffMediaTypes,
   wozMediaTypes,
@@ -1488,6 +1491,32 @@ class STACLayer extends LayerGroup {
   }
 
   /**
+   * @param {Asset} [asset] A STAC Asset
+   * @return {Promise<Layer|undefined>} Resolves with a Layer or undefined when complete.
+   * @private
+   */
+  async addFlatGeobuf_(asset) {
+    try {
+      const source = new VectorSource();
+      const loader = createLoader(
+        null,
+        source,
+        asset.getAbsoluteUrl(),
+        bboxStrategy,
+      );
+      source.setLoader(loader);
+      const layer = new VectorLayer({
+        source,
+        style: defaultCollectionStyle,
+      });
+      this.addLayer_(layer, asset);
+      return layer;
+    } catch (error) {
+      this.handleError_(error);
+    }
+  }
+
+  /**
    * Creates the options for a GeoJSON vector layer from the given GeoJSON object.
    *
    * @param {GeoJSON} [geojson] The GeoJSON object.
@@ -1791,6 +1820,9 @@ class STACLayer extends LayerGroup {
         if (ref.isType(geojsonMediaType)) {
           return await this.addGeoJson_(ref);
         }
+        if (ref.isType(flatGeobufMediaType)) {
+          return await this.addFlatGeobuf_(ref);
+        }
         if (ref.isType(geotiffMediaTypes)) {
           return await this.addGeoTiff_(ref);
         }
@@ -1840,6 +1872,15 @@ class STACLayer extends LayerGroup {
           const geozarr = data.getDefaultGeoFile('geozarr', true, false);
           if (geozarr) {
             layer = await this.addGeoZarr_(geozarr, true);
+          }
+        }
+        // Try to visualize the first FlatGeobuf
+        if (!layer) {
+          const fgb = data
+            .getAssets()
+            .find((asset) => asset.isType(flatGeobufMediaType));
+          if (fgb) {
+            layer = await this.addFlatGeobuf_(fgb);
           }
         }
         // Show web map links if available
