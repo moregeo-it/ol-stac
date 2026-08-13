@@ -1508,12 +1508,23 @@ class STACLayer extends LayerGroup {
    */
   async addFlatGeobuf_(asset) {
     try {
+      let dataExtent = this.getData()?.getBoundingBox();
+      if (Array.isArray(dataExtent) && dataExtent.length === 6) {
+        // Convert 3D to 2D bounding box
+        dataExtent = [
+          dataExtent[0],
+          dataExtent[1],
+          dataExtent[3],
+          dataExtent[4],
+        ];
+      }
       /**
        * @type {import('../source/FlatGeobuf.js').FlatGeobufOptions}
        */
       let options = {
         url: asset.getAbsoluteUrl(),
         maxFeatures: this.flatGeobufMaxFeatures_,
+        dataExtent,
         projection: await getProjection(asset),
         attributions:
           asset.getMetadata('attribution') ||

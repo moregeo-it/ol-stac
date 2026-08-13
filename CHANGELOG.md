@@ -10,7 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Implement support for FlatGeobuf visualization, loads features for the visible map extent
-  through HTTP range requests, limited by the new `flatGeobufMaxFeatures` option
+  through HTTP range requests, limited by the new `flatGeobufMaxFeatures` option.
+  Handles very large files (verified with 12 GB / 11 million features) by estimating the
+  number of features in the view and deferring loading until sufficiently zoomed in
 
 ### Changed
 

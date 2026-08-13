@@ -1,0 +1,12 @@
+---
+layout: example.html
+title: STAC Item with a very large FlatGeobuf asset
+shortdesc: Rendering a STAC Item with a 12 GB FlatGeobuf asset (11 million features)
+docs: >
+  For very large FlatGeobuf files, no features are loaded until the map is zoomed in far enough,
+  as even a limited query is expensive when large parts of the spatial index need to be traversed.
+  The number of features in the view is estimated from the feature count in the FlatGeobuf header
+  and the STAC bounding box. Zoom into the US to see features appear.
+tags: "stac, stac item, flatgeobuf, assets"
+---
+<div id="map" class="map"></div>
