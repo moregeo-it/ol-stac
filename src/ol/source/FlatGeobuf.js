@@ -1,10 +1,18 @@
 /**
  * @module ol/source/FlatGeobuf
  */
+import Config from 'flatgeobuf/lib/mjs/config.js';
 import {HttpReader} from 'flatgeobuf/lib/mjs/http-reader.js';
 import {getFromFeatureFn} from 'flatgeobuf/lib/mjs/ol/feature.js';
+import {streamSearch} from 'flatgeobuf/lib/mjs/packedrtree.js';
 import Feature from 'ol/Feature.js';
-import {equals, getArea, getIntersection, isEmpty} from 'ol/extent.js';
+import {
+  containsExtent,
+  equals,
+  getArea,
+  getIntersection,
+  isEmpty,
+} from 'ol/extent.js';
 import {bbox as bboxStrategy} from 'ol/loadingstrategy.js';
 import {
   fromEPSGCode,
@@ -56,6 +64,124 @@ const maxLoadDuration = 15000;
  * @type {number}
  */
 const loadDebounceDelay = 250;
+
+/**
+ * The maximum (approximate) amount of geometry data to load per view in bytes.
+ * `maxFeatures` alone doesn't limit the amount of data loaded as individual
+ * features can be very large (e.g. complex MultiPolygons). Loading resumes
+ * once the map view changes.
+ * @type {number}
+ */
+const maxLoadSize = 10 * 1024 * 1024;
+
+/**
+ * The maximum size of a feature batch request in bytes.
+ * @type {number}
+ */
+const maxBatchSize = 2 * 1024 * 1024;
+
+/**
+ * Streams the features that intersect the given rect.
+ *
+ * Unlike `HttpReader.selectBbox`, which downloads all features intersecting
+ * the rect as soon as the iteration starts, the features are only requested
+ * (in size-limited batches) as they are consumed. This way stopping the
+ * iteration early (e.g. due to `maxFeatures`) doesn't download the rest.
+ *
+ * @param {HttpReader} reader The reader to stream from.
+ * @param {import("flatgeobuf/lib/mjs/packedrtree.js").Rect} rect The rect to query.
+ * @param {boolean} nocache Whether to disable the HTTP cache.
+ * @yields {{id: number, feature: import("flatgeobuf/lib/mjs/flat-geobuf/feature.js").Feature}} The features.
+ */
+async function* selectBbox(reader, rect, nocache) {
+  const indexClient = reader.buildFeatureClient(nocache);
+  const indexOffset = reader.lengthBeforeTree();
+  const readNode = (start, length) =>
+    indexClient.getRange(indexOffset + start, length, 0, 'index');
+  const results = streamSearch(
+    reader.header.featuresCount,
+    reader.header.indexNodeSize,
+    rect,
+    readNode,
+  );
+  // Group the search results into batches of nearby features,
+  // like HttpReader.selectBbox does, but limited in size.
+  const threshold = Config.global.extraRequestThreshold();
+  /**
+   * @type {Array<Array<[number, number, number]>>}
+   */
+  const batches = [];
+  /**
+   * @type {Array<[number, number, number]>}
+   */
+  let batch = [];
+  let batchStart = 0;
+  for await (const [featureOffset, index, size] of results) {
+    const featureSize = size || 4;
+    if (batch.length > 0) {
+      const [lastOffset, lastSize] = batch[batch.length - 1];
+      if (
+        featureOffset - (lastOffset + lastSize) > threshold ||
+        featureOffset + featureSize - batchStart > maxBatchSize
+      ) {
+        batches.push(batch);
+        batch = [];
+      }
+    }
+    if (batch.length === 0) {
+      batchStart = featureOffset;
+    }
+    batch.push([featureOffset, featureSize, index]);
+  }
+  if (batch.length > 0) {
+    batches.push(batch);
+  }
+  for (const batch of batches) {
+    yield* reader.readFeatureBatch(batch, nocache);
+  }
+}
+
+/**
+ * Subtracts the covers from the given extent and returns the remaining parts.
+ * @param {Extent} extent The extent to subtract from.
+ * @param {Array<Extent>} covers The extents to subtract.
+ * @return {Array<Extent>} The parts of the extent that are not covered.
+ */
+function subtractExtents(extent, covers) {
+  let parts = [extent];
+  for (const cover of covers) {
+    /**
+     * @type {Array<Extent>}
+     */
+    const remaining = [];
+    for (const part of parts) {
+      const overlap = getIntersection(part, cover);
+      if (isEmpty(overlap)) {
+        remaining.push(part);
+        continue;
+      }
+      if (part[0] < overlap[0]) {
+        remaining.push([part[0], part[1], overlap[0], part[3]]);
+      }
+      if (overlap[2] < part[2]) {
+        remaining.push([overlap[2], part[1], part[2], part[3]]);
+      }
+      if (part[1] < overlap[1]) {
+        remaining.push([overlap[0], part[1], overlap[2], overlap[1]]);
+      }
+      if (overlap[3] < part[3]) {
+        remaining.push([overlap[0], overlap[3], overlap[2], part[3]]);
+      }
+    }
+    parts = remaining;
+    if (parts.length === 0 || parts.length > 16) {
+      // Fully covered, or too fragmented to keep subtracting
+      // (a bit of re-loading is cheaper than many tiny queries).
+      break;
+    }
+  }
+  return parts;
+}
 
 /**
  * @typedef {Object} FlatGeobufOptions
@@ -145,6 +271,14 @@ export function createFlatGeobufSource(options) {
   let complete = false;
   // Identifies the most recent loader call for the debounce.
   let lastCallId = 0;
+  // The areas (in the data projection) for which all features have been
+  // loaded already. Newly requested extents only query the parts that are
+  // not covered yet, so that zooming out or panning back doesn't load
+  // the same features again.
+  /**
+   * @type {Array<Extent>}
+   */
+  const covered = [];
 
   const source = new VectorSource({
     attributions: options.attributions,
@@ -157,6 +291,18 @@ export function createFlatGeobufSource(options) {
       paused.shift();
     }
     source.removeLoadedExtent(extent);
+  };
+
+  const addCovered = (dataExtent) => {
+    for (let i = covered.length - 1; i >= 0; i--) {
+      if (containsExtent(dataExtent, covered[i])) {
+        covered.splice(i, 1);
+      }
+    }
+    covered.push(dataExtent);
+    if (covered.length > 16) {
+      covered.shift();
+    }
   };
 
   const loader = async (extent, resolution, projection, success, failure) => {
@@ -256,42 +402,78 @@ export function createFlatGeobufSource(options) {
           minY = -Infinity;
           maxY = Infinity;
         }
-        // Estimate the number of features in the view (assuming a uniform
+        // Only query the parts of the extent that haven't been loaded yet,
+        // so that e.g. zooming out doesn't load the same features again.
+        const queryExtent = [minX, minY, maxX, maxY];
+        const parts = subtractExtents(queryExtent, covered);
+        if (parts.length === 0) {
+          success([]);
+          return;
+        }
+        // Estimate the number of features to load (assuming a uniform
         // distribution) and skip loading if it exceeds maxFeatures by far,
         // until the map view has changed (i.e. zoomed in far enough).
         const count = reader.header.featuresCount;
         if (dataExtent && count > maxFeatures * skipEstimateFactor) {
           const dataArea = getArea(dataExtent);
-          const queryExtent = getIntersection(
-            [minX, minY, maxX, maxY],
-            dataExtent,
-          );
-          const estimate = isEmpty(queryExtent)
-            ? 0
-            : dataArea > 0
-              ? (count * getArea(queryExtent)) / dataArea
-              : 0;
+          let estimate = 0;
+          for (const part of parts) {
+            const overlap = getIntersection(part, dataExtent);
+            if (!isEmpty(overlap) && dataArea > 0) {
+              estimate += (count * getArea(overlap)) / dataArea;
+            }
+          }
           if (estimate > maxFeatures * skipEstimateFactor) {
             pause(extent, resolution);
             success([]);
             return;
           }
         }
-        const rect = {minX, minY, maxX, maxY};
         const startTime = Date.now();
-        for await (const item of reader.selectBbox(rect)) {
-          features.push(
-            /** @type {Feature} */ (
+        let size = 0;
+        let limited = false;
+        for (const part of parts) {
+          const rect = {
+            minX: part[0],
+            minY: part[1],
+            maxX: part[2],
+            maxY: part[3],
+          };
+          for await (const item of selectBbox(
+            reader,
+            rect,
+            options.nocache === true,
+          )) {
+            const feature = /** @type {Feature} */ (
               toFeature(item.id, item.feature, reader.header)
-            ),
-          );
-          if (
-            features.length >= maxFeatures ||
-            Date.now() - startTime > maxLoadDuration
-          ) {
+            );
+            features.push(feature);
+            // Approximate the amount of loaded data through the coordinates
+            const geometry = feature.getGeometry();
+            if (geometry && 'getFlatCoordinates' in geometry) {
+              size +=
+                /** @type {import("ol/geom/SimpleGeometry.js").default} */ (
+                  geometry
+                ).getFlatCoordinates().length * 8;
+            }
+            if (
+              features.length >= maxFeatures ||
+              size >= maxLoadSize ||
+              Date.now() - startTime > maxLoadDuration
+            ) {
+              limited = true;
+              break;
+            }
+          }
+          if (limited) {
             pause(extent, resolution);
             break;
           }
+          addCovered(part);
+        }
+        if (!limited) {
+          // Compact the individual parts into the full queried extent
+          addCovered(queryExtent);
         }
       } else {
         // Without a spatial index the whole file must be loaded (once).
