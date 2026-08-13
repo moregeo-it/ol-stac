@@ -30,7 +30,10 @@
  * @see {@link https://openlayers.org/en/latest/apidoc/module-ol_source_XYZ-XYZ.html}
  */
 /**
- * @typedef {GeoTIFFOptions|GeoZarrOptions|ImageStaticOptions|TileJSONOptions|TileWMSOptions|WMTSOptions|XYZOptions|Object<string, *>} SourceOptions
+ * @typedef {import("./FlatGeobuf.js").FlatGeobufOptions} FlatGeobufOptions
+ */
+/**
+ * @typedef {FlatGeobufOptions|GeoTIFFOptions|GeoZarrOptions|ImageStaticOptions|TileJSONOptions|TileWMSOptions|WMTSOptions|XYZOptions|Object<string, *>} SourceOptions
  */
 
 /**
@@ -39,6 +42,12 @@
  * @api
  */
 class SourceType {
+  /**
+   * FlatGeobuf
+   * @see {@link https://flatgeobuf.org}
+   * @api
+   */
+  static FlatGeobuf = new SourceType('FlatGeobuf');
   /**
    * GeoTiff
    * @see {@link https://openlayers.org/en/latest/apidoc/module-ol_source_GeoTIFF.html}

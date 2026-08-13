@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Implement support for FlatGeobuf visualization
+- Implement support for FlatGeobuf visualization, loads features for the visible map extent
+  through HTTP range requests, limited by the new `flatGeobufMaxFeatures` option
 
 ### Changed
 

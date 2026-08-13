@@ -1,7 +1,6 @@
 /**
  * @module ol/layer/STAC
  */
-import {createLoader} from 'flatgeobuf/lib/mjs/ol.js';
 import {PMTilesRasterSource, PMTilesVectorSource} from 'ol-pmtiles';
 import {isEmpty} from 'ol/extent.js';
 import GeoJSON from 'ol/format/GeoJSON.js';
@@ -13,7 +12,6 @@ import TileLayer from 'ol/layer/Tile.js';
 import VectorLayer from 'ol/layer/Vector.js';
 import VectorTileLayer from 'ol/layer/VectorTile.js';
 import WebGLTileLayer from 'ol/layer/WebGLTile.js';
-import {bbox as bboxStrategy} from 'ol/loadingstrategy.js';
 import GeoTIFF from 'ol/source/GeoTIFF.js';
 import StaticImage from 'ol/source/ImageStatic.js';
 import TileJSON from 'ol/source/TileJSON.js';
@@ -27,7 +25,6 @@ import create, {Asset, Link} from 'stac-js';
 import {fixGeoJson, toGeoJSON, unionBoundingBox} from 'stac-js/src/geo.js';
 import {toAbsolute} from 'stac-js/src/http.js';
 import {
-  flatGeobufMediaType,
   geojsonMediaType,
   geotiffMediaTypes,
   wozMediaTypes,
@@ -41,6 +38,10 @@ import {
   createVectorTileLoadFunction,
 } from '../http.js';
 import {getProjection} from '../proj.js';
+import {
+  createFlatGeobufSource,
+  flatGeobufMediaType,
+} from '../source/FlatGeobuf.js';
 import SourceType from '../source/type.js';
 import {
   LABEL_EXTENSION,
@@ -155,6 +156,10 @@ import LayerType from './type.js';
  * Larger assets are not chosen for the default visualization, and selecting one explicitly through `dataSources`
  * reports an error through the `error` event (or renders through the tile server if `buildTileUrlTemplate`
  * and `useTileLayerAsFallback` are set). Set to `Infinity` to display assets of any size.
+ * @property {number} [flatGeobufMaxFeatures=10000] The maximum number of features to load from a
+ * FlatGeobuf asset for the current map view. Features are loaded per map view (extent) and loading
+ * stops once the limit is reached. Loading resumes when the map view changes, e.g. when zooming in.
+ * Set to `Infinity` to always load all features, which may crash the browser for large files.
  * @property {string|boolean|Array<Link|string>} [displayWebMapLink=false] Allow to display a layer
  * based on the information provided through the web map links extension.
  * If an array of links or link ids (property `id` in a Link Object) is provided, all corresponding layers will be shown.
@@ -355,6 +360,12 @@ class STACLayer extends LayerGroup {
      * @private
      */
     this.displayOverview_ = options.displayOverview === false ? false : true;
+
+    /**
+     * @type {number}
+     * @private
+     */
+    this.flatGeobufMaxFeatures_ = options.flatGeobufMaxFeatures;
 
     /**
      * @type {string|boolean|Array<Link|string>}
@@ -1497,17 +1508,29 @@ class STACLayer extends LayerGroup {
    */
   async addFlatGeobuf_(asset) {
     try {
-      const source = new VectorSource();
-      const loader = createLoader(
-        null,
-        source,
-        asset.getAbsoluteUrl(),
-        bboxStrategy,
-      );
-      source.setLoader(loader);
+      /**
+       * @type {import('../source/FlatGeobuf.js').FlatGeobufOptions}
+       */
+      let options = {
+        url: asset.getAbsoluteUrl(),
+        maxFeatures: this.flatGeobufMaxFeatures_,
+        projection: await getProjection(asset),
+        attributions:
+          asset.getMetadata('attribution') ||
+          this.getData().getMetadata('attribution'),
+        onError: (error) => this.handleError_(error),
+      };
+      if (this.getSourceOptions_) {
+        // @ts-ignore
+        options = await this.getSourceOptions_(
+          SourceType.FlatGeobuf,
+          options,
+          asset,
+        );
+      }
       const layer = new VectorLayer({
-        source,
-        style: defaultCollectionStyle,
+        source: createFlatGeobufSource(options),
+        style: this.collectionStyle_,
       });
       this.addLayer_(layer, asset);
       return layer;
