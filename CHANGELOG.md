@@ -15,9 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Styles that reference a shown PMTiles or TileJSON web map link or GeoJSON asset are applied automatically
   (option `applyStyles`), and style assets requested through `dataSources` replace the style of the data they reference
 - Option `styleWebfonts` to load the web fonts that style assets use
-- Cloud Optimized Point Cloud (COPC) support through the new `COPCSource` and `COPCLayer`: point clouds are
-  rendered with WebGL 2, top-down or in a tilted (oblique) view that follows the rotation of the map,
-  colored by classification (from `classification:classes`), RGB, elevation or intensity
+- Cloud Optimized Point Cloud (COPC) support through [ol-copc](https://github.com/moregeo-it/ol-copc):
+  point clouds are rendered with WebGL 2, top-down or in a tilted (oblique) view that follows the rotation
+  of the map, colored by classification (from `classification:classes`), RGB, elevation or intensity
 - Option `tilt` and the methods `getTilt` and `setTilt` to show point clouds in a tilted view
 
 ### Fixed
