@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Styles that reference a shown PMTiles or TileJSON web map link or GeoJSON asset are applied automatically
   (option `applyStyles`), and style assets requested through `dataSources` replace the style of the data they reference
 - Option `styleWebfonts` to load the web fonts that style assets use
+- Cloud Optimized Point Cloud (COPC) support: point clouds are rendered top-down with a hillshade and colored by
+  classification (from `classification:classes`), RGB or elevation
 
 ### Changed
 
