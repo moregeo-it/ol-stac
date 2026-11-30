@@ -884,9 +884,11 @@ class STACLayer extends LayerGroup {
     const sourceBounds = new Map();
     switch (link.rel) {
       case 'pmtiles': {
-        const snapshot = JSON.stringify(options);
+        // Raster sources don't wrap by default, vector sources do
+        const baseOptions = Object.assign({wrapX: true}, options);
+        const snapshot = JSON.stringify(baseOptions);
         /** @type {*} */
-        let pmOptions = await updateOptions(SourceType.PMTiles, options);
+        let pmOptions = await updateOptions(SourceType.PMTiles, baseOptions);
         // Whether getSourceOptions reacted to SourceType.PMTiles,
         // see the backward compatibility handling below
         const handled = JSON.stringify(pmOptions) !== snapshot;
@@ -1161,6 +1163,7 @@ class STACLayer extends LayerGroup {
       convertToRGB: 'auto',
       loadMissingProjection: true,
       attributions: this.getAttributionFor_(asset),
+      wrapX: true,
     };
 
     const projection = await getProjection(asset);
@@ -1591,6 +1594,7 @@ class STACLayer extends LayerGroup {
 
     let options = getGeoZarrSourceOptionsFromAsset(asset, this.bands_);
     options.attributions = this.getAttributionFor_(asset);
+    options.wrapX = true;
     // Web-Optimized Zarr describes its bands in the store metadata,
     // everything else must declare what to render in the STAC metadata
     // (or provide it through getSourceOptions for explicitly selected assets)

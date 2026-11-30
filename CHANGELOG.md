@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - TileJSON links for vector tiles are shown as vector tile layers instead of being requested as images
 - Classified GeoTIFFs use nearest-neighbor resampling, so that no gaps appear between classes
+- GeoTIFF, GeoZarr and PMTiles raster layers repeat across the antimeridian like other layers
 
 ## [1.9.0] - 2026-11-06
 
