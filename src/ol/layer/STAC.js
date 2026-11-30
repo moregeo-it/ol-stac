@@ -789,7 +789,8 @@ class STACLayer extends LayerGroup {
     }
     const bbox = bboxes[0];
     /**
-     * @type {import("ol/source/ImageStatic.js").Options}
+     * wrapX requires OpenLayers > 10.11.0 and is ignored before.
+     * @type {import("ol/source/ImageStatic.js").Options & {wrapX?: boolean}}
      */
     let options = {
       url: this.getRequestUrlFor_(image.getAbsoluteUrl(), image),
@@ -797,6 +798,7 @@ class STACLayer extends LayerGroup {
       imageExtent: toOlExtent(bbox, projection),
       crossOrigin: this.crossOrigin_,
       attributions: this.getAttributionFor_(image),
+      wrapX: true,
     };
     const imageLoadFunction = this.createLoadFunction_(
       createImageLoadFunction,
