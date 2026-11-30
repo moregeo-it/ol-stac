@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- GeoTIFF, GeoZarr and PMTiles raster layers repeat across the antimeridian like other layers
+
 ## [1.9.0] - 2026-11-06
 
 ### Added
