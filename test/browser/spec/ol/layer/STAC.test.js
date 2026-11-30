@@ -986,6 +986,17 @@ describe('ol/layer/STAC', function () {
       expect(getCaptured(SourceType.GeoZarr).wrapX).to.equal(true);
     });
 
+    it('wraps preview images across the antimeridian', async function () {
+      const group = new STAC({
+        data: createItem({thumbnail: THUMBNAIL_ASSET}),
+        displayPreview: true,
+        getSourceOptions: captureSourceOptions,
+      });
+      group.on('error', () => {});
+      await waitFor(() => getCaptured(SourceType.ImageStatic));
+      expect(getCaptured(SourceType.ImageStatic).wrapX).to.equal(true);
+    });
+
     it('sets an imageLoadFunction for preview images', async function () {
       const group = new STAC({
         data: createItem({thumbnail: THUMBNAIL_ASSET}),
