@@ -107,3 +107,48 @@ export function createTileLoadFunction(getHeaders, onError = null) {
     load(img, src, getHeaders, onError);
   };
 }
+
+/**
+ * Creates a `tileLoadFunction` for vector tile sources (e.g. `ol/source/VectorTile`)
+ * that attaches the headers returned by the given function to the tile requests.
+ * The headers are requested per tile URL.
+ *
+ * @param {GetHeadersFn} getHeaders Returns the headers to send for a URL.
+ * @param {OnErrorFn|null} [onError] Called when a request failed.
+ * @return {function(import('ol/Tile.js').default, string): void} The tile load function.
+ * @api
+ */
+export function createVectorTileLoadFunction(getHeaders, onError = null) {
+  return (tile, src) => {
+    const vectorTile = /** @type {import('ol/VectorTile.js').default} */ (tile);
+    vectorTile.setLoader((extent, resolution, projection) => {
+      const headers = getHeaders(src);
+      fetch(src, hasHeaders(headers) ? {headers} : undefined)
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(
+              `Unexpected response from ${src}: ${response.status}`,
+            );
+          }
+          return response.arrayBuffer();
+        })
+        .then((data) => {
+          const features = vectorTile.getFormat().readFeatures(data, {
+            extent,
+            featureProjection: projection,
+          });
+          vectorTile.setFeatures(
+            /** @type {Array<import('ol/Feature.js').FeatureLike>} */ (
+              features
+            ),
+          );
+        })
+        .catch((error) => {
+          if (onError) {
+            onError(error);
+          }
+          vectorTile.onError();
+        });
+    });
+  };
+}

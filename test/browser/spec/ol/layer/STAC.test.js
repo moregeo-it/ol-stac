@@ -1,6 +1,7 @@
 import Map from 'ol/Map.js';
 import View from 'ol/View.js';
 import TileLayer from 'ol/layer/Tile.js';
+import VectorTileLayer from 'ol/layer/VectorTile.js';
 import {transformExtent} from 'ol/proj.js';
 import GeoTIFF from 'ol/source/GeoTIFF.js';
 import XYZ from 'ol/source/XYZ.js';
@@ -730,6 +731,107 @@ describe('ol/layer/STAC', function () {
       expect(urlCalls).to.deep.include({
         url: TILEJSON_DOC.tiles[0],
         isTemplate: true,
+      });
+    });
+
+    describe('with vector tiles', function () {
+      const VECTOR_DOC = {
+        tilejson: '3.0.0',
+        tiles: ['https://example.com/tiles/{z}/{x}/{y}.pbf'],
+        minzoom: 2,
+        maxzoom: 14,
+        attribution: 'Example',
+        vector_layers: [{id: 'sites', fields: {}}],
+      };
+
+      function respondWith(doc) {
+        fetchStub.mockImplementation(() =>
+          Promise.resolve(
+            new Response(JSON.stringify(doc), {
+              status: 200,
+              headers: {'Content-Type': 'application/json'},
+            }),
+          ),
+        );
+      }
+
+      async function getVectorTileLayer(group) {
+        await waitFor(() =>
+          group
+            .getLayersArray()
+            .some((layer) => layer instanceof VectorTileLayer),
+        );
+        return group
+          .getLayersArray()
+          .find((layer) => layer instanceof VectorTileLayer);
+      }
+
+      it('adds a vector tile layer for a manifest with vector_layers', async function () {
+        respondWith(VECTOR_DOC);
+        const group = new STAC({
+          data: createItem({}, [TILEJSON_LINK]),
+          displayWebMapLink: true,
+        });
+        group.on('error', () => {});
+        const source = (await getVectorTileLayer(group)).getSource();
+        expect(source.getUrls()).to.deep.equal(VECTOR_DOC.tiles);
+        expect(source.getTileGrid().getMinZoom()).to.equal(2);
+        expect(source.getTileGrid().getMaxZoom()).to.equal(14);
+        expect(source.getAttributions()()).to.deep.equal(['Example']);
+        expect(
+          group.getLayersArray().some((layer) => layer instanceof TileLayer),
+        ).to.equal(false);
+      });
+
+      it('adds a vector tile layer for .pbf and .mvt tile templates', async function () {
+        for (const ext of ['pbf', 'mvt']) {
+          respondWith({
+            tilejson: '2.2.0',
+            tiles: [`https://example.com/tiles/{z}/{x}/{y}.${ext}?key=1`],
+          });
+          const group = new STAC({
+            data: createItem({}, [TILEJSON_LINK]),
+            displayWebMapLink: true,
+          });
+          group.on('error', () => {});
+          await getVectorTileLayer(group);
+        }
+      });
+
+      it('rewrites the tile templates and attaches the request headers', async function () {
+        respondWith(VECTOR_DOC);
+        const group = new STAC({
+          data: createItem({}, [TILEJSON_LINK]),
+          displayWebMapLink: true,
+          getRequestUrl: (ref, url) => `${url}?token=1`,
+          getRequestHeaders: () => AUTH_HEADERS,
+        });
+        group.on('error', () => {});
+        const source = (await getVectorTileLayer(group)).getSource();
+        expect(source.getUrls()).to.deep.equal([
+          'https://example.com/tiles/{z}/{x}/{y}.pbf?token=1',
+        ]);
+        const loaded = vi.fn();
+        const tile = {
+          setLoader: loaded,
+        };
+        source.getTileLoadFunction()(tile, source.getUrls()[0]);
+        expect(loaded).toHaveBeenCalledOnce();
+      });
+
+      it('uses an inline manifest from getSourceOptions', async function () {
+        const group = new STAC({
+          data: createItem({}, [TILEJSON_LINK]),
+          displayWebMapLink: true,
+          getSourceOptions: (type, options) =>
+            type === SourceType.TileJSON
+              ? Object.assign({}, options, {tileJSON: VECTOR_DOC})
+              : options,
+        });
+        group.on('error', () => {});
+        const source = (await getVectorTileLayer(group)).getSource();
+        expect(source.getUrls()).to.deep.equal(VECTOR_DOC.tiles);
+        expect(fetchStub).not.toHaveBeenCalled();
       });
     });
   });
