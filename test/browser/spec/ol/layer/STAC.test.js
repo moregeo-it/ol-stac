@@ -819,6 +819,26 @@ describe('ol/layer/STAC', function () {
         expect(loaded).toHaveBeenCalledOnce();
       });
 
+      it('detects vector tiles before getRequestUrl rewrites the templates', async function () {
+        respondWith({
+          tilejson: '2.2.0',
+          tiles: ['https://example.com/tiles/{z}/{x}/{y}.pbf'],
+        });
+        const group = new STAC({
+          data: createItem({}, [TILEJSON_LINK]),
+          displayWebMapLink: true,
+          getRequestUrl: (ref, url, isTemplate) =>
+            isTemplate
+              ? `https://proxy.example/?path=${url.replace('https://example.com/', '')}&key=1`
+              : url,
+        });
+        group.on('error', () => {});
+        const source = (await getVectorTileLayer(group)).getSource();
+        expect(source.getUrls()).to.deep.equal([
+          'https://proxy.example/?path=tiles/{z}/{x}/{y}.pbf&key=1',
+        ]);
+      });
+
       it('uses an inline manifest from getSourceOptions', async function () {
         const group = new STAC({
           data: createItem({}, [TILEJSON_LINK]),

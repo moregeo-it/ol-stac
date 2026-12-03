@@ -944,7 +944,8 @@ class STACLayer extends LayerGroup {
         /** @type {*} */
         const tjOptions = await updateOptions(SourceType.TileJSON, options);
         let tileJSON = tjOptions.tileJSON;
-        if (!tileJSON && !tjOptions.jsonp) {
+        const fetchManifest = !tileJSON && !tjOptions.jsonp;
+        if (fetchManifest) {
           // Load the manifest through the request function so that
           // credentials are attached
           try {
@@ -953,15 +954,21 @@ class STACLayer extends LayerGroup {
             this.handleError_(error);
             return;
           }
-          if (isObject(tileJSON) && Array.isArray(tileJSON.tiles)) {
-            // The tile templates from the manifest must be rewritten as well
-            tileJSON.tiles = tileJSON.tiles.map((template) =>
-              this.getRequestUrlFor_(template, link, true),
-            );
-          }
+        }
+        // Before the templates are rewritten, which may hide the file extension
+        const isVector = isVectorTileJSON(tileJSON);
+        if (
+          fetchManifest &&
+          isObject(tileJSON) &&
+          Array.isArray(tileJSON.tiles)
+        ) {
+          // The tile templates from the manifest must be rewritten as well
+          tileJSON.tiles = tileJSON.tiles.map((template) =>
+            this.getRequestUrlFor_(template, link, true),
+          );
         }
         let source;
-        if (isVectorTileJSON(tileJSON)) {
+        if (isVector) {
           const tileLoadFunction = this.createLoadFunction_(
             createVectorTileLoadFunction,
             link,
