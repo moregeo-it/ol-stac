@@ -77,6 +77,7 @@
         <ul>
             <li data-name="createimageloadfunction"><a href="module-ol_http.html#.createImageLoadFunction">createImageLoadFunction</a>
             <li data-name="createtileloadfunction"><a href="module-ol_http.html#.createTileLoadFunction">createTileLoadFunction</a>
+            <li data-name="createvectortileloadfunction"><a href="module-ol_http.html#.createVectorTileLoadFunction">createVectorTileLoadFunction</a>
         </ul>
     </div>
               <li class="loading">Loading …
@@ -370,6 +371,174 @@ The image load function.
 that attaches the headers returned by the given function to the tile
 requests. The headers are requested per tile URL.
 See <code>load</code> for details.</p>
+    </div>
+    
+
+    
+
+    
+
+    
+    
+        
+
+<table class="params">
+    <thead>
+	<tr>
+		
+		<th>Name</th>
+		
+
+		<th>Type</th>
+
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+
+	<tbody>
+	
+
+        <tr class="">
+            
+                <td class="name"><code>getHeaders</code></td>
+            
+
+            
+            <td class="type">
+            
+                
+<span class="param-type"><a href="module-ol_http.html#~GetHeadersFn">GetHeadersFn</a></span>
+
+
+                
+            
+            </td>
+
+            
+
+            <td  class="description last">
+                
+                <p>Returns the headers to send for a URL.</p></td>
+        </tr>
+
+	
+
+        <tr class="">
+            
+                <td class="name"><code>onError</code></td>
+            
+
+            
+            <td class="type">
+            
+                
+<span class="param-type"><a href="module-ol_http.html#~OnErrorFn">OnErrorFn</a></span>
+|
+
+<span class="param-type">null</span>
+
+ | undefined
+                
+            
+            </td>
+
+            
+
+            <td  class="description last">
+                
+                <p>Called when a request failed.</p></td>
+        </tr>
+
+	
+	</tbody>
+</table>
+    
+    
+
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+
+    
+
+    
+
+    
+
+    
+
+    
+    
+    
+
+
+<h5>Returns:</h5>
+The tile load function.
+<br />
+
+    
+
+    
+</dd>
+
+        
+            
+            
+<dt class="">
+    
+    <div class="nameContainer">
+        <div class="anchor" id=".createVectorTileLoadFunction">
+        </div>
+        <h4 class="name">
+            createVectorTileLoadFunction<span class="signature">(getHeaders, <span class="optional">onError</span>)</span><span class="fa fa-arrow-circle-right"></span><span class="type-signature returnType">{function}</span>
+            
+            
+
+        </h4>
+        
+        <div class="tag-source">
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.0/src/ol/http.js">http.js</a>,
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.0/src/ol/http.js#L121">line 121</a>
+        </div>
+        
+    </div>
+    
+    
+</dt>
+<dd class="">
+
+
+    
+    <pre class="prettyprint source"><code>import {createVectorTileLoadFunction} from 'ol/http';</code></pre>
+
+
+    
+    <div class="description">
+        <p>Creates a <code>tileLoadFunction</code> for vector tile sources (e.g. <code>ol/source/VectorTile</code>)
+that attaches the headers returned by the given function to the tile requests.
+The headers are requested per tile URL.</p>
     </div>
     
 

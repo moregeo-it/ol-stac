@@ -70583,6 +70583,37 @@ function createTileLoadFunction(getHeaders, onError = null) {
 		load(tile.getImage(), src, getHeaders, onError);
 	};
 }
+/**
+* Creates a `tileLoadFunction` for vector tile sources (e.g. `ol/source/VectorTile`)
+* that attaches the headers returned by the given function to the tile requests.
+* The headers are requested per tile URL.
+*
+* @param {GetHeadersFn} getHeaders Returns the headers to send for a URL.
+* @param {OnErrorFn|null} [onError] Called when a request failed.
+* @return {function(import('ol/Tile.js').default, string): void} The tile load function.
+* @api
+*/
+function createVectorTileLoadFunction(getHeaders, onError = null) {
+	return (tile, src) => {
+		const vectorTile = tile;
+		vectorTile.setLoader((extent, resolution, projection) => {
+			const headers = getHeaders(src);
+			fetch(src, hasHeaders(headers) ? { headers } : void 0).then((response) => {
+				if (!response.ok) throw new Error(`Unexpected response from ${src}: ${response.status}`);
+				return response.arrayBuffer();
+			}).then((data) => {
+				const features = vectorTile.getFormat().readFeatures(data, {
+					extent,
+					featureProjection: projection
+				});
+				vectorTile.setFeatures(features);
+			}).catch((error) => {
+				if (onError) onError(error);
+				vectorTile.onError();
+			});
+		});
+	};
+}
 // src/ol/proj.js
 /**
 * @module ol/proj
@@ -70775,7 +70806,9 @@ var SourceType = class SourceType {
 	*/
 	static PMTilesVector = new SourceType("PMTilesVector");
 	/**
-	* TileJSON
+	* TileJSON.
+	* Used for raster and vector tiles, the tile type is determined from the manifest afterwards.
+	* The options are passed to `TileJSON` for raster tiles, vector tiles only use `url`, `tileJSON` and `attributions`.
 	* @see {@link https://openlayers.org/en/latest/apidoc/module-ol_source_TileJSON.html}
 	* @api
 	*/
@@ -72061,7 +72094,7 @@ var LayerType = class LayerType {
 	*/
 	static Image = new LayerType("Image");
 	/**
-	* Tile layer (`TileLayer`), used for XYZ, TileJSON, WMS and WMTS sources.
+	* Tile layer (`TileLayer`), used for XYZ, raster TileJSON, WMS and WMTS sources.
 	* @see {@link https://openlayers.org/en/latest/apidoc/module-ol_layer_Tile-TileLayer.html}
 	* @api
 	*/
@@ -72073,7 +72106,7 @@ var LayerType = class LayerType {
 	*/
 	static Vector = new LayerType("Vector");
 	/**
-	* Vector tile layer (`VectorTileLayer`), used for PMTiles vector sources.
+	* Vector tile layer (`VectorTileLayer`), used for PMTiles and TileJSON vector sources.
 	* @see {@link https://openlayers.org/en/latest/apidoc/module-ol_layer_VectorTile-VectorTileLayer.html}
 	* @api
 	*/
@@ -72266,6 +72299,15 @@ var LayerType = class LayerType {
 * the template placeholders such as `{z}` unchanged, i.e. they must not be percent-encoded
 * (e.g. through URL normalization).
 */
+/**
+* Checks whether the given TileJSON manifest describes vector tiles,
+* which TileJSON 3.0.0 requires to list their `vector_layers`.
+* @param {*} tileJSON The TileJSON manifest.
+* @return {boolean} `true` for vector tiles, `false` otherwise.
+*/
+function isVectorTileJSON(tileJSON) {
+	return isObject(tileJSON) && Array.isArray(tileJSON.tiles) && Array.isArray(tileJSON.vector_layers);
+}
 /**
 * @classdesc
 * Renders STAC entities such as STAC Items, Collections, Catalogs or lists of them as returned by APIs.
@@ -72779,25 +72821,34 @@ var STACLayer = class STACLayer extends LayerGroup {
 			case "tilejson": {
 				/** @type {*} */
 				const tjOptions = await updateOptions(SourceType.TileJSON, options);
-				if (tjOptions.jsonp || tjOptions.tileJSON) {
-					if (tjOptions.tileJSON) delete tjOptions.url;
-					const source = new TileJSON(tjOptions);
-					sources.push(source);
-					const bounds = tjOptions.tileJSON?.bounds;
-					if (Array.isArray(bounds) && bounds.length === 4) sourceBounds.set(source, bounds);
-					break;
+				let tileJSON = tjOptions.tileJSON;
+				if (!tileJSON && !tjOptions.jsonp) {
+					try {
+						tileJSON = await this.fetch_(tjOptions.url, "json", link);
+					} catch (error) {
+						this.handleError_(error);
+						return;
+					}
+					if (isObject(tileJSON) && Array.isArray(tileJSON.tiles)) tileJSON.tiles = tileJSON.tiles.map((template) => this.getRequestUrlFor_(template, link, true));
 				}
-				let tileJSON;
-				try {
-					tileJSON = await this.fetch_(tjOptions.url, "json", link);
-				} catch (error) {
-					this.handleError_(error);
-					return;
+				let source;
+				if (isVectorTileJSON(tileJSON)) {
+					const tileLoadFunction = this.createLoadFunction_(createVectorTileLoadFunction, link);
+					source = new VectorTile({
+						format: new MVT(),
+						urls: tileJSON.tiles,
+						minZoom: tileJSON.minzoom,
+						maxZoom: tileJSON.maxzoom,
+						attributions: tjOptions.attributions ?? tileJSON.attribution,
+						tileLoadFunction
+					});
+				} else {
+					if (tileJSON) {
+						delete tjOptions.url;
+						tjOptions.tileJSON = tileJSON;
+					}
+					source = new TileJSON(tjOptions);
 				}
-				if (isObject(tileJSON) && Array.isArray(tileJSON.tiles)) tileJSON.tiles = tileJSON.tiles.map((template) => this.getRequestUrlFor_(template, link, true));
-				delete tjOptions.url;
-				tjOptions.tileJSON = tileJSON;
-				const source = new TileJSON(tjOptions);
 				sources.push(source);
 				if (Array.isArray(tileJSON?.bounds) && tileJSON.bounds.length === 4) sourceBounds.set(source, tileJSON.bounds);
 				break;

@@ -4,6 +4,7 @@
 import { PMTilesRasterSource, PMTilesVectorSource } from 'ol-pmtiles';
 import { isEmpty } from 'ol/extent.js';
 import GeoJSON from 'ol/format/GeoJSON.js';
+import MVT from 'ol/format/MVT.js';
 import WMTSCapabilities from 'ol/format/WMTSCapabilities.js';
 import LayerGroup from 'ol/layer/Group.js';
 import ImageLayer from 'ol/layer/Image.js';
@@ -25,7 +26,7 @@ import { fixGeoJson, toGeoJSON, unionBoundingBox } from 'stac-js/src/geo.js';
 import { geojsonMediaType, geotiffMediaTypes, wozMediaTypes, zarrMediaTypes, } from 'stac-js/src/mediatypes.js';
 import { isObject } from 'stac-js/src/utils.js';
 import ErrorEvent from '../events/ErrorEvent.js';
-import { createImageLoadFunction, createTileLoadFunction } from '../http.js';
+import { createImageLoadFunction, createTileLoadFunction, createVectorTileLoadFunction, } from '../http.js';
 import { getProjection } from '../proj.js';
 import SourceType from '../source/type.js';
 import { LABEL_EXTENSION, defaultBoundsStyle, defaultCollectionStyle, exceedsDisplayLimit, getBoundsStyle, getDisplayPixels, getGeoTiffSourceInfoFromAsset, getGeoTiffStyleFromAsset, getGeoZarrSourceOptionsFromAsset, getGeoZarrStyleFromAsset, getSpecificWebMapUrl, getWebMapLinks, isScalar, toContinuousBBox, toOlExtent, } from '../util.js';
@@ -189,6 +190,17 @@ import LayerType from './type.js';
  * the template placeholders such as `{z}` unchanged, i.e. they must not be percent-encoded
  * (e.g. through URL normalization).
  */
+/**
+ * Checks whether the given TileJSON manifest describes vector tiles,
+ * which TileJSON 3.0.0 requires to list their `vector_layers`.
+ * @param {*} tileJSON The TileJSON manifest.
+ * @return {boolean} `true` for vector tiles, `false` otherwise.
+ */
+function isVectorTileJSON(tileJSON) {
+    return (isObject(tileJSON) &&
+        Array.isArray(tileJSON.tiles) &&
+        Array.isArray(tileJSON.vector_layers));
+}
 /**
  * @classdesc
  * Renders STAC entities such as STAC Items, Collections, Catalogs or lists of them as returned by APIs.
@@ -803,37 +815,43 @@ class STACLayer extends LayerGroup {
             case 'tilejson': {
                 /** @type {*} */
                 const tjOptions = await updateOptions(SourceType.TileJSON, options);
-                if (tjOptions.jsonp || tjOptions.tileJSON) {
-                    // Let the source load the manifest itself (e.g. via JSONP)
-                    if (tjOptions.tileJSON) {
+                let tileJSON = tjOptions.tileJSON;
+                if (!tileJSON && !tjOptions.jsonp) {
+                    // Load the manifest through the request function so that
+                    // credentials are attached
+                    try {
+                        tileJSON = await this.fetch_(tjOptions.url, 'json', link);
+                    }
+                    catch (error) {
+                        this.handleError_(error);
+                        return;
+                    }
+                    if (isObject(tileJSON) && Array.isArray(tileJSON.tiles)) {
+                        // The tile templates from the manifest must be rewritten as well
+                        tileJSON.tiles = tileJSON.tiles.map((template) => this.getRequestUrlFor_(template, link, true));
+                    }
+                }
+                let source;
+                if (isVectorTileJSON(tileJSON)) {
+                    const tileLoadFunction = this.createLoadFunction_(createVectorTileLoadFunction, link);
+                    source = new VectorTileSource({
+                        format: new MVT(),
+                        urls: tileJSON.tiles,
+                        minZoom: tileJSON.minzoom,
+                        maxZoom: tileJSON.maxzoom,
+                        attributions: (_a = tjOptions.attributions) !== null && _a !== void 0 ? _a : tileJSON.attribution,
+                        tileLoadFunction,
+                    });
+                }
+                else {
+                    if (tileJSON) {
                         // OpenLayers prefers the URL over an inline manifest
                         delete tjOptions.url;
+                        tjOptions.tileJSON = tileJSON;
                     }
-                    const source = new TileJSON(tjOptions);
-                    sources.push(source);
-                    const bounds = (_a = tjOptions.tileJSON) === null || _a === void 0 ? void 0 : _a.bounds;
-                    if (Array.isArray(bounds) && bounds.length === 4) {
-                        sourceBounds.set(source, bounds);
-                    }
-                    break;
+                    // Without a manifest, the source loads it itself (e.g. via JSONP)
+                    source = new TileJSON(tjOptions);
                 }
-                // Load the manifest through the request function so that
-                // credentials are attached
-                let tileJSON;
-                try {
-                    tileJSON = await this.fetch_(tjOptions.url, 'json', link);
-                }
-                catch (error) {
-                    this.handleError_(error);
-                    return;
-                }
-                if (isObject(tileJSON) && Array.isArray(tileJSON.tiles)) {
-                    // The tile templates from the manifest must be rewritten as well
-                    tileJSON.tiles = tileJSON.tiles.map((template) => this.getRequestUrlFor_(template, link, true));
-                }
-                delete tjOptions.url;
-                tjOptions.tileJSON = tileJSON;
-                const source = new TileJSON(tjOptions);
                 sources.push(source);
                 if (Array.isArray(tileJSON === null || tileJSON === void 0 ? void 0 : tileJSON.bounds) && tileJSON.bounds.length === 4) {
                     sourceBounds.set(source, tileJSON.bounds);

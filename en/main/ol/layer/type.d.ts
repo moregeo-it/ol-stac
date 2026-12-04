@@ -46,7 +46,7 @@ declare class LayerType {
      */
     static Image: LayerType;
     /**
-     * Tile layer (`TileLayer`), used for XYZ, TileJSON, WMS and WMTS sources.
+     * Tile layer (`TileLayer`), used for XYZ, raster TileJSON, WMS and WMTS sources.
      * @see {@link https://openlayers.org/en/latest/apidoc/module-ol_layer_Tile-TileLayer.html}
      * @api
      */
@@ -58,7 +58,7 @@ declare class LayerType {
      */
     static Vector: LayerType;
     /**
-     * Vector tile layer (`VectorTileLayer`), used for PMTiles vector sources.
+     * Vector tile layer (`VectorTileLayer`), used for PMTiles and TileJSON vector sources.
      * @see {@link https://openlayers.org/en/latest/apidoc/module-ol_layer_VectorTile-VectorTileLayer.html}
      * @api
      */
