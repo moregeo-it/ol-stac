@@ -218,19 +218,17 @@ import LayerType from './type.js';
  */
 
 /**
- * Checks whether the given TileJSON manifest describes Mapbox Vector Tiles.
+ * Checks whether the given TileJSON manifest describes vector tiles,
+ * which TileJSON 3.0.0 requires to list their `vector_layers`.
  * @param {*} tileJSON The TileJSON manifest.
  * @return {boolean} `true` for vector tiles, `false` otherwise.
  */
 function isVectorTileJSON(tileJSON) {
-  if (!isObject(tileJSON) || !Array.isArray(tileJSON.tiles)) {
-    return false;
-  }
-  if (Array.isArray(tileJSON.vector_layers)) {
-    return true;
-  }
-  const template = tileJSON.tiles[0];
-  return typeof template === 'string' && /\.(pbf|mvt)(\?|$)/i.test(template);
+  return (
+    isObject(tileJSON) &&
+    Array.isArray(tileJSON.tiles) &&
+    Array.isArray(tileJSON.vector_layers)
+  );
 }
 
 /**
@@ -944,8 +942,7 @@ class STACLayer extends LayerGroup {
         /** @type {*} */
         const tjOptions = await updateOptions(SourceType.TileJSON, options);
         let tileJSON = tjOptions.tileJSON;
-        const fetchManifest = !tileJSON && !tjOptions.jsonp;
-        if (fetchManifest) {
+        if (!tileJSON && !tjOptions.jsonp) {
           // Load the manifest through the request function so that
           // credentials are attached
           try {
@@ -954,21 +951,15 @@ class STACLayer extends LayerGroup {
             this.handleError_(error);
             return;
           }
-        }
-        // Before the templates are rewritten, which may hide the file extension
-        const isVector = isVectorTileJSON(tileJSON);
-        if (
-          fetchManifest &&
-          isObject(tileJSON) &&
-          Array.isArray(tileJSON.tiles)
-        ) {
-          // The tile templates from the manifest must be rewritten as well
-          tileJSON.tiles = tileJSON.tiles.map((template) =>
-            this.getRequestUrlFor_(template, link, true),
-          );
+          if (isObject(tileJSON) && Array.isArray(tileJSON.tiles)) {
+            // The tile templates from the manifest must be rewritten as well
+            tileJSON.tiles = tileJSON.tiles.map((template) =>
+              this.getRequestUrlFor_(template, link, true),
+            );
+          }
         }
         let source;
-        if (isVector) {
+        if (isVectorTileJSON(tileJSON)) {
           const tileLoadFunction = this.createLoadFunction_(
             createVectorTileLoadFunction,
             link,

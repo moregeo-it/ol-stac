@@ -783,19 +783,24 @@ describe('ol/layer/STAC', function () {
         ).to.equal(false);
       });
 
-      it('adds a vector tile layer for .pbf and .mvt tile templates', async function () {
-        for (const ext of ['pbf', 'mvt']) {
-          respondWith({
-            tilejson: '2.2.0',
-            tiles: [`https://example.com/tiles/{z}/{x}/{y}.${ext}?key=1`],
-          });
-          const group = new STAC({
-            data: createItem({}, [TILEJSON_LINK]),
-            displayWebMapLink: true,
-          });
-          group.on('error', () => {});
-          await getVectorTileLayer(group);
-        }
+      it('adds a raster tile layer for a manifest without vector_layers', async function () {
+        respondWith({
+          tilejson: '2.2.0',
+          tiles: ['https://example.com/tiles/{z}/{x}/{y}.pbf'],
+        });
+        const group = new STAC({
+          data: createItem({}, [TILEJSON_LINK]),
+          displayWebMapLink: true,
+        });
+        group.on('error', () => {});
+        await waitFor(() =>
+          group.getLayersArray().some((layer) => layer instanceof TileLayer),
+        );
+        expect(
+          group
+            .getLayersArray()
+            .some((layer) => layer instanceof VectorTileLayer),
+        ).to.equal(false);
       });
 
       it('rewrites the tile templates and attaches the request headers', async function () {
@@ -817,26 +822,6 @@ describe('ol/layer/STAC', function () {
         };
         source.getTileLoadFunction()(tile, source.getUrls()[0]);
         expect(loaded).toHaveBeenCalledOnce();
-      });
-
-      it('detects vector tiles before getRequestUrl rewrites the templates', async function () {
-        respondWith({
-          tilejson: '2.2.0',
-          tiles: ['https://example.com/tiles/{z}/{x}/{y}.pbf'],
-        });
-        const group = new STAC({
-          data: createItem({}, [TILEJSON_LINK]),
-          displayWebMapLink: true,
-          getRequestUrl: (ref, url, isTemplate) =>
-            isTemplate
-              ? `https://proxy.example/?path=${url.replace('https://example.com/', '')}&key=1`
-              : url,
-        });
-        group.on('error', () => {});
-        const source = (await getVectorTileLayer(group)).getSource();
-        expect(source.getUrls()).to.deep.equal([
-          'https://proxy.example/?path=tiles/{z}/{x}/{y}.pbf&key=1',
-        ]);
       });
 
       it('uses an inline manifest from getSourceOptions', async function () {
