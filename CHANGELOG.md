@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `createVectorTileLoadFunction` in `ol/http` to attach request headers to vector tile requests
+
+### Fixed
+
+- TileJSON links for vector tiles are shown as vector tile layers instead of being requested as images
+
 ## [1.9.0] - 2026-11-06
 
 ### Added

@@ -1,6 +1,7 @@
 import {
   createImageLoadFunction,
   createTileLoadFunction,
+  createVectorTileLoadFunction,
 } from '../../../../src/ol/http.js';
 
 /**
@@ -142,6 +143,52 @@ describe('ol/http', function () {
 
       expect(getHeaders).toHaveBeenCalledTimes(2);
       expect(fetchStub).toHaveBeenCalledOnce();
+    });
+  });
+  describe('createVectorTileLoadFunction', function () {
+    const TILE_SRC = 'https://example.com/tiles/1/2/3.pbf';
+
+    function createTile() {
+      const features = [{}];
+      const tile = {
+        loader: null,
+        setLoader: (loader) => (tile.loader = loader),
+        getFormat: () => ({readFeatures: vi.fn(() => features)}),
+        setFeatures: vi.fn(),
+        onError: vi.fn(),
+      };
+      return {tile, features};
+    }
+
+    it('fetches the tile with the headers and sets the features', async function () {
+      fetchStub = vi
+        .spyOn(window, 'fetch')
+        .mockResolvedValue(new Response(new ArrayBuffer(8), {status: 200}));
+      const getHeaders = vi.fn(() => ({Authorization: 'Bearer 123'}));
+      const {tile, features} = createTile();
+      createVectorTileLoadFunction(getHeaders)(tile, TILE_SRC);
+      tile.loader([0, 0, 1, 1], 1, 'EPSG:3857');
+      await waitFor(() => tile.setFeatures.mock.calls.length > 0);
+      expect(getHeaders).toHaveBeenCalledWith(TILE_SRC);
+      expect(fetchStub.mock.calls[0][0]).to.equal(TILE_SRC);
+      expect(fetchStub.mock.calls[0][1].headers).to.eql({
+        Authorization: 'Bearer 123',
+      });
+      expect(tile.setFeatures.mock.calls[0][0]).to.equal(features);
+    });
+
+    it('reports failed requests and marks the tile as failed', async function () {
+      fetchStub = vi
+        .spyOn(window, 'fetch')
+        .mockResolvedValue(new Response('', {status: 401}));
+      const onError = vi.fn();
+      const {tile} = createTile();
+      createVectorTileLoadFunction(() => null, onError)(tile, TILE_SRC);
+      tile.loader([0, 0, 1, 1], 1, 'EPSG:3857');
+      await waitFor(() => tile.onError.mock.calls.length > 0);
+      expect(fetchStub.mock.calls[0][1]).to.equal(undefined);
+      expect(onError).toHaveBeenCalledOnce();
+      expect(tile.setFeatures).not.toHaveBeenCalled();
     });
   });
 });
