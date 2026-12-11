@@ -97,7 +97,9 @@ declare class SourceType {
      */
     static PMTilesVector: SourceType;
     /**
-     * TileJSON
+     * TileJSON.
+     * Used for raster and vector tiles, the tile type is determined from the manifest afterwards.
+     * The options are passed to `TileJSON` for raster tiles, vector tiles only use `url`, `tileJSON` and `attributions`.
      * @see {@link https://openlayers.org/en/latest/apidoc/module-ol_source_TileJSON.html}
      * @api
      */

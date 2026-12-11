@@ -70583,6 +70583,37 @@ function createTileLoadFunction(getHeaders, onError = null) {
 		load(tile.getImage(), src, getHeaders, onError);
 	};
 }
+/**
+* Creates a `tileLoadFunction` for vector tile sources (e.g. `ol/source/VectorTile`)
+* that attaches the headers returned by the given function to the tile requests.
+* The headers are requested per tile URL.
+*
+* @param {GetHeadersFn} getHeaders Returns the headers to send for a URL.
+* @param {OnErrorFn|null} [onError] Called when a request failed.
+* @return {function(import('ol/Tile.js').default, string): void} The tile load function.
+* @api
+*/
+function createVectorTileLoadFunction(getHeaders, onError = null) {
+	return (tile, src) => {
+		const vectorTile = tile;
+		vectorTile.setLoader((extent, resolution, projection) => {
+			const headers = getHeaders(src);
+			fetch(src, hasHeaders(headers) ? { headers } : void 0).then((response) => {
+				if (!response.ok) throw new Error(`Unexpected response from ${src}: ${response.status}`);
+				return response.arrayBuffer();
+			}).then((data) => {
+				const features = vectorTile.getFormat().readFeatures(data, {
+					extent,
+					featureProjection: projection
+				});
+				vectorTile.setFeatures(features);
+			}).catch((error) => {
+				if (onError) onError(error);
+				vectorTile.onError();
+			});
+		});
+	};
+}
 // src/ol/proj.js
 /**
 * @module ol/proj
@@ -70775,7 +70806,9 @@ var SourceType = class SourceType {
 	*/
 	static PMTilesVector = new SourceType("PMTilesVector");
 	/**
-	* TileJSON
+	* TileJSON.
+	* Used for raster and vector tiles, the tile type is determined from the manifest afterwards.
+	* The options are passed to `TileJSON` for raster tiles, vector tiles only use `url`, `tileJSON` and `attributions`.
 	* @see {@link https://openlayers.org/en/latest/apidoc/module-ol_source_TileJSON.html}
 	* @api
 	*/
@@ -70875,10 +70908,12 @@ var transparentFill = new Fill({ color: "rgba(0,0,0,0)" });
 * Returns true for dev builds ('latest').
 *
 * @param {string} minVersion The minimum version string (e.g. '10.9.0').
+* @param {string} [version] The version to check, defaults to the installed OL version.
 * @return {boolean} `true` if the OL version is >= minVersion.
 */
-function olVersionAtLeast(minVersion) {
-	const current = VERSION.split(".").map(Number);
+function olVersionAtLeast(minVersion, version = VERSION) {
+	if (!version || version === "latest") return true;
+	const current = version.split(".").map((part) => parseInt(part, 10));
 	const required = minVersion.split(".").map(Number);
 	for (let i = 0; i < required.length; i++) {
 		if ((current[i] || 0) > required[i]) return true;
@@ -71397,10 +71432,22 @@ function createStretchStyle(ranges) {
 	] };
 }
 /**
+* Creates a WebGLTileLayer style for a single rendered band from the
+* classification extension (`classification:classes`). Not applied to
+* floating point data, which is assumed to be continuous.
+* @param {Asset} asset The asset.
+* @param {Asset|Band} source The band (or asset) that describes the rendered band.
+* @return {Object|null} A WebGLTileLayer style, or `null`.
+*/
+function createClassificationStyle(asset, source) {
+	if (isFloatingPoint(source)) return null;
+	return getClassificationStyle(asset, source !== asset ? [source.getIndex() + 1] : [], 1);
+}
+/**
 * Creates a WebGLTileLayer style for a single rendered band from the STAC
 * metadata: the classification extension (`classification:classes`) for
-* categorical data (not applied to floating point data, which is assumed to
-* be continuous), otherwise the given colormap over the value range.
+* categorical data (see {@link createClassificationStyle}), otherwise the
+* given colormap over the value range.
 * @param {Asset} asset The asset.
 * @param {Asset|Band} source The band (or asset) that describes the rendered band.
 * @param {Array<import('ol/color.js').Color|string>|null} defaultColormap The colors
@@ -71408,10 +71455,8 @@ function createStretchStyle(ranges) {
 * @return {Object|null} A WebGLTileLayer style, or `null`.
 */
 function createSingleBandStyle(asset, source, defaultColormap) {
-	if (!isFloatingPoint(source)) {
-		const classification = getClassificationStyle(asset, source !== asset ? [source.getIndex() + 1] : [], 1);
-		if (classification) return classification;
-	}
+	const classification = createClassificationStyle(asset, source);
+	if (classification) return classification;
 	if (Array.isArray(defaultColormap) && defaultColormap.length >= 2) {
 		const range = getValueRange(source, asset);
 		if (range) return createGradientStyle(defaultColormap, 1, range);
@@ -72008,8 +72053,8 @@ function getClassificationStyle(asset, bands, styleBand = null) {
 * @api
 */
 function getGeoTiffStyleFromAsset(asset, sourceInfo, defaultColormap = null) {
-	const selected = Array.isArray(sourceInfo.bands) ? sourceInfo.bands : [];
-	const bandCount = selected.length > 0 ? selected.length : Math.max(asset.getBands().length, 1);
+	const selected = getSelectedBands(sourceInfo);
+	const bandCount = getRenderedBandCount(asset, selected);
 	const render = getRenderInfo(asset);
 	if (render && render.styles) {
 		if (bandCount === 1 && render.colormap) {
@@ -72020,6 +72065,43 @@ function getGeoTiffStyleFromAsset(asset, sourceInfo, defaultColormap = null) {
 	}
 	if (bandCount !== 1) return null;
 	return createSingleBandStyle(asset, getRenderedBandSources(asset, selected)[0], defaultColormap);
+}
+/**
+* Checks whether {@link getGeoTiffStyleFromAsset} colors the GeoTIFF data
+* with the classes from the classification extension (`classification:classes`).
+*
+* Such categorical data must not be interpolated when resampling, i.e. the
+* GeoTIFF source must be configured with `interpolate: false`: interpolated
+* values between two classes don't belong to any class.
+*
+* @param {import('stac-js').Asset} asset The STAC asset
+* @param {import('ol/source/GeoTIFF.js').SourceInfo} sourceInfo The source info
+* (for the selected bands).
+* @return {boolean} `true` if the data is colored by its classes.
+* @api
+*/
+function isClassifiedGeoTiff(asset, sourceInfo) {
+	const selected = getSelectedBands(sourceInfo);
+	if (getRenderInfo(asset)?.styles || getRenderedBandCount(asset, selected) !== 1) return false;
+	const source = getRenderedBandSources(asset, selected)[0];
+	return createClassificationStyle(asset, source) !== null;
+}
+/**
+* Returns the selected bands of a GeoTIFF source.
+* @param {import('ol/source/GeoTIFF.js').SourceInfo} sourceInfo The source info.
+* @return {Array<number>} The one-based band indices, empty if none are selected.
+*/
+function getSelectedBands(sourceInfo) {
+	return Array.isArray(sourceInfo.bands) ? sourceInfo.bands : [];
+}
+/**
+* Returns the number of bands that a GeoTIFF source renders.
+* @param {import('stac-js').Asset} asset The STAC asset
+* @param {Array<number>} selected The selected bands (one-based).
+* @return {number} The number of rendered bands.
+*/
+function getRenderedBandCount(asset, selected) {
+	return selected.length > 0 ? selected.length : Math.max(asset.getBands().length, 1);
 }
 // src/ol/layer/type.js
 /**
@@ -72061,7 +72143,7 @@ var LayerType = class LayerType {
 	*/
 	static Image = new LayerType("Image");
 	/**
-	* Tile layer (`TileLayer`), used for XYZ, TileJSON, WMS and WMTS sources.
+	* Tile layer (`TileLayer`), used for XYZ, raster TileJSON, WMS and WMTS sources.
 	* @see {@link https://openlayers.org/en/latest/apidoc/module-ol_layer_Tile-TileLayer.html}
 	* @api
 	*/
@@ -72073,7 +72155,7 @@ var LayerType = class LayerType {
 	*/
 	static Vector = new LayerType("Vector");
 	/**
-	* Vector tile layer (`VectorTileLayer`), used for PMTiles vector sources.
+	* Vector tile layer (`VectorTileLayer`), used for PMTiles and TileJSON vector sources.
 	* @see {@link https://openlayers.org/en/latest/apidoc/module-ol_layer_VectorTile-VectorTileLayer.html}
 	* @api
 	*/
@@ -72266,6 +72348,15 @@ var LayerType = class LayerType {
 * the template placeholders such as `{z}` unchanged, i.e. they must not be percent-encoded
 * (e.g. through URL normalization).
 */
+/**
+* Checks whether the given TileJSON manifest describes vector tiles,
+* which TileJSON 3.0.0 requires to list their `vector_layers`.
+* @param {*} tileJSON The TileJSON manifest.
+* @return {boolean} `true` for vector tiles, `false` otherwise.
+*/
+function isVectorTileJSON(tileJSON) {
+	return isObject(tileJSON) && Array.isArray(tileJSON.tiles) && Array.isArray(tileJSON.vector_layers);
+}
 /**
 * @classdesc
 * Renders STAC entities such as STAC Items, Collections, Catalogs or lists of them as returned by APIs.
@@ -72695,14 +72786,16 @@ var STACLayer = class STACLayer extends LayerGroup {
 		if (bboxes.length !== 1) return;
 		const bbox = bboxes[0];
 		/**
-		* @type {import("ol/source/ImageStatic.js").Options}
+		* wrapX requires OpenLayers > 10.11.0 and is ignored before.
+		* @type {import("ol/source/ImageStatic.js").Options & {wrapX: (boolean|undefined)}}
 		*/
 		let options = {
 			url: this.getRequestUrlFor_(image.getAbsoluteUrl(), image),
 			projection,
 			imageExtent: toOlExtent(bbox, projection),
 			crossOrigin: this.crossOrigin_,
-			attributions: this.getAttributionFor_(image)
+			attributions: this.getAttributionFor_(image),
+			wrapX: true
 		};
 		const imageLoadFunction = this.createLoadFunction_(createImageLoadFunction, image);
 		if (imageLoadFunction) options.imageLoadFunction = imageLoadFunction;
@@ -72738,9 +72831,10 @@ var STACLayer = class STACLayer extends LayerGroup {
 		const sourceBounds = /* @__PURE__ */ new Map();
 		switch (link.rel) {
 			case "pmtiles": {
-				const snapshot = JSON.stringify(options);
+				const baseOptions = Object.assign({ wrapX: true }, options);
+				const snapshot = JSON.stringify(baseOptions);
 				/** @type {*} */
-				let pmOptions = await updateOptions(SourceType.PMTiles, options);
+				let pmOptions = await updateOptions(SourceType.PMTiles, baseOptions);
 				const handled = JSON.stringify(pmOptions) !== snapshot;
 				const headers = this.getRequestHeadersFor_(pmOptions.url, link);
 				const withHeaders = (url) => headers && typeof url === "string" ? new E(url, new Headers(headers)) : url;
@@ -72779,25 +72873,34 @@ var STACLayer = class STACLayer extends LayerGroup {
 			case "tilejson": {
 				/** @type {*} */
 				const tjOptions = await updateOptions(SourceType.TileJSON, options);
-				if (tjOptions.jsonp || tjOptions.tileJSON) {
-					if (tjOptions.tileJSON) delete tjOptions.url;
-					const source = new TileJSON(tjOptions);
-					sources.push(source);
-					const bounds = tjOptions.tileJSON?.bounds;
-					if (Array.isArray(bounds) && bounds.length === 4) sourceBounds.set(source, bounds);
-					break;
+				let tileJSON = tjOptions.tileJSON;
+				if (!tileJSON && !tjOptions.jsonp) {
+					try {
+						tileJSON = await this.fetch_(tjOptions.url, "json", link);
+					} catch (error) {
+						this.handleError_(error);
+						return;
+					}
+					if (isObject(tileJSON) && Array.isArray(tileJSON.tiles)) tileJSON.tiles = tileJSON.tiles.map((template) => this.getRequestUrlFor_(template, link, true));
 				}
-				let tileJSON;
-				try {
-					tileJSON = await this.fetch_(tjOptions.url, "json", link);
-				} catch (error) {
-					this.handleError_(error);
-					return;
+				let source;
+				if (isVectorTileJSON(tileJSON)) {
+					const tileLoadFunction = this.createLoadFunction_(createVectorTileLoadFunction, link);
+					source = new VectorTile({
+						format: new MVT(),
+						urls: tileJSON.tiles,
+						minZoom: tileJSON.minzoom,
+						maxZoom: tileJSON.maxzoom,
+						attributions: tjOptions.attributions ?? tileJSON.attribution,
+						tileLoadFunction
+					});
+				} else {
+					if (tileJSON) {
+						delete tjOptions.url;
+						tjOptions.tileJSON = tileJSON;
+					}
+					source = new TileJSON(tjOptions);
 				}
-				if (isObject(tileJSON) && Array.isArray(tileJSON.tiles)) tileJSON.tiles = tileJSON.tiles.map((template) => this.getRequestUrlFor_(template, link, true));
-				delete tjOptions.url;
-				tjOptions.tileJSON = tileJSON;
-				const source = new TileJSON(tjOptions);
 				sources.push(source);
 				if (Array.isArray(tileJSON?.bounds) && tileJSON.bounds.length === 4) sourceBounds.set(source, tileJSON.bounds);
 				break;
@@ -72895,12 +72998,14 @@ var STACLayer = class STACLayer extends LayerGroup {
 			sources: [sourceInfo],
 			convertToRGB: "auto",
 			loadMissingProjection: true,
-			attributions: this.getAttributionFor_(asset)
+			attributions: this.getAttributionFor_(asset),
+			wrapX: olVersionAtLeast("10.11.1")
 		};
 		const projection = await getProjection(asset);
 		if (projection) options.projection = projection;
 		const metadataStyle = getGeoTiffStyleFromAsset(asset, sourceInfo, this.defaultColormap_);
 		if (metadataStyle) options.normalize = false;
+		if (isClassifiedGeoTiff(asset, sourceInfo)) options.interpolate = false;
 		const headers = this.getRequestHeadersFor_(sourceInfo.url, asset);
 		if (headers) options.sourceOptions = { headers };
 		if (this.getSourceOptions_) options = await this.getSourceOptions_(SourceType.GeoTIFF, options, asset);
@@ -73173,6 +73278,7 @@ var STACLayer = class STACLayer extends LayerGroup {
 		}
 		let options = getGeoZarrSourceOptionsFromAsset(asset, this.bands_);
 		options.attributions = this.getAttributionFor_(asset);
+		options.wrapX = olVersionAtLeast("10.11.1");
 		const declaresRendering = () => asset.isType(wozMediaTypes) || Boolean(options.variable) || Boolean(options.bands && options.bands.length > 0);
 		if (autoDisplay && !declaresRendering()) return;
 		options.url = this.getRequestUrlFor_(options.url, asset);

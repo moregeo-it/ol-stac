@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8">
-    <title>OL STAC v1.9.0 API - Module: ol/http</title>
+    <title>OL STAC v1.9.1 API - Module: ol/http</title>
     <script src="scripts/prettify/prettify.js"></script>
     <script src="scripts/prettify/lang-css.js"></script>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js" crossorigin="anonymous"></script>
@@ -77,6 +77,7 @@
         <ul>
             <li data-name="createimageloadfunction"><a href="module-ol_http.html#.createImageLoadFunction">createImageLoadFunction</a>
             <li data-name="createtileloadfunction"><a href="module-ol_http.html#.createTileLoadFunction">createTileLoadFunction</a>
+            <li data-name="createvectortileloadfunction"><a href="module-ol_http.html#.createVectorTileLoadFunction">createVectorTileLoadFunction</a>
         </ul>
     </div>
               <li class="loading">Loading …
@@ -88,7 +89,7 @@
           <h1 class="page-title" data-filename="module-ol_http.html">Module: ol/http</h1>
           <div id="latest-check" class="alert alert-warning alert-dismissible" role="alert" style="display:none">
             <button id="latest-dismiss" type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            This documentation is for OL STAC v<span id="package-version">1.9.0</span>. The <a id="latest-link" href="#" class="alert-link">latest</a> is v<span id="latest-version"></span>.
+            This documentation is for OL STAC v<span id="package-version">1.9.1</span>. The <a id="latest-link" href="#" class="alert-link">latest</a> is v<span id="latest-version"></span>.
           </div>
           
 
@@ -181,8 +182,8 @@
         </h4>
         
         <div class="tag-source">
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.0/src/ol/http.js">http.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.0/src/ol/http.js#L84">line 84</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/http.js">http.js</a>,
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/http.js#L84">line 84</a>
         </div>
         
     </div>
@@ -349,8 +350,8 @@ The image load function.
         </h4>
         
         <div class="tag-source">
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.0/src/ol/http.js">http.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.0/src/ol/http.js#L102">line 102</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/http.js">http.js</a>,
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/http.js#L102">line 102</a>
         </div>
         
     </div>
@@ -370,6 +371,174 @@ The image load function.
 that attaches the headers returned by the given function to the tile
 requests. The headers are requested per tile URL.
 See <code>load</code> for details.</p>
+    </div>
+    
+
+    
+
+    
+
+    
+    
+        
+
+<table class="params">
+    <thead>
+	<tr>
+		
+		<th>Name</th>
+		
+
+		<th>Type</th>
+
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+
+	<tbody>
+	
+
+        <tr class="">
+            
+                <td class="name"><code>getHeaders</code></td>
+            
+
+            
+            <td class="type">
+            
+                
+<span class="param-type"><a href="module-ol_http.html#~GetHeadersFn">GetHeadersFn</a></span>
+
+
+                
+            
+            </td>
+
+            
+
+            <td  class="description last">
+                
+                <p>Returns the headers to send for a URL.</p></td>
+        </tr>
+
+	
+
+        <tr class="">
+            
+                <td class="name"><code>onError</code></td>
+            
+
+            
+            <td class="type">
+            
+                
+<span class="param-type"><a href="module-ol_http.html#~OnErrorFn">OnErrorFn</a></span>
+|
+
+<span class="param-type">null</span>
+
+ | undefined
+                
+            
+            </td>
+
+            
+
+            <td  class="description last">
+                
+                <p>Called when a request failed.</p></td>
+        </tr>
+
+	
+	</tbody>
+</table>
+    
+    
+
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+
+    
+
+    
+
+    
+
+    
+
+    
+    
+    
+
+
+<h5>Returns:</h5>
+The tile load function.
+<br />
+
+    
+
+    
+</dd>
+
+        
+            
+            
+<dt class="">
+    
+    <div class="nameContainer">
+        <div class="anchor" id=".createVectorTileLoadFunction">
+        </div>
+        <h4 class="name">
+            createVectorTileLoadFunction<span class="signature">(getHeaders, <span class="optional">onError</span>)</span><span class="fa fa-arrow-circle-right"></span><span class="type-signature returnType">{function}</span>
+            
+            
+
+        </h4>
+        
+        <div class="tag-source">
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/http.js">http.js</a>,
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/http.js#L121">line 121</a>
+        </div>
+        
+    </div>
+    
+    
+</dt>
+<dd class="">
+
+
+    
+    <pre class="prettyprint source"><code>import {createVectorTileLoadFunction} from 'ol/http';</code></pre>
+
+
+    
+    <div class="description">
+        <p>Creates a <code>tileLoadFunction</code> for vector tile sources (e.g. <code>ol/source/VectorTile</code>)
+that attaches the headers returned by the given function to the tile requests.
+The headers are requested per tile URL.</p>
     </div>
     
 
@@ -523,8 +692,8 @@ The tile load function.
         </h4>
         
         <div class="tag-source">
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.0/src/ol/http.js">http.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.0/src/ol/http.js#L5">line 5</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/http.js">http.js</a>,
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/http.js#L5">line 5</a>
         </div>
         
     </div>
@@ -604,8 +773,8 @@ or <code>null</code> if no additional headers should be sent.</p>
         </h4>
         
         <div class="tag-source">
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.0/src/ol/http.js">http.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.0/src/ol/http.js#L11">line 11</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/http.js">http.js</a>,
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/http.js#L11">line 11</a>
         </div>
         
     </div>

@@ -32,6 +32,15 @@ export function toContinuousBBox(bbox: Array<number>): Array<number>;
  */
 export function toOlExtent(bbox: Array<number>, projection: import("ol/proj.js").ProjectionLike): Array<number>;
 /**
+ * Check whether the installed OL version is at least the given version.
+ * Returns true for dev builds ('latest').
+ *
+ * @param {string} minVersion The minimum version string (e.g. '10.9.0').
+ * @param {string} [version] The version to check, defaults to the installed OL version.
+ * @return {boolean} `true` if the OL version is >= minVersion.
+ */
+export function olVersionAtLeast(minVersion: string, version?: string): boolean;
+/**
  * Creates a style for visualization.
  *
  * @param {ColorLike} strokeColor Stroke color
@@ -220,6 +229,21 @@ export function getClassificationStyle(asset: any, bands?: Array<number>, styleB
  * @api
  */
 export function getGeoTiffStyleFromAsset(asset: any, sourceInfo: import("ol/source/GeoTIFF.js").SourceInfo, defaultColormap?: Array<import("ol/color.js").Color | string> | null): any | null;
+/**
+ * Checks whether {@link getGeoTiffStyleFromAsset} colors the GeoTIFF data
+ * with the classes from the classification extension (`classification:classes`).
+ *
+ * Such categorical data must not be interpolated when resampling, i.e. the
+ * GeoTIFF source must be configured with `interpolate: false`: interpolated
+ * values between two classes don't belong to any class.
+ *
+ * @param {import('stac-js').Asset} asset The STAC asset
+ * @param {import('ol/source/GeoTIFF.js').SourceInfo} sourceInfo The source info
+ * (for the selected bands).
+ * @return {boolean} `true` if the data is colored by its classes.
+ * @api
+ */
+export function isClassifiedGeoTiff(asset: any, sourceInfo: import("ol/source/GeoTIFF.js").SourceInfo): boolean;
 /**
  * @typedef {import('ol/colorlike.js').ColorLike} ColorLike
  */
