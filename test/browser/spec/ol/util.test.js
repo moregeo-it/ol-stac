@@ -4,6 +4,7 @@ import {
   getGeoTiffStyleFromAsset,
   getGeoZarrSourceOptionsFromAsset,
   getGeoZarrStyleFromAsset,
+  isClassifiedGeoTiff,
 } from '../../../../src/ol/util.js';
 
 function getAsset(asset, collectionFields = {}) {
@@ -485,6 +486,82 @@ describe('ol/util', function () {
       expect(info.min).toBe(0);
       expect(info.max).toBe(1000);
       expect(getGeoTiffStyleFromAsset(asset, info, colormap)).toBeNull();
+    });
+  });
+
+  describe('isClassifiedGeoTiff', function () {
+    function classified(asset, selectedBands = []) {
+      const info = getGeoTiffSourceInfoFromAsset(asset, selectedBands);
+      return isClassifiedGeoTiff(asset, info);
+    }
+
+    it('detects a classified single band', function () {
+      const asset = getAsset({
+        type: 'image/tiff',
+        bands: [
+          {name: 'b1', data_type: 'uint8', 'classification:classes': classes},
+        ],
+      });
+      expect(classified(asset)).toBe(true);
+    });
+
+    it('detects a classified selected band', function () {
+      const asset = getAsset({
+        type: 'image/tiff',
+        bands: [
+          {name: 'b1', data_type: 'uint8'},
+          {name: 'b2', data_type: 'uint8', 'classification:classes': classes},
+        ],
+      });
+      expect(classified(asset, ['b2'])).toBe(true);
+      expect(classified(asset, ['b1'])).toBe(false);
+    });
+
+    it('ignores continuous data', function () {
+      const asset = getAsset({
+        type: 'image/tiff',
+        bands: [{name: 'b1', data_type: 'uint8'}],
+      });
+      expect(classified(asset)).toBe(false);
+    });
+
+    it('ignores classes without color hints', function () {
+      const asset = getAsset({
+        type: 'image/tiff',
+        bands: [
+          {
+            name: 'b1',
+            data_type: 'uint8',
+            'classification:classes': [{value: 255, name: 'nodata'}],
+          },
+        ],
+      });
+      expect(classified(asset)).toBe(false);
+    });
+
+    it('ignores floating point data', function () {
+      const asset = getAsset({
+        type: 'image/tiff',
+        bands: [
+          {
+            name: 'b1',
+            data_type: 'float32',
+            'classification:classes': classes,
+          },
+        ],
+      });
+      expect(classified(asset)).toBe(false);
+    });
+
+    it('ignores data styled by a render', function () {
+      const asset = getAsset({
+        type: 'image/tiff',
+        bands: [
+          {name: 'b1', data_type: 'uint8', 'classification:classes': classes},
+        ],
+        renders: {default: {assets: ['data'], rescale: [[0, 10]]}},
+      });
+      expect(classified(asset)).toBe(false);
     });
   });
 
