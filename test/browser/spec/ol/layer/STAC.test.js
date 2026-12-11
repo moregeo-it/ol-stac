@@ -1176,6 +1176,61 @@ describe('ol/layer/STAC', function () {
     });
   });
 
+  describe('GeoTIFF interpolation', function () {
+    let fetchStub;
+    let captured;
+
+    beforeEach(function () {
+      captured = null;
+      fetchStub = vi
+        .spyOn(window, 'fetch')
+        .mockImplementation(() =>
+          Promise.resolve(new Response('', {status: 404})),
+        );
+    });
+
+    afterEach(function () {
+      fetchStub.mockRestore();
+      fetchStub = null;
+    });
+
+    async function getGeoTiffOptions(asset) {
+      const group = new STAC({
+        data: createItem({cog: asset}),
+        getSourceOptions: (type, options) => {
+          if (type === SourceType.GeoTIFF) {
+            captured = options;
+          }
+          return options;
+        },
+      });
+      group.on('error', () => {});
+      await waitFor(() => captured);
+      return captured;
+    }
+
+    it('disables interpolation for classified data', async function () {
+      const options = await getGeoTiffOptions({
+        ...COG_ASSET,
+        'raster:bands': [
+          {
+            data_type: 'uint8',
+            'classification:classes': [
+              {value: 1, name: 'water', color_hint: '0000FF'},
+              {value: 2, name: 'land', color_hint: '00FF00'},
+            ],
+          },
+        ],
+      });
+      expect(options.interpolate).toBe(false);
+    });
+
+    it('keeps the default interpolation for other data', async function () {
+      const options = await getGeoTiffOptions(COG_ASSET);
+      expect(options.interpolate).toBeUndefined();
+    });
+  });
+
   describe('without spatial extent', function () {
     /**
      * @param {Array<Object>} links The links.

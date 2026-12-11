@@ -51,6 +51,7 @@ import {
   getGeoZarrStyleFromAsset,
   getSpecificWebMapUrl,
   getWebMapLinks,
+  isClassifiedGeoTiff,
   isScalar,
   toContinuousBBox,
   toOlExtent,
@@ -1174,6 +1175,9 @@ class STACLayer extends LayerGroup {
     );
     if (metadataStyle) {
       options.normalize = false;
+    }
+    if (isClassifiedGeoTiff(asset, sourceInfo)) {
+      options.interpolate = false;
     }
 
     const headers = this.getRequestHeadersFor_(sourceInfo.url, asset);

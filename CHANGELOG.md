@@ -10,10 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `createVectorTileLoadFunction` in `ol/http` to attach request headers to vector tile requests
+- `isClassifiedGeoTiff` in `ol/util` to check whether a GeoTIFF is colored by its classes
 
 ### Fixed
 
 - TileJSON links for vector tiles are shown as vector tile layers instead of being requested as images
+- Classified GeoTIFFs use nearest-neighbor resampling, so that no gaps appear between classes
 
 ## [1.9.0] - 2026-11-06
 
