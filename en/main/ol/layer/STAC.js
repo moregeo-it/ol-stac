@@ -29,7 +29,7 @@ import ErrorEvent from '../events/ErrorEvent.js';
 import { createImageLoadFunction, createTileLoadFunction, createVectorTileLoadFunction, } from '../http.js';
 import { getProjection } from '../proj.js';
 import SourceType from '../source/type.js';
-import { LABEL_EXTENSION, defaultBoundsStyle, defaultCollectionStyle, exceedsDisplayLimit, getBoundsStyle, getDisplayPixels, getGeoTiffSourceInfoFromAsset, getGeoTiffStyleFromAsset, getGeoZarrSourceOptionsFromAsset, getGeoZarrStyleFromAsset, getSpecificWebMapUrl, getWebMapLinks, isScalar, toContinuousBBox, toOlExtent, } from '../util.js';
+import { LABEL_EXTENSION, defaultBoundsStyle, defaultCollectionStyle, exceedsDisplayLimit, getBoundsStyle, getDisplayPixels, getGeoTiffSourceInfoFromAsset, getGeoTiffStyleFromAsset, getGeoZarrSourceOptionsFromAsset, getGeoZarrStyleFromAsset, getSpecificWebMapUrl, getWebMapLinks, isClassifiedGeoTiff, isScalar, toContinuousBBox, toOlExtent, } from '../util.js';
 import LayerType from './type.js';
 /**
  * @typedef {import("ol/extent.js").Extent} Extent
@@ -1010,6 +1010,9 @@ class STACLayer extends LayerGroup {
         const metadataStyle = getGeoTiffStyleFromAsset(asset, sourceInfo, this.defaultColormap_);
         if (metadataStyle) {
             options.normalize = false;
+        }
+        if (isClassifiedGeoTiff(asset, sourceInfo)) {
+            options.interpolate = false;
         }
         const headers = this.getRequestHeadersFor_(sourceInfo.url, asset);
         if (headers) {

@@ -71430,10 +71430,22 @@ function createStretchStyle(ranges) {
 	] };
 }
 /**
+* Creates a WebGLTileLayer style for a single rendered band from the
+* classification extension (`classification:classes`). Not applied to
+* floating point data, which is assumed to be continuous.
+* @param {Asset} asset The asset.
+* @param {Asset|Band} source The band (or asset) that describes the rendered band.
+* @return {Object|null} A WebGLTileLayer style, or `null`.
+*/
+function createClassificationStyle(asset, source) {
+	if (isFloatingPoint(source)) return null;
+	return getClassificationStyle(asset, source !== asset ? [source.getIndex() + 1] : [], 1);
+}
+/**
 * Creates a WebGLTileLayer style for a single rendered band from the STAC
 * metadata: the classification extension (`classification:classes`) for
-* categorical data (not applied to floating point data, which is assumed to
-* be continuous), otherwise the given colormap over the value range.
+* categorical data (see {@link createClassificationStyle}), otherwise the
+* given colormap over the value range.
 * @param {Asset} asset The asset.
 * @param {Asset|Band} source The band (or asset) that describes the rendered band.
 * @param {Array<import('ol/color.js').Color|string>|null} defaultColormap The colors
@@ -71441,10 +71453,8 @@ function createStretchStyle(ranges) {
 * @return {Object|null} A WebGLTileLayer style, or `null`.
 */
 function createSingleBandStyle(asset, source, defaultColormap) {
-	if (!isFloatingPoint(source)) {
-		const classification = getClassificationStyle(asset, source !== asset ? [source.getIndex() + 1] : [], 1);
-		if (classification) return classification;
-	}
+	const classification = createClassificationStyle(asset, source);
+	if (classification) return classification;
 	if (Array.isArray(defaultColormap) && defaultColormap.length >= 2) {
 		const range = getValueRange(source, asset);
 		if (range) return createGradientStyle(defaultColormap, 1, range);
@@ -72041,8 +72051,8 @@ function getClassificationStyle(asset, bands, styleBand = null) {
 * @api
 */
 function getGeoTiffStyleFromAsset(asset, sourceInfo, defaultColormap = null) {
-	const selected = Array.isArray(sourceInfo.bands) ? sourceInfo.bands : [];
-	const bandCount = selected.length > 0 ? selected.length : Math.max(asset.getBands().length, 1);
+	const selected = getSelectedBands(sourceInfo);
+	const bandCount = getRenderedBandCount(asset, selected);
 	const render = getRenderInfo(asset);
 	if (render && render.styles) {
 		if (bandCount === 1 && render.colormap) {
@@ -72053,6 +72063,43 @@ function getGeoTiffStyleFromAsset(asset, sourceInfo, defaultColormap = null) {
 	}
 	if (bandCount !== 1) return null;
 	return createSingleBandStyle(asset, getRenderedBandSources(asset, selected)[0], defaultColormap);
+}
+/**
+* Checks whether {@link getGeoTiffStyleFromAsset} colors the GeoTIFF data
+* with the classes from the classification extension (`classification:classes`).
+*
+* Such categorical data must not be interpolated when resampling, i.e. the
+* GeoTIFF source must be configured with `interpolate: false`: interpolated
+* values between two classes don't belong to any class.
+*
+* @param {import('stac-js').Asset} asset The STAC asset
+* @param {import('ol/source/GeoTIFF.js').SourceInfo} sourceInfo The source info
+* (for the selected bands).
+* @return {boolean} `true` if the data is colored by its classes.
+* @api
+*/
+function isClassifiedGeoTiff(asset, sourceInfo) {
+	const selected = getSelectedBands(sourceInfo);
+	if (getRenderInfo(asset)?.styles || getRenderedBandCount(asset, selected) !== 1) return false;
+	const source = getRenderedBandSources(asset, selected)[0];
+	return createClassificationStyle(asset, source) !== null;
+}
+/**
+* Returns the selected bands of a GeoTIFF source.
+* @param {import('ol/source/GeoTIFF.js').SourceInfo} sourceInfo The source info.
+* @return {Array<number>} The one-based band indices, empty if none are selected.
+*/
+function getSelectedBands(sourceInfo) {
+	return Array.isArray(sourceInfo.bands) ? sourceInfo.bands : [];
+}
+/**
+* Returns the number of bands that a GeoTIFF source renders.
+* @param {import('stac-js').Asset} asset The STAC asset
+* @param {Array<number>} selected The selected bands (one-based).
+* @return {number} The number of rendered bands.
+*/
+function getRenderedBandCount(asset, selected) {
+	return selected.length > 0 ? selected.length : Math.max(asset.getBands().length, 1);
 }
 // src/ol/layer/type.js
 /**
@@ -72952,6 +72999,7 @@ var STACLayer = class STACLayer extends LayerGroup {
 		if (projection) options.projection = projection;
 		const metadataStyle = getGeoTiffStyleFromAsset(asset, sourceInfo, this.defaultColormap_);
 		if (metadataStyle) options.normalize = false;
+		if (isClassifiedGeoTiff(asset, sourceInfo)) options.interpolate = false;
 		const headers = this.getRequestHeadersFor_(sourceInfo.url, asset);
 		if (headers) options.sourceOptions = { headers };
 		if (this.getSourceOptions_) options = await this.getSourceOptions_(SourceType.GeoTIFF, options, asset);
