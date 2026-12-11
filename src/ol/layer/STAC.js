@@ -53,6 +53,7 @@ import {
   getWebMapLinks,
   isClassifiedGeoTiff,
   isScalar,
+  olVersionAtLeast,
   toContinuousBBox,
   toOlExtent,
 } from '../util.js';
@@ -809,7 +810,8 @@ class STACLayer extends LayerGroup {
     }
     const bbox = bboxes[0];
     /**
-     * @type {import("ol/source/ImageStatic.js").Options}
+     * wrapX requires OpenLayers > 10.11.0 and is ignored before.
+     * @type {import("ol/source/ImageStatic.js").Options & {wrapX?: boolean}}
      */
     let options = {
       url: this.getRequestUrlFor_(image.getAbsoluteUrl(), image),
@@ -817,6 +819,7 @@ class STACLayer extends LayerGroup {
       imageExtent: toOlExtent(bbox, projection),
       crossOrigin: this.crossOrigin_,
       attributions: this.getAttributionFor_(image),
+      wrapX: true,
     };
     const imageLoadFunction = this.createLoadFunction_(
       createImageLoadFunction,
@@ -884,9 +887,11 @@ class STACLayer extends LayerGroup {
     const sourceBounds = new Map();
     switch (link.rel) {
       case 'pmtiles': {
-        const snapshot = JSON.stringify(options);
+        // Raster sources don't wrap by default, vector sources do
+        const baseOptions = Object.assign({wrapX: true}, options);
+        const snapshot = JSON.stringify(baseOptions);
         /** @type {*} */
-        let pmOptions = await updateOptions(SourceType.PMTiles, options);
+        let pmOptions = await updateOptions(SourceType.PMTiles, baseOptions);
         // Whether getSourceOptions reacted to SourceType.PMTiles,
         // see the backward compatibility handling below
         const handled = JSON.stringify(pmOptions) !== snapshot;
@@ -1161,6 +1166,8 @@ class STACLayer extends LayerGroup {
       convertToRGB: 'auto',
       loadMissingProjection: true,
       attributions: this.getAttributionFor_(asset),
+      // Data tiles repeat with a shift before OpenLayers 10.11.1, see https://github.com/openlayers/openlayers/pull/17769
+      wrapX: olVersionAtLeast('10.11.1'),
     };
 
     const projection = await getProjection(asset);
@@ -1591,6 +1598,8 @@ class STACLayer extends LayerGroup {
 
     let options = getGeoZarrSourceOptionsFromAsset(asset, this.bands_);
     options.attributions = this.getAttributionFor_(asset);
+    // Data tiles repeat with a shift before OpenLayers 10.11.1, see https://github.com/openlayers/openlayers/pull/17769
+    options.wrapX = olVersionAtLeast('10.11.1');
     // Web-Optimized Zarr describes its bands in the store metadata,
     // everything else must declare what to render in the STAC metadata
     // (or provide it through getSourceOptions for explicitly selected assets)

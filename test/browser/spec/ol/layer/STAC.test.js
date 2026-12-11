@@ -8,7 +8,7 @@ import XYZ from 'ol/source/XYZ.js';
 import STAC from '../../../../../src/ol/layer/STAC.js';
 import LayerType from '../../../../../src/ol/layer/type.js';
 import SourceType from '../../../../../src/ol/source/type.js';
-import {getWebMapLinks} from '../../../../../src/ol/util.js';
+import {getWebMapLinks, olVersionAtLeast} from '../../../../../src/ol/util.js';
 
 function getItem() {
   return {
@@ -141,9 +141,7 @@ describe('ol/layer/STAC', function () {
     let group;
 
     beforeEach(function () {
-      group = new STAC({
-        url: 'https://s3.us-west-2.amazonaws.com/sentinel-cogs/sentinel-s2-l2a-cogs/10/T/ES/2022/7/S2A_10TES_20220726_0_L2A/S2A_10TES_20220726_0_L2A.json',
-      });
+      group = new STAC({data: createItem()});
     });
 
     it('creates an instance', function () {
@@ -966,6 +964,41 @@ describe('ol/layer/STAC', function () {
       expect(options.storeOptions).to.equal(undefined);
     });
 
+    it('wraps GeoTIFF sources across the antimeridian', async function () {
+      const group = new STAC({
+        data: createItem({cog: COG_ASSET}),
+        getSourceOptions: captureSourceOptions,
+      });
+      group.on('error', () => {});
+      await waitFor(() => getCaptured(SourceType.GeoTIFF));
+      expect(getCaptured(SourceType.GeoTIFF).wrapX).to.equal(
+        olVersionAtLeast('10.11.1'),
+      );
+    });
+
+    it('wraps GeoZarr sources across the antimeridian', async function () {
+      const group = new STAC({
+        data: createItem({zarr: GEOZARR_ASSET}),
+        getSourceOptions: captureSourceOptions,
+      });
+      group.on('error', () => {});
+      await waitFor(() => getCaptured(SourceType.GeoZarr));
+      expect(getCaptured(SourceType.GeoZarr).wrapX).to.equal(
+        olVersionAtLeast('10.11.1'),
+      );
+    });
+
+    it('wraps preview images across the antimeridian', async function () {
+      const group = new STAC({
+        data: createItem({thumbnail: THUMBNAIL_ASSET}),
+        displayPreview: true,
+        getSourceOptions: captureSourceOptions,
+      });
+      group.on('error', () => {});
+      await waitFor(() => getCaptured(SourceType.ImageStatic));
+      expect(getCaptured(SourceType.ImageStatic).wrapX).to.equal(true);
+    });
+
     it('sets an imageLoadFunction for preview images', async function () {
       const group = new STAC({
         data: createItem({thumbnail: THUMBNAIL_ASSET}),
@@ -1102,6 +1135,17 @@ describe('ol/layer/STAC', function () {
         await waitFor(() => fetchStub.mock.calls.length > 0);
         const init = fetchStub.mock.calls[0][1];
         expect(init.headers.get('authorization')).to.equal('Bearer 123');
+      });
+
+      it('wraps PMTiles sources across the antimeridian', async function () {
+        const group = new STAC({
+          data: createItem({}, [PMTILES_LINK]),
+          displayWebMapLink: true,
+          getSourceOptions: captureSourceOptions,
+        });
+        group.on('error', () => {});
+        await waitFor(() => getCaptured(SourceType.PMTiles));
+        expect(getCaptured(SourceType.PMTiles).wrapX).to.equal(true);
       });
 
       /**

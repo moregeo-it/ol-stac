@@ -5,6 +5,7 @@ import {
   getGeoZarrSourceOptionsFromAsset,
   getGeoZarrStyleFromAsset,
   isClassifiedGeoTiff,
+  olVersionAtLeast,
 } from '../../../../src/ol/util.js';
 
 function getAsset(asset, collectionFields = {}) {
@@ -486,6 +487,22 @@ describe('ol/util', function () {
       expect(info.min).toBe(0);
       expect(info.max).toBe(1000);
       expect(getGeoTiffStyleFromAsset(asset, info, colormap)).toBeNull();
+    });
+  });
+
+  describe('olVersionAtLeast', function () {
+    it('compares release versions', function () {
+      expect(olVersionAtLeast('10.11.1', '10.11.0')).toBe(false);
+      expect(olVersionAtLeast('10.11.1', '10.11.1')).toBe(true);
+      expect(olVersionAtLeast('10.11.1', '10.12.0')).toBe(true);
+      expect(olVersionAtLeast('10.11.1', '11.0.0')).toBe(true);
+      expect(olVersionAtLeast('10.9.0', '10.8.0')).toBe(false);
+    });
+
+    it('treats development builds like their upcoming release', function () {
+      expect(olVersionAtLeast('10.11.1', '10.11.1-dev')).toBe(true);
+      expect(olVersionAtLeast('10.9.0', '10.8.1-dev')).toBe(false);
+      expect(olVersionAtLeast('10.11.1', 'latest')).toBe(true);
     });
   });
 
