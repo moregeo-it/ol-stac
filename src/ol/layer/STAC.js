@@ -53,6 +53,7 @@ import {
   getWebMapLinks,
   isClassifiedGeoTiff,
   isScalar,
+  olVersionAtLeast,
   toContinuousBBox,
   toOlExtent,
 } from '../util.js';
@@ -1165,7 +1166,8 @@ class STACLayer extends LayerGroup {
       convertToRGB: 'auto',
       loadMissingProjection: true,
       attributions: this.getAttributionFor_(asset),
-      wrapX: true,
+      // Data tiles repeat with a shift before OpenLayers 10.11.1, see https://github.com/openlayers/openlayers/pull/17769
+      wrapX: olVersionAtLeast('10.11.1'),
     };
 
     const projection = await getProjection(asset);
@@ -1596,7 +1598,8 @@ class STACLayer extends LayerGroup {
 
     let options = getGeoZarrSourceOptionsFromAsset(asset, this.bands_);
     options.attributions = this.getAttributionFor_(asset);
-    options.wrapX = true;
+    // Data tiles repeat with a shift before OpenLayers 10.11.1, see https://github.com/openlayers/openlayers/pull/17769
+    options.wrapX = olVersionAtLeast('10.11.1');
     // Web-Optimized Zarr describes its bands in the store metadata,
     // everything else must declare what to render in the STAC metadata
     // (or provide it through getSourceOptions for explicitly selected assets)

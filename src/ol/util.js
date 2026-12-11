@@ -97,11 +97,11 @@ const transparentFill = new Fill({color: 'rgba(0,0,0,0)'});
  * @param {string} minVersion The minimum version string (e.g. '10.9.0').
  * @return {boolean} `true` if the OL version is >= minVersion.
  */
-function olVersionAtLeast(minVersion) {
+export function olVersionAtLeast(minVersion) {
   if (!VERSION || VERSION === 'latest') {
     return true;
   }
-  const current = VERSION.split('.').map(Number);
+  const current = VERSION.split('.').map((part) => parseInt(part, 10));
   const required = minVersion.split('.').map(Number);
   for (let i = 0; i < required.length; i++) {
     if ((current[i] || 0) > required[i]) {

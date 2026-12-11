@@ -8,7 +8,7 @@ import XYZ from 'ol/source/XYZ.js';
 import STAC from '../../../../../src/ol/layer/STAC.js';
 import LayerType from '../../../../../src/ol/layer/type.js';
 import SourceType from '../../../../../src/ol/source/type.js';
-import {getWebMapLinks} from '../../../../../src/ol/util.js';
+import {getWebMapLinks, olVersionAtLeast} from '../../../../../src/ol/util.js';
 
 function getItem() {
   return {
@@ -973,7 +973,9 @@ describe('ol/layer/STAC', function () {
       });
       group.on('error', () => {});
       await waitFor(() => getCaptured(SourceType.GeoTIFF));
-      expect(getCaptured(SourceType.GeoTIFF).wrapX).to.equal(true);
+      expect(getCaptured(SourceType.GeoTIFF).wrapX).to.equal(
+        olVersionAtLeast('10.11.1'),
+      );
     });
 
     it('wraps GeoZarr sources across the antimeridian', async function () {
@@ -983,7 +985,9 @@ describe('ol/layer/STAC', function () {
       });
       group.on('error', () => {});
       await waitFor(() => getCaptured(SourceType.GeoZarr));
-      expect(getCaptured(SourceType.GeoZarr).wrapX).to.equal(true);
+      expect(getCaptured(SourceType.GeoZarr).wrapX).to.equal(
+        olVersionAtLeast('10.11.1'),
+      );
     });
 
     it('wraps preview images across the antimeridian', async function () {
