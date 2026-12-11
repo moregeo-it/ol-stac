@@ -70908,10 +70908,12 @@ var transparentFill = new Fill({ color: "rgba(0,0,0,0)" });
 * Returns true for dev builds ('latest').
 *
 * @param {string} minVersion The minimum version string (e.g. '10.9.0').
+* @param {string} [version] The version to check, defaults to the installed OL version.
 * @return {boolean} `true` if the OL version is >= minVersion.
 */
-function olVersionAtLeast(minVersion) {
-	const current = VERSION.split(".").map(Number);
+function olVersionAtLeast(minVersion, version = VERSION) {
+	if (!version || version === "latest") return true;
+	const current = version.split(".").map((part) => parseInt(part, 10));
 	const required = minVersion.split(".").map(Number);
 	for (let i = 0; i < required.length; i++) {
 		if ((current[i] || 0) > required[i]) return true;
@@ -72784,14 +72786,16 @@ var STACLayer = class STACLayer extends LayerGroup {
 		if (bboxes.length !== 1) return;
 		const bbox = bboxes[0];
 		/**
-		* @type {import("ol/source/ImageStatic.js").Options}
+		* wrapX requires OpenLayers > 10.11.0 and is ignored before.
+		* @type {import("ol/source/ImageStatic.js").Options & {wrapX: (boolean|undefined)}}
 		*/
 		let options = {
 			url: this.getRequestUrlFor_(image.getAbsoluteUrl(), image),
 			projection,
 			imageExtent: toOlExtent(bbox, projection),
 			crossOrigin: this.crossOrigin_,
-			attributions: this.getAttributionFor_(image)
+			attributions: this.getAttributionFor_(image),
+			wrapX: true
 		};
 		const imageLoadFunction = this.createLoadFunction_(createImageLoadFunction, image);
 		if (imageLoadFunction) options.imageLoadFunction = imageLoadFunction;
@@ -72827,9 +72831,10 @@ var STACLayer = class STACLayer extends LayerGroup {
 		const sourceBounds = /* @__PURE__ */ new Map();
 		switch (link.rel) {
 			case "pmtiles": {
-				const snapshot = JSON.stringify(options);
+				const baseOptions = Object.assign({ wrapX: true }, options);
+				const snapshot = JSON.stringify(baseOptions);
 				/** @type {*} */
-				let pmOptions = await updateOptions(SourceType.PMTiles, options);
+				let pmOptions = await updateOptions(SourceType.PMTiles, baseOptions);
 				const handled = JSON.stringify(pmOptions) !== snapshot;
 				const headers = this.getRequestHeadersFor_(pmOptions.url, link);
 				const withHeaders = (url) => headers && typeof url === "string" ? new E(url, new Headers(headers)) : url;
@@ -72993,7 +72998,8 @@ var STACLayer = class STACLayer extends LayerGroup {
 			sources: [sourceInfo],
 			convertToRGB: "auto",
 			loadMissingProjection: true,
-			attributions: this.getAttributionFor_(asset)
+			attributions: this.getAttributionFor_(asset),
+			wrapX: olVersionAtLeast("10.11.1")
 		};
 		const projection = await getProjection(asset);
 		if (projection) options.projection = projection;
@@ -73272,6 +73278,7 @@ var STACLayer = class STACLayer extends LayerGroup {
 		}
 		let options = getGeoZarrSourceOptionsFromAsset(asset, this.bands_);
 		options.attributions = this.getAttributionFor_(asset);
+		options.wrapX = olVersionAtLeast("10.11.1");
 		const declaresRendering = () => asset.isType(wozMediaTypes) || Boolean(options.variable) || Boolean(options.bands && options.bands.length > 0);
 		if (autoDisplay && !declaresRendering()) return;
 		options.url = this.getRequestUrlFor_(options.url, asset);

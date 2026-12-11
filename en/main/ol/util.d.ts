@@ -32,6 +32,15 @@ export function toContinuousBBox(bbox: Array<number>): Array<number>;
  */
 export function toOlExtent(bbox: Array<number>, projection: import("ol/proj.js").ProjectionLike): Array<number>;
 /**
+ * Check whether the installed OL version is at least the given version.
+ * Returns true for dev builds ('latest').
+ *
+ * @param {string} minVersion The minimum version string (e.g. '10.9.0').
+ * @param {string} [version] The version to check, defaults to the installed OL version.
+ * @return {boolean} `true` if the OL version is >= minVersion.
+ */
+export function olVersionAtLeast(minVersion: string, version?: string): boolean;
+/**
  * Creates a style for visualization.
  *
  * @param {ColorLike} strokeColor Stroke color

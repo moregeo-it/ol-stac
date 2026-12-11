@@ -87,13 +87,14 @@ const transparentFill = new Fill({ color: 'rgba(0,0,0,0)' });
  * Returns true for dev builds ('latest').
  *
  * @param {string} minVersion The minimum version string (e.g. '10.9.0').
+ * @param {string} [version] The version to check, defaults to the installed OL version.
  * @return {boolean} `true` if the OL version is >= minVersion.
  */
-function olVersionAtLeast(minVersion) {
-    if (!VERSION || VERSION === 'latest') {
+export function olVersionAtLeast(minVersion, version = VERSION) {
+    if (!version || version === 'latest') {
         return true;
     }
-    const current = VERSION.split('.').map(Number);
+    const current = version.split('.').map((part) => parseInt(part, 10));
     const required = minVersion.split('.').map(Number);
     for (let i = 0; i < required.length; i++) {
         if ((current[i] || 0) > required[i]) {
