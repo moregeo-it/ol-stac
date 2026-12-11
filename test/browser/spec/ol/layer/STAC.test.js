@@ -141,9 +141,7 @@ describe('ol/layer/STAC', function () {
     let group;
 
     beforeEach(function () {
-      group = new STAC({
-        url: 'https://s3.us-west-2.amazonaws.com/sentinel-cogs/sentinel-s2-l2a-cogs/10/T/ES/2022/7/S2A_10TES_20220726_0_L2A/S2A_10TES_20220726_0_L2A.json',
-      });
+      group = new STAC({data: createItem()});
     });
 
     it('creates an instance', function () {
