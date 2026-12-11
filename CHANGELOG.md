@@ -7,10 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-
-- `createVectorTileLoadFunction` in `ol/http` to attach request headers to vector tile requests
-- `isClassifiedGeoTiff` in `ol/util` to check whether a GeoTIFF is colored by its classes
+## [1.9.1] - 2026-12-11
 
 ### Fixed
 
@@ -368,7 +365,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - First release
 
-[Unreleased]: <https://github.com/moregeo-it/ol-stac/compare/v1.9.0...HEAD>
+[Unreleased]: <https://github.com/moregeo-it/ol-stac/compare/v1.9.1...HEAD>
+[1.9.1]: <https://github.com/moregeo-it/ol-stac/compare/v1.9.0...v1.9.1>
 [1.9.0]: <https://github.com/moregeo-it/ol-stac/compare/v1.8.1...v1.9.0>
 [1.8.1]: <https://github.com/moregeo-it/ol-stac/compare/v1.8.0...v1.8.1>
 [1.8.0]: <https://github.com/moregeo-it/ol-stac/compare/v1.7.1...v1.8.0>
