@@ -1444,12 +1444,26 @@ function getDatacubeBandIndices(cube, selectedBands, asset) {
 
 /**
  * Get a URL from a web-map-link that is specific enough, i.e.
+ * resolves relative URLs against the STAC entity that contains the link and
  * replaces any occurances of {s} if possible, otherwise returns null.
  * @param {import('./layer/STAC.js').Link} link The web map link.
  * @return {string|null} Specific URL
  */
 export function getSpecificWebMapUrl(link) {
   let url = link.href;
+  if (!/^[a-z][a-z\d+.-]*:/i.test(url)) {
+    const base =
+      typeof link.getContext === 'function'
+        ? link.getContext()?.getAbsoluteUrl()
+        : null;
+    if (base) {
+      // Keep template placeholders such as {z} intact, URL encodes the braces
+      url = new URL(url, base)
+        .toString()
+        .replace(/%7B/gi, '{')
+        .replace(/%7D/gi, '}');
+    }
+  }
   if (url.includes('{s}')) {
     if (
       Array.isArray(link['href:servers']) &&

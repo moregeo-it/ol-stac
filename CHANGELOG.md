@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Relative URLs in web map links (e.g. PMTiles) are resolved against the STAC entity instead of the page
+
 ## [1.9.1] - 2026-12-11
 
 ### Fixed

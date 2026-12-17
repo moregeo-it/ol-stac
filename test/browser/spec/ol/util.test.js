@@ -4,9 +4,32 @@ import {
   getGeoTiffStyleFromAsset,
   getGeoZarrSourceOptionsFromAsset,
   getGeoZarrStyleFromAsset,
+  getSpecificWebMapUrl,
   isClassifiedGeoTiff,
   olVersionAtLeast,
 } from '../../../../src/ol/util.js';
+
+function getLink(link, url = 'https://example.com/catalog/collection.json') {
+  const collection = create(
+    {
+      stac_version: '1.1.0',
+      type: 'Collection',
+      id: 'test',
+      description: 'Test',
+      license: 'other',
+      extent: {
+        spatial: {bbox: [[-180, -90, 180, 90]]},
+        temporal: {interval: [[null, null]]},
+      },
+      links: [link],
+    },
+    false,
+  );
+  if (url) {
+    collection.setAbsoluteUrl(url);
+  }
+  return collection.getLinksWithRels([link.rel])[0];
+}
 
 function getAsset(asset, collectionFields = {}) {
   const collection = create(
@@ -487,6 +510,38 @@ describe('ol/util', function () {
       expect(info.min).toBe(0);
       expect(info.max).toBe(1000);
       expect(getGeoTiffStyleFromAsset(asset, info, colormap)).toBeNull();
+    });
+  });
+
+  describe('getSpecificWebMapUrl', function () {
+    it('resolves relative links against the STAC entity', function () {
+      const link = getLink({href: '../data/a.pmtiles', rel: 'pmtiles'});
+      expect(getSpecificWebMapUrl(link)).toBe(
+        'https://example.com/data/a.pmtiles',
+      );
+    });
+
+    it('keeps template placeholders of relative links', function () {
+      const link = getLink({
+        href: './tiles/{z}/{x}/{y}.png?style={style}',
+        rel: 'xyz',
+      });
+      expect(getSpecificWebMapUrl(link)).toBe(
+        'https://example.com/catalog/tiles/{z}/{x}/{y}.png?style={style}',
+      );
+    });
+
+    it('keeps absolute links unchanged', function () {
+      const href = 'https://{s}.example.org/{z}/{x}/{y}.png';
+      const link = getLink({href, rel: 'xyz', 'href:servers': ['a']});
+      expect(getSpecificWebMapUrl(link)).toBe(
+        'https://a.example.org/{z}/{x}/{y}.png',
+      );
+    });
+
+    it('keeps relative links without a known base URL', function () {
+      const link = getLink({href: 'a.pmtiles', rel: 'pmtiles'}, null);
+      expect(getSpecificWebMapUrl(link)).toBe('a.pmtiles');
     });
   });
 
