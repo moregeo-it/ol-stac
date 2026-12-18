@@ -208,18 +208,13 @@ import LayerType from './type.js';
  * @property {function((Asset|Link|STACObject|null), string, boolean):(string|null)} [getRequestUrl=null]
  * Rewrites a URL before a request is made or a source is created, e.g. to append query
  * parameters for authentication (signed URLs, API keys). The function is called with the
- * STAC Asset or Link that is shown (if available), the URL, and whether the URL is a
- * tile URL template. It returns the new URL or `null` to keep the URL unchanged.
- * The rewrite is applied to the initial source URL before `getSourceOptions` is called;
- * templates discovered in fetched documents (TileJSON manifests, WMTS capabilities) are
- * rewritten afterwards and are not passed to `getSourceOptions`.
- * For tiled sources the tile URL template is rewritten, not the individual tile URLs.
- * Exception: for XYZ web map links with a relative URL template, each tile URL is
- * rewritten after the placeholders are filled and the URL is resolved.
- * URL templates originate from XYZ web map links, TileJSON manifests, WMTS links
- * (`uriTemplate`) and capabilities, and `buildTileUrlTemplate`. The returned URL must keep
- * the template placeholders such as `{z}` unchanged, i.e. they must not be percent-encoded
- * (e.g. through URL normalization).
+ * STAC Asset or Link that is shown (if available) and the URL. It returns the new URL or
+ * `null` to keep the URL unchanged.
+ * The rewrite is applied to the initial source URL before `getSourceOptions` is called.
+ * Tile URL templates (XYZ web map links, TileJSON manifests, WMTS links and capabilities,
+ * `buildTileUrlTemplate`) are not rewritten, instead each tile URL is rewritten once the
+ * placeholders are filled.
+ * The third argument `isTemplate` is deprecated and always `false`.
  */
 
 /**
@@ -512,17 +507,42 @@ class STACLayer extends LayerGroup {
    *
    * @param {string} url The URL that is requested.
    * @param {Asset|Link|STACObject|null} [ref] The STAC Asset or Link that is shown, if available.
-   * @param {boolean} [isTemplate] Whether the URL is a tile URL template with placeholders such as `{z}`.
    * @return {string} The rewritten URL, or the given URL if it is not rewritten.
    */
-  getRequestUrlFor_(url, ref = null, isTemplate = false) {
+  getRequestUrlFor_(url, ref = null) {
     if (typeof this.getRequestUrl_ === 'function' && typeof url === 'string') {
-      const newUrl = this.getRequestUrl_(ref, url, isTemplate);
+      const newUrl = this.getRequestUrl_(ref, url, false);
       if (typeof newUrl === 'string' && newUrl.length > 0) {
         return newUrl;
       }
     }
     return url;
+  }
+
+  /**
+   * Rewrites each tile URL of the given source based on the `getRequestUrl` option,
+   * once the placeholders are filled.
+   *
+   * @param {import("ol/source/UrlTile.js").default} source The tile source.
+   * @param {Asset|Link|STACObject|null} ref The STAC Asset or Link that is shown, if available.
+   * @param {string|null} [baseUrl] The URL to resolve relative tile URLs against.
+   */
+  rewriteTileUrls_(source, ref, baseUrl = null) {
+    if (typeof this.getRequestUrl_ !== 'function' && !baseUrl) {
+      return;
+    }
+    // Tile URL functions are deprecated, use ImageTile sources with a url function once OpenLayers >= 10 is required.
+    const fillTemplate = source.getTileUrlFunction();
+    source.setTileUrlFunction((tileCoord, pixelRatio, projection) => {
+      const tileUrl = fillTemplate(tileCoord, pixelRatio, projection);
+      if (!tileUrl) {
+        return tileUrl;
+      }
+      return this.getRequestUrlFor_(
+        baseUrl ? toAbsolute(tileUrl, baseUrl) : tileUrl,
+        ref,
+      );
+    });
   }
 
   /**
@@ -863,13 +883,8 @@ class STACLayer extends LayerGroup {
     if (!url) {
       return;
     }
-    // Relative XYZ templates are resolved and rewritten per tile, see below
-    const xyzBaseUrl =
-      link.rel === 'xyz' && URI(url).is('relative')
-        ? link.getContext?.()?.getAbsoluteUrl()
-        : null;
-    if (!xyzBaseUrl) {
-      url = this.getRequestUrlFor_(url, link, link.rel === 'xyz');
+    if (link.rel !== 'xyz') {
+      url = this.getRequestUrlFor_(url, link);
     }
 
     const options = {
@@ -967,12 +982,6 @@ class STACLayer extends LayerGroup {
             this.handleError_(error);
             return;
           }
-          if (isObject(tileJSON) && Array.isArray(tileJSON.tiles)) {
-            // The tile templates from the manifest must be rewritten as well
-            tileJSON.tiles = tileJSON.tiles.map((template) =>
-              this.getRequestUrlFor_(template, link, true),
-            );
-          }
         }
         let source;
         if (isVectorTileJSON(tileJSON)) {
@@ -996,6 +1005,9 @@ class STACLayer extends LayerGroup {
           }
           // Without a manifest, the source loads it itself (e.g. via JSONP)
           source = new TileJSON(tjOptions);
+        }
+        if (tileJSON) {
+          this.rewriteTileUrls_(source, link);
         }
         sources.push(source);
         if (Array.isArray(tileJSON?.bounds) && tileJSON.bounds.length === 4) {
@@ -1090,14 +1102,11 @@ class STACLayer extends LayerGroup {
               }
             }
             delete opts.urls;
-            opts.url = this.getRequestUrlFor_(uriTemplate, link, true);
-          } else if (Array.isArray(opts.urls)) {
-            opts.urls = opts.urls.map((u) =>
-              this.getRequestUrlFor_(u, link, opts.requestEncoding === 'REST'),
-            );
+            opts.url = uriTemplate;
           }
 
           const source = new WMTS(opts);
+          this.rewriteTileUrls_(source, link);
           sources.push(source);
           const capabilitiesLayer = wmtsCapabilities.Contents?.Layer?.find(
             (l) => l.Identifier === opts.layer,
@@ -1110,17 +1119,11 @@ class STACLayer extends LayerGroup {
       case 'xyz': {
         const xyzOptions = await updateOptions(SourceType.XYZ, options);
         const source = new XYZ(xyzOptions);
-        if (xyzBaseUrl) {
-          // Fill the placeholders first, resolving the template would percent-encode them.
-          // Tile URL functions are deprecated, use an ImageTile source with a url function once OpenLayers >= 10 is required.
-          const fillTemplate = source.getTileUrlFunction();
-          source.setTileUrlFunction((tileCoord, pixelRatio, projection) => {
-            const tileUrl = fillTemplate(tileCoord, pixelRatio, projection);
-            return tileUrl
-              ? this.getRequestUrlFor_(toAbsolute(tileUrl, xyzBaseUrl), link)
-              : tileUrl;
-          });
-        }
+        // Resolve after filling the placeholders, resolving the template would percent-encode them
+        const baseUrl = URI(url).is('relative')
+          ? link.getContext?.()?.getAbsoluteUrl()
+          : null;
+        this.rewriteTileUrls_(source, link, baseUrl);
         sources.push(source);
         break;
       }
@@ -1288,7 +1291,6 @@ class STACLayer extends LayerGroup {
     if (!url) {
       return;
     }
-    url = this.getRequestUrlFor_(url, data, true);
     /**
      * @type {import("ol/source/XYZ.js").Options}
      */
@@ -1307,9 +1309,11 @@ class STACLayer extends LayerGroup {
     if (this.getSourceOptions_) {
       options = await this.getSourceOptions_(SourceType.XYZ, options, data);
     }
+    const source = new XYZ(options);
+    this.rewriteTileUrls_(source, data);
     const layerOptions = await this.updateLayerOptions_(
       LayerType.Tile,
-      {source: new XYZ(options)},
+      {source},
       data,
     );
     const layer = new TileLayer(layerOptions);
