@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `getRequestUrl` is called for each tile URL once the placeholders are filled instead of for tile URL templates
+  (XYZ web map links, TileJSON, WMTS and `buildTileUrlTemplate`). `getSourceOptions` receives the templates unchanged.
+
+### Deprecated
+
+- The third argument `isTemplate` of `getRequestUrl` is always `false` and will be removed in 2.0.0
+
+### Fixed
+
+- Relative URLs in web map links (e.g. PMTiles and XYZ) are resolved against the STAC entity instead of the page
+
 ## [1.9.1] - 2026-12-11
 
 ### Fixed

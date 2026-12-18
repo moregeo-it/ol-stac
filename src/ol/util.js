@@ -9,7 +9,7 @@ import Fill from 'ol/style/Fill.js';
 import Stroke from 'ol/style/Stroke.js';
 import Style from 'ol/style/Style.js';
 import {VERSION} from 'ol/util.js';
-import {isObject} from 'stac-js/src/utils.js';
+import {URI, isObject} from 'stac-js/src/utils.js';
 
 /**
  * @typedef {import('ol/colorlike.js').ColorLike} ColorLike
@@ -1444,12 +1444,18 @@ function getDatacubeBandIndices(cube, selectedBands, asset) {
 
 /**
  * Get a URL from a web-map-link that is specific enough, i.e.
+ * resolves relative URLs against the STAC entity that contains the link and
  * replaces any occurances of {s} if possible, otherwise returns null.
+ * Relative XYZ URL templates stay relative, their tile URLs are resolved
+ * once the placeholders are filled.
  * @param {import('./layer/STAC.js').Link} link The web map link.
  * @return {string|null} Specific URL
  */
 export function getSpecificWebMapUrl(link) {
   let url = link.href;
+  if (link.rel !== 'xyz' && link.isLink && URI(url).is('relative')) {
+    url = link.getAbsoluteUrl() || url;
+  }
   if (url.includes('{s}')) {
     if (
       Array.isArray(link['href:servers']) &&

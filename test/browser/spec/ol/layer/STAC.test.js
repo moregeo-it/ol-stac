@@ -5,6 +5,7 @@ import VectorTileLayer from 'ol/layer/VectorTile.js';
 import {transformExtent} from 'ol/proj.js';
 import GeoTIFF from 'ol/source/GeoTIFF.js';
 import XYZ from 'ol/source/XYZ.js';
+import create from 'stac-js';
 import STAC from '../../../../../src/ol/layer/STAC.js';
 import LayerType from '../../../../../src/ol/layer/type.js';
 import SourceType from '../../../../../src/ol/source/type.js';
@@ -281,6 +282,21 @@ describe('ol/layer/STAC', function () {
       return `${url}${url.includes('?') ? '&' : '?'}token=1`;
     }
 
+    /**
+     * Get the URL of a tile from the first source of the given type.
+     * @param {STAC} group The STAC layer.
+     * @param {Function} SourceClass The source class.
+     * @param {Array<number>} tileCoord The tile coordinate.
+     * @return {string|undefined} The tile URL.
+     */
+    function getTileUrl(group, SourceClass, tileCoord) {
+      const source = group
+        .getLayersArray()
+        .map((layer) => layer.getSource())
+        .find((s) => s instanceof SourceClass);
+      return source.getTileUrlFunction()(tileCoord, 1, null);
+    }
+
     it('rewrites the GeoTIFF source URLs', async function () {
       const group = new STAC({
         data: createItem({cog: COG_ASSET}),
@@ -338,17 +354,18 @@ describe('ol/layer/STAC', function () {
       });
       group.on('error', () => {});
       await waitFor(() => getCaptured(SourceType.XYZ));
-      const options = getCaptured(SourceType.XYZ);
-      expect(options.url).to.equal(
-        'https://example.com/{z}/{x}/{y}.png?token=1',
+      expect(getCaptured(SourceType.XYZ).url).to.equal(
+        'https://example.com/{z}/{x}/{y}.png',
       );
-      expect(urlCalls).to.deep.include({
-        url: 'https://example.com/{z}/{x}/{y}.png',
-        isTemplate: true,
-      });
+      expect(getTileUrl(group, XYZ, [3, 2, 1])).to.equal(
+        'https://example.com/3/2/1.png?token=1',
+      );
+      expect(urlCalls).to.deep.equal([
+        {url: 'https://example.com/3/2/1.png', isTemplate: false},
+      ]);
     });
 
-    it('replaces {s} before the XYZ URL template is rewritten', async function () {
+    it('replaces {s} before the XYZ tile URLs are rewritten', async function () {
       const group = new STAC({
         data: createItem({}, [
           {
@@ -365,12 +382,45 @@ describe('ol/layer/STAC', function () {
       group.on('error', () => {});
       await waitFor(() => getCaptured(SourceType.XYZ));
       expect(getCaptured(SourceType.XYZ).url).to.equal(
-        'https://a.example.com/{z}/{x}/{y}.png?token=1',
+        'https://a.example.com/{z}/{x}/{y}.png',
       );
-      expect(urlCalls).to.deep.include({
-        url: 'https://a.example.com/{z}/{x}/{y}.png',
-        isTemplate: true,
+      expect(getTileUrl(group, XYZ, [3, 2, 1])).to.equal(
+        'https://a.example.com/3/2/1.png?token=1',
+      );
+    });
+
+    it('fills relative XYZ URL templates before resolving and rewriting them', async function () {
+      const data = create(
+        createItem({}, [
+          {
+            rel: 'xyz',
+            href: '../tiles/{z}/{x}/{y}.png?style=a',
+            type: 'image/png',
+          },
+        ]),
+        false,
+      );
+      data.setAbsoluteUrl('https://example.com/catalog/item.json');
+      const group = new STAC({
+        data,
+        displayWebMapLink: true,
+        getRequestUrl: appendToken,
+        getSourceOptions: captureSourceOptions,
       });
+      group.on('error', () => {});
+      await waitFor(() => getCaptured(SourceType.XYZ));
+      expect(getCaptured(SourceType.XYZ).url).to.equal(
+        '../tiles/{z}/{x}/{y}.png?style=a',
+      );
+      expect(getTileUrl(group, XYZ, [3, 2, 1])).to.equal(
+        'https://example.com/tiles/3/2/1.png?style=a&token=1',
+      );
+      expect(urlCalls).to.deep.equal([
+        {
+          url: 'https://example.com/tiles/3/2/1.png?style=a',
+          isTemplate: false,
+        },
+      ]);
     });
 
     it('rewrites WMS web map link URLs', async function () {
@@ -527,33 +577,31 @@ describe('ol/layer/STAC', function () {
         );
     }
 
-    it('rewrites the WMTS URI template', async function () {
+    it('rewrites the WMTS tile URLs from the URI template', async function () {
       const source = await createWmtsSource({
         uriTemplate:
           'https://example.com/tiles/{TileMatrix}/{TileRow}/{TileCol}.png',
       });
       expect(source.getUrls()[0]).to.equal(
-        'https://example.com/tiles/{TileMatrix}/{TileRow}/{TileCol}.png?token=1',
+        'https://example.com/tiles/{TileMatrix}/{TileRow}/{TileCol}.png',
+      );
+      expect(source.getTileUrlFunction()([0, 0, 0], 1, null)).to.equal(
+        'https://example.com/tiles/0/0/0.png?token=1',
       );
       expect(urlCalls).to.deep.include({
         url: 'https://example.com/wmts',
         isTemplate: false,
       });
-      expect(urlCalls).to.deep.include({
-        url: 'https://example.com/tiles/{TileMatrix}/{TileRow}/{TileCol}.png',
-        isTemplate: true,
-      });
     });
 
-    it('rewrites the WMTS URL templates from the capabilities', async function () {
+    it('rewrites the WMTS tile URLs from the capabilities', async function () {
       const source = await createWmtsSource({});
       expect(source.getUrls()[0]).to.equal(
-        'https://example.com/wmts/{TileMatrix}/{TileRow}/{TileCol}.png?token=1',
+        'https://example.com/wmts/{TileMatrix}/{TileRow}/{TileCol}.png',
       );
-      expect(urlCalls).to.deep.include({
-        url: 'https://example.com/wmts/{TileMatrix}/{TileRow}/{TileCol}.png',
-        isTemplate: true,
-      });
+      expect(source.getTileUrlFunction()([0, 0, 0], 1, null)).to.equal(
+        'https://example.com/wmts/0/0/0.png?token=1',
+      );
     });
 
     it('skips WMTS layers with unresolvable uriTemplate variables', async function () {
@@ -581,26 +629,7 @@ describe('ol/layer/STAC', function () {
       expect(layers).to.eql([]);
     });
 
-    it('flags WMTS capability templates when getSourceOptions drops the encoding', async function () {
-      const source = await createWmtsSource(
-        {},
-        {
-          getSourceOptions: (type, options) => {
-            delete options.requestEncoding;
-            return options;
-          },
-        },
-      );
-      expect(source.getUrls()[0]).to.equal(
-        'https://example.com/wmts/{TileMatrix}/{TileRow}/{TileCol}.png?token=1',
-      );
-      expect(urlCalls).to.deep.include({
-        url: 'https://example.com/wmts/{TileMatrix}/{TileRow}/{TileCol}.png',
-        isTemplate: true,
-      });
-    });
-
-    it('rewrites the tile URL template from buildTileUrlTemplate', async function () {
+    it('rewrites the tile URLs from buildTileUrlTemplate', async function () {
       const group = new STAC({
         data: createItem({cog: COG_ASSET}),
         buildTileUrlTemplate: (asset) =>
@@ -610,14 +639,13 @@ describe('ol/layer/STAC', function () {
       });
       group.on('error', () => {});
       await waitFor(() => getCaptured(SourceType.XYZ));
-      const options = getCaptured(SourceType.XYZ);
-      expect(options.url).to.equal(
-        `https://tiles.example.com/{z}/{x}/{y}.png?url=${encodeURIComponent(COG_ASSET.href)}&token=1`,
+      const query = `url=${encodeURIComponent(COG_ASSET.href)}`;
+      expect(getCaptured(SourceType.XYZ).url).to.equal(
+        `https://tiles.example.com/{z}/{x}/{y}.png?${query}`,
       );
-      expect(urlCalls).to.deep.include({
-        url: `https://tiles.example.com/{z}/{x}/{y}.png?url=${encodeURIComponent(COG_ASSET.href)}`,
-        isTemplate: true,
-      });
+      expect(getTileUrl(group, XYZ, [3, 2, 1])).to.equal(
+        `https://tiles.example.com/3/2/1.png?${query}&token=1`,
+      );
     });
   });
 
@@ -689,7 +717,7 @@ describe('ol/layer/STAC', function () {
       expect(refs.some((ref) => ref && ref.rel === 'tilejson')).to.equal(true);
     });
 
-    it('rewrites the tile templates with getRequestUrl', async function () {
+    it('rewrites the tile URLs with getRequestUrl', async function () {
       const urlCalls = [];
       const group = new STAC({
         data: createItem({}, [TILEJSON_LINK]),
@@ -719,16 +747,17 @@ describe('ol/layer/STAC', function () {
         .find(
           (s) => s && typeof s.getTileJSON === 'function' && s.getTileJSON(),
         );
-      expect(source.getTileJSON().tiles[0]).to.equal(
-        'https://example.com/tiles/{z}/{x}/{y}.png?token=1',
+      expect(source.getTileJSON().tiles).to.deep.equal(TILEJSON_DOC.tiles);
+      expect(source.getTileUrlFunction()([3, 2, 1], 1, null)).to.equal(
+        'https://example.com/tiles/3/2/1.png?token=1',
       );
       expect(urlCalls).to.deep.include({
         url: TILEJSON_LINK.href,
         isTemplate: false,
       });
       expect(urlCalls).to.deep.include({
-        url: TILEJSON_DOC.tiles[0],
-        isTemplate: true,
+        url: 'https://example.com/tiles/3/2/1.png',
+        isTemplate: false,
       });
     });
 
@@ -801,7 +830,7 @@ describe('ol/layer/STAC', function () {
         ).to.equal(false);
       });
 
-      it('rewrites the tile templates and attaches the request headers', async function () {
+      it('rewrites the tile URLs and attaches the request headers', async function () {
         respondWith(VECTOR_DOC);
         const group = new STAC({
           data: createItem({}, [TILEJSON_LINK]),
@@ -811,9 +840,10 @@ describe('ol/layer/STAC', function () {
         });
         group.on('error', () => {});
         const source = (await getVectorTileLayer(group)).getSource();
-        expect(source.getUrls()).to.deep.equal([
-          'https://example.com/tiles/{z}/{x}/{y}.pbf?token=1',
-        ]);
+        expect(source.getUrls()).to.deep.equal(VECTOR_DOC.tiles);
+        expect(source.getTileUrlFunction()([3, 2, 1], 1, null)).to.equal(
+          'https://example.com/tiles/3/2/1.pbf?token=1',
+        );
         const loaded = vi.fn();
         const tile = {
           setLoader: loaded,
