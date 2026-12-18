@@ -1443,27 +1443,33 @@ function getDatacubeBandIndices(cube, selectedBands, asset) {
 }
 
 /**
+ * Get the URL that a relative URL of a web map link must be resolved against,
+ * i.e. the URL of the STAC entity that contains the link.
+ * @param {string} url The URL of the web map link.
+ * @param {import('./layer/STAC.js').Link} link The web map link.
+ * @return {string|null} The base URL, or `null` if the URL is absolute or the base URL is unknown.
+ */
+export function getWebMapBaseUrl(url, link) {
+  if (
+    /^[a-z][a-z\d+.-]*:/i.test(url) ||
+    typeof link.getContext !== 'function'
+  ) {
+    return null;
+  }
+  return link.getContext()?.getAbsoluteUrl() || null;
+}
+
+/**
  * Get a URL from a web-map-link that is specific enough, i.e.
- * resolves relative URLs against the STAC entity that contains the link and
- * replaces any occurances of {s} if possible, otherwise returns null.
+ * replaces any occurances of {s} if possible, otherwise returns null,
+ * and resolves relative URLs against the STAC entity that contains the link.
+ * Relative XYZ URL templates stay relative, their tile URLs are resolved
+ * once the placeholders are filled.
  * @param {import('./layer/STAC.js').Link} link The web map link.
  * @return {string|null} Specific URL
  */
 export function getSpecificWebMapUrl(link) {
   let url = link.href;
-  if (!/^[a-z][a-z\d+.-]*:/i.test(url)) {
-    const base =
-      typeof link.getContext === 'function'
-        ? link.getContext()?.getAbsoluteUrl()
-        : null;
-    if (base) {
-      // Keep template placeholders such as {z} intact, URL encodes the braces
-      url = new URL(url, base)
-        .toString()
-        .replace(/%7B/gi, '{')
-        .replace(/%7D/gi, '}');
-    }
-  }
   if (url.includes('{s}')) {
     if (
       Array.isArray(link['href:servers']) &&
@@ -1474,6 +1480,10 @@ export function getSpecificWebMapUrl(link) {
     } else {
       return null;
     }
+  }
+  const base = link.rel !== 'xyz' ? getWebMapBaseUrl(url, link) : null;
+  if (base) {
+    url = new URL(url, base).toString();
   }
   return url;
 }

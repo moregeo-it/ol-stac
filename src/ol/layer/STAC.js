@@ -50,6 +50,7 @@ import {
   getGeoZarrSourceOptionsFromAsset,
   getGeoZarrStyleFromAsset,
   getSpecificWebMapUrl,
+  getWebMapBaseUrl,
   getWebMapLinks,
   isClassifiedGeoTiff,
   isScalar,
@@ -213,6 +214,8 @@ import LayerType from './type.js';
  * templates discovered in fetched documents (TileJSON manifests, WMTS capabilities) are
  * rewritten afterwards and are not passed to `getSourceOptions`.
  * For tiled sources the tile URL template is rewritten, not the individual tile URLs.
+ * Exception: for XYZ web map links with a relative URL template, each tile URL is
+ * rewritten after the placeholders are filled and the URL is resolved.
  * URL templates originate from XYZ web map links, TileJSON manifests, WMTS links
  * (`uriTemplate`) and capabilities, and `buildTileUrlTemplate`. The returned URL must keep
  * the template placeholders such as `{z}` unchanged, i.e. they must not be percent-encoded
@@ -860,7 +863,11 @@ class STACLayer extends LayerGroup {
     if (!url) {
       return;
     }
-    url = this.getRequestUrlFor_(url, link, link.rel === 'xyz');
+    // Relative XYZ templates are resolved and rewritten per tile, see below
+    const xyzBaseUrl = link.rel === 'xyz' ? getWebMapBaseUrl(url, link) : null;
+    if (!xyzBaseUrl) {
+      url = this.getRequestUrlFor_(url, link, link.rel === 'xyz');
+    }
 
     const options = {
       attributions: this.getAttributionFor_(link),
@@ -1097,9 +1104,30 @@ class STACLayer extends LayerGroup {
           }
         }
         break;
-      case 'xyz':
-        sources.push(new XYZ(await updateOptions(SourceType.XYZ, options)));
+      case 'xyz': {
+        const xyzOptions = await updateOptions(SourceType.XYZ, options);
+        const source = new XYZ(xyzOptions);
+        const baseUrl =
+          xyzBaseUrl && typeof xyzOptions.url === 'string'
+            ? getWebMapBaseUrl(xyzOptions.url, link)
+            : null;
+        if (baseUrl) {
+          // Fill the placeholders first, resolving the template would percent-encode them.
+          // Tile URL functions are deprecated, use an ImageTile source with a url function once OpenLayers >= 10 is required.
+          const fillTemplate = source.getTileUrlFunction();
+          source.setTileUrlFunction((tileCoord, pixelRatio, projection) => {
+            const tileUrl = fillTemplate(tileCoord, pixelRatio, projection);
+            return tileUrl
+              ? this.getRequestUrlFor_(
+                  new URL(tileUrl, baseUrl).toString(),
+                  link,
+                )
+              : tileUrl;
+          });
+        }
+        sources.push(source);
         break;
+      }
       default:
         return;
     }

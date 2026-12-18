@@ -9,7 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Relative URLs in web map links (e.g. PMTiles) are resolved against the STAC entity instead of the page
+- Relative URLs in web map links (e.g. PMTiles) are resolved against the STAC entity instead of the page.
+  For relative XYZ URL templates, `getSourceOptions` receives the relative template and `getRequestUrl`
+  is called for each tile URL after the placeholders are filled and the URL is resolved.
 
 ## [1.9.1] - 2026-12-11
 

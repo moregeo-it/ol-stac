@@ -5,6 +5,7 @@ import VectorTileLayer from 'ol/layer/VectorTile.js';
 import {transformExtent} from 'ol/proj.js';
 import GeoTIFF from 'ol/source/GeoTIFF.js';
 import XYZ from 'ol/source/XYZ.js';
+import create from 'stac-js';
 import STAC from '../../../../../src/ol/layer/STAC.js';
 import LayerType from '../../../../../src/ol/layer/type.js';
 import SourceType from '../../../../../src/ol/source/type.js';
@@ -371,6 +372,44 @@ describe('ol/layer/STAC', function () {
         url: 'https://a.example.com/{z}/{x}/{y}.png',
         isTemplate: true,
       });
+    });
+
+    it('fills relative XYZ URL templates before resolving and rewriting them', async function () {
+      const data = create(
+        createItem({}, [
+          {
+            rel: 'xyz',
+            href: '../tiles/{z}/{x}/{y}.png?style=a',
+            type: 'image/png',
+          },
+        ]),
+        false,
+      );
+      data.setAbsoluteUrl('https://example.com/catalog/item.json');
+      const group = new STAC({
+        data,
+        displayWebMapLink: true,
+        getRequestUrl: appendToken,
+        getSourceOptions: captureSourceOptions,
+      });
+      group.on('error', () => {});
+      await waitFor(() => getCaptured(SourceType.XYZ));
+      expect(getCaptured(SourceType.XYZ).url).to.equal(
+        '../tiles/{z}/{x}/{y}.png?style=a',
+      );
+      const source = group
+        .getLayersArray()
+        .map((layer) => layer.getSource())
+        .find((s) => s instanceof XYZ);
+      expect(source.getTileUrlFunction()([3, 2, 1], 1, null)).to.equal(
+        'https://example.com/tiles/3/2/1.png?style=a&token=1',
+      );
+      expect(urlCalls).to.deep.equal([
+        {
+          url: 'https://example.com/tiles/3/2/1.png?style=a',
+          isTemplate: false,
+        },
+      ]);
     });
 
     it('rewrites WMS web map link URLs', async function () {
