@@ -1453,11 +1453,7 @@ function getDatacubeBandIndices(cube, selectedBands, asset) {
  */
 export function getSpecificWebMapUrl(link) {
   let url = link.href;
-  if (
-    link.rel !== 'xyz' &&
-    typeof link.getAbsoluteUrl === 'function' &&
-    URI(url).is('relative')
-  ) {
+  if (link.rel !== 'xyz' && link.isLink && URI(url).is('relative')) {
     url = link.getAbsoluteUrl() || url;
   }
   if (url.includes('{s}')) {
