@@ -5,7 +5,6 @@ import {
   getGeoZarrSourceOptionsFromAsset,
   getGeoZarrStyleFromAsset,
   getSpecificWebMapUrl,
-  getWebMapBaseUrl,
   isClassifiedGeoTiff,
   olVersionAtLeast,
 } from '../../../../src/ol/util.js';
@@ -538,26 +537,6 @@ describe('ol/util', function () {
     it('keeps relative links without a known base URL', function () {
       const link = getLink({href: 'a.pmtiles', rel: 'pmtiles'}, null);
       expect(getSpecificWebMapUrl(link)).toBe('a.pmtiles');
-    });
-  });
-
-  describe('getWebMapBaseUrl', function () {
-    it('returns the URL of the STAC entity for relative URLs', function () {
-      const link = getLink({href: 'a.pmtiles', rel: 'pmtiles'});
-      expect(getWebMapBaseUrl(link.href, link)).toBe(
-        'https://example.com/catalog/collection.json',
-      );
-    });
-
-    it('returns null for absolute URLs', function () {
-      const href = 'https://example.org/a.pmtiles';
-      const link = getLink({href, rel: 'pmtiles'});
-      expect(getWebMapBaseUrl(href, link)).toBe(null);
-    });
-
-    it('returns null without a known base URL', function () {
-      const link = getLink({href: 'a.pmtiles', rel: 'pmtiles'}, null);
-      expect(getWebMapBaseUrl(link.href, link)).toBe(null);
     });
   });
 

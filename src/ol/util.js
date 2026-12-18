@@ -9,7 +9,7 @@ import Fill from 'ol/style/Fill.js';
 import Stroke from 'ol/style/Stroke.js';
 import Style from 'ol/style/Style.js';
 import {VERSION} from 'ol/util.js';
-import {isObject} from 'stac-js/src/utils.js';
+import {URI, isObject} from 'stac-js/src/utils.js';
 
 /**
  * @typedef {import('ol/colorlike.js').ColorLike} ColorLike
@@ -1443,26 +1443,9 @@ function getDatacubeBandIndices(cube, selectedBands, asset) {
 }
 
 /**
- * Get the URL that a relative URL of a web map link must be resolved against,
- * i.e. the URL of the STAC entity that contains the link.
- * @param {string} url The URL of the web map link.
- * @param {import('./layer/STAC.js').Link} link The web map link.
- * @return {string|null} The base URL, or `null` if the URL is absolute or the base URL is unknown.
- */
-export function getWebMapBaseUrl(url, link) {
-  if (
-    /^[a-z][a-z\d+.-]*:/i.test(url) ||
-    typeof link.getContext !== 'function'
-  ) {
-    return null;
-  }
-  return link.getContext()?.getAbsoluteUrl() || null;
-}
-
-/**
  * Get a URL from a web-map-link that is specific enough, i.e.
- * replaces any occurances of {s} if possible, otherwise returns null,
- * and resolves relative URLs against the STAC entity that contains the link.
+ * resolves relative URLs against the STAC entity that contains the link and
+ * replaces any occurances of {s} if possible, otherwise returns null.
  * Relative XYZ URL templates stay relative, their tile URLs are resolved
  * once the placeholders are filled.
  * @param {import('./layer/STAC.js').Link} link The web map link.
@@ -1470,6 +1453,13 @@ export function getWebMapBaseUrl(url, link) {
  */
 export function getSpecificWebMapUrl(link) {
   let url = link.href;
+  if (
+    link.rel !== 'xyz' &&
+    typeof link.getAbsoluteUrl === 'function' &&
+    URI(url).is('relative')
+  ) {
+    url = link.getAbsoluteUrl() || url;
+  }
   if (url.includes('{s}')) {
     if (
       Array.isArray(link['href:servers']) &&
@@ -1480,10 +1470,6 @@ export function getSpecificWebMapUrl(link) {
     } else {
       return null;
     }
-  }
-  const base = link.rel !== 'xyz' ? getWebMapBaseUrl(url, link) : null;
-  if (base) {
-    url = new URL(url, base).toString();
   }
   return url;
 }

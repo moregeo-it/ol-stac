@@ -23,13 +23,14 @@ import XYZ from 'ol/source/XYZ.js';
 import * as pmtiles from 'pmtiles';
 import create, {Asset, Link} from 'stac-js';
 import {fixGeoJson, toGeoJSON, unionBoundingBox} from 'stac-js/src/geo.js';
+import {toAbsolute} from 'stac-js/src/http.js';
 import {
   geojsonMediaType,
   geotiffMediaTypes,
   wozMediaTypes,
   zarrMediaTypes,
 } from 'stac-js/src/mediatypes.js';
-import {isObject} from 'stac-js/src/utils.js';
+import {URI, isObject} from 'stac-js/src/utils.js';
 import ErrorEvent from '../events/ErrorEvent.js';
 import {
   createImageLoadFunction,
@@ -50,7 +51,6 @@ import {
   getGeoZarrSourceOptionsFromAsset,
   getGeoZarrStyleFromAsset,
   getSpecificWebMapUrl,
-  getWebMapBaseUrl,
   getWebMapLinks,
   isClassifiedGeoTiff,
   isScalar,
@@ -864,7 +864,10 @@ class STACLayer extends LayerGroup {
       return;
     }
     // Relative XYZ templates are resolved and rewritten per tile, see below
-    const xyzBaseUrl = link.rel === 'xyz' ? getWebMapBaseUrl(url, link) : null;
+    const xyzBaseUrl =
+      link.rel === 'xyz' && URI(url).is('relative')
+        ? link.getContext?.()?.getAbsoluteUrl()
+        : null;
     if (!xyzBaseUrl) {
       url = this.getRequestUrlFor_(url, link, link.rel === 'xyz');
     }
@@ -1107,21 +1110,14 @@ class STACLayer extends LayerGroup {
       case 'xyz': {
         const xyzOptions = await updateOptions(SourceType.XYZ, options);
         const source = new XYZ(xyzOptions);
-        const baseUrl =
-          xyzBaseUrl && typeof xyzOptions.url === 'string'
-            ? getWebMapBaseUrl(xyzOptions.url, link)
-            : null;
-        if (baseUrl) {
+        if (xyzBaseUrl) {
           // Fill the placeholders first, resolving the template would percent-encode them.
           // Tile URL functions are deprecated, use an ImageTile source with a url function once OpenLayers >= 10 is required.
           const fillTemplate = source.getTileUrlFunction();
           source.setTileUrlFunction((tileCoord, pixelRatio, projection) => {
             const tileUrl = fillTemplate(tileCoord, pixelRatio, projection);
             return tileUrl
-              ? this.getRequestUrlFor_(
-                  new URL(tileUrl, baseUrl).toString(),
-                  link,
-                )
+              ? this.getRequestUrlFor_(toAbsolute(tileUrl, xyzBaseUrl), link)
               : tileUrl;
           });
         }
