@@ -469,7 +469,7 @@
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js">layer/STAC.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L97">line 97</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L98">line 98</a>
         </div>
         
     </div>
@@ -1608,16 +1608,13 @@ to preview images and XYZ, TileJSON, WMS and WMTS tiles.</p>
             <td class="description last">
                 <p>Rewrites a URL before a request is made or a source is created, e.g. to append query
 parameters for authentication (signed URLs, API keys). The function is called with the
-STAC Asset or Link that is shown (if available), the URL, and whether the URL is a
-tile URL template. It returns the new URL or <code>null</code> to keep the URL unchanged.
-The rewrite is applied to the initial source URL before <code>getSourceOptions</code> is called;
-templates discovered in fetched documents (TileJSON manifests, WMTS capabilities) are
-rewritten afterwards and are not passed to <code>getSourceOptions</code>.
-For tiled sources the tile URL template is rewritten, not the individual tile URLs.
-URL templates originate from XYZ web map links, TileJSON manifests, WMTS links
-(<code>uriTemplate</code>) and capabilities, and <code>buildTileUrlTemplate</code>. The returned URL must keep
-the template placeholders such as <code>{z}</code> unchanged, i.e. they must not be percent-encoded
-(e.g. through URL normalization).</p>
+STAC Asset or Link that is shown (if available) and the URL. It returns the new URL or
+<code>null</code> to keep the URL unchanged.
+The rewrite is applied to the initial source URL before <code>getSourceOptions</code> is called.
+Tile URL templates (XYZ web map links, TileJSON manifests, WMTS links and capabilities,
+<code>buildTileUrlTemplate</code>) are not rewritten, instead each tile URL is rewritten once the
+placeholders are filled.
+The third argument <code>isTemplate</code> is deprecated and always <code>false</code>.</p>
                 
             </td>
         </tr>

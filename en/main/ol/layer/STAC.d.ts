@@ -225,16 +225,13 @@ export type Options = {
     /**
      * Rewrites a URL before a request is made or a source is created, e.g. to append query
      * parameters for authentication (signed URLs, API keys). The function is called with the
-     * STAC Asset or Link that is shown (if available), the URL, and whether the URL is a
-     * tile URL template. It returns the new URL or `null` to keep the URL unchanged.
-     * The rewrite is applied to the initial source URL before `getSourceOptions` is called;
-     * templates discovered in fetched documents (TileJSON manifests, WMTS capabilities) are
-     * rewritten afterwards and are not passed to `getSourceOptions`.
-     * For tiled sources the tile URL template is rewritten, not the individual tile URLs.
-     * URL templates originate from XYZ web map links, TileJSON manifests, WMTS links
-     * (`uriTemplate`) and capabilities, and `buildTileUrlTemplate`. The returned URL must keep
-     * the template placeholders such as `{z}` unchanged, i.e. they must not be percent-encoded
-     * (e.g. through URL normalization).
+     * STAC Asset or Link that is shown (if available) and the URL. It returns the new URL or
+     * `null` to keep the URL unchanged.
+     * The rewrite is applied to the initial source URL before `getSourceOptions` is called.
+     * Tile URL templates (XYZ web map links, TileJSON manifests, WMTS links and capabilities,
+     * `buildTileUrlTemplate`) are not rewritten, instead each tile URL is rewritten once the
+     * placeholders are filled.
+     * The third argument `isTemplate` is deprecated and always `false`.
      */
     getRequestUrl?: ((arg0: (Asset | Link | STACObject | null), arg1: string, arg2: boolean) => (string | null)) | undefined;
 };
@@ -430,10 +427,18 @@ declare class STACLayer extends LayerGroup {
      *
      * @param {string} url The URL that is requested.
      * @param {Asset|Link|STACObject|null} [ref] The STAC Asset or Link that is shown, if available.
-     * @param {boolean} [isTemplate] Whether the URL is a tile URL template with placeholders such as `{z}`.
      * @return {string} The rewritten URL, or the given URL if it is not rewritten.
      */
-    getRequestUrlFor_(url: string, ref?: Asset | Link | STACObject | null, isTemplate?: boolean): string;
+    getRequestUrlFor_(url: string, ref?: Asset | Link | STACObject | null): string;
+    /**
+     * Rewrites each tile URL of the given source based on the `getRequestUrl` option,
+     * once the placeholders are filled.
+     *
+     * @param {import("ol/source/UrlTile.js").default} source The tile source.
+     * @param {Asset|Link|STACObject|null} ref The STAC Asset or Link that is shown, if available.
+     * @param {string|null} [baseUrl] The URL to resolve relative tile URLs against.
+     */
+    rewriteTileUrls_(source: import("ol/source/UrlTile.js").default, ref: Asset | Link | STACObject | null, baseUrl?: string | null): void;
     /**
      * Returns the HTTP headers to send for the given URL, based on the
      * `getRequestHeaders` option.

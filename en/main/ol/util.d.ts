@@ -150,7 +150,10 @@ export function getRenderForAsset(asset: Asset): any | null;
 export function getGeoZarrStyleFromAsset(asset: Asset, sourceOptions: any, defaultColormap?: Array<import("ol/color.js").Color | string> | null): any | null;
 /**
  * Get a URL from a web-map-link that is specific enough, i.e.
+ * resolves relative URLs against the STAC entity that contains the link and
  * replaces any occurances of {s} if possible, otherwise returns null.
+ * Relative XYZ URL templates stay relative, their tile URLs are resolved
+ * once the placeholders are filled.
  * @param {import('./layer/STAC.js').Link} link The web map link.
  * @return {string|null} Specific URL
  */
