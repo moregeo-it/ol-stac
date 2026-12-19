@@ -34,7 +34,7 @@ const layer = new STAC({
       counties: {
         href: 'https://flatgeobuf.org/test/data/UScounties.fgb',
         title: 'US Counties',
-        type: 'application/vnd.flatgeobuf',
+        type: 'application/vnd.fgb',
         roles: ['data'],
       },
     },

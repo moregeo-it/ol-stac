@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Styles that reference a shown PMTiles or TileJSON web map link or GeoJSON asset are applied automatically
   (option `applyStyles`), and style assets requested through `dataSources` replace the style of the data they reference
 - Option `styleWebfonts` to load the web fonts that style assets use
-- Implement support for FlatGeobuf visualization, loads features for the visible map extent
+- Implement support for FlatGeobuf visualization (`application/vnd.fgb`), loads features for the visible map extent
   through HTTP range requests, limited by the new `flatGeobufMaxFeatures` option and the
   amount of data transferred per view. Handles very large files (verified with 12 GB /
   11 million features) by estimating the number of features in the view and deferring

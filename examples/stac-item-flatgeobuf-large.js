@@ -34,7 +34,7 @@ const layer = new STAC({
       population: {
         href: 'https://flatgeobuf.septima.dk/population_areas.fgb',
         title: 'US Population Areas (12 GB, 11 million features)',
-        type: 'application/vnd.flatgeobuf',
+        type: 'application/vnd.fgb',
         roles: ['data'],
       },
     },
