@@ -40,7 +40,7 @@ import {
 import {getProjection} from '../proj.js';
 import {
   createFlatGeobufSource,
-  flatGeobufMediaType,
+  flatGeobufMediaTypes,
 } from '../source/FlatGeobuf.js';
 import SourceType from '../source/type.js';
 import {
@@ -1854,7 +1854,7 @@ class STACLayer extends LayerGroup {
         if (ref.isType(geojsonMediaType)) {
           return await this.addGeoJson_(ref);
         }
-        if (ref.isType(flatGeobufMediaType)) {
+        if (ref.isType(flatGeobufMediaTypes)) {
           return await this.addFlatGeobuf_(ref);
         }
         if (ref.isType(geotiffMediaTypes)) {
@@ -1912,7 +1912,7 @@ class STACLayer extends LayerGroup {
         if (!layer) {
           const fgb = data
             .getAssets()
-            .find((asset) => asset.isType(flatGeobufMediaType));
+            .find((asset) => asset.isType(flatGeobufMediaTypes));
           if (fgb) {
             layer = await this.addFlatGeobuf_(fgb);
           }

@@ -26,11 +26,16 @@ import VectorSource from 'ol/source/Vector.js';
  */
 
 /**
- * The media type for FlatGeobuf.
- * @type {string}
+ * The media types for FlatGeobuf.
+ * @type {Array<string>}
  * @api
  */
-export const flatGeobufMediaType = 'application/vnd.flatgeobuf';
+export const flatGeobufMediaTypes = [
+  'application/vnd.fgb',
+  // unofficial, used before application/vnd.fgb was registered
+  'application/vnd.flatgeobuf',
+  'application/flatgeobuf',
+];
 
 /**
  * The default maximum number of features to load per extent.
