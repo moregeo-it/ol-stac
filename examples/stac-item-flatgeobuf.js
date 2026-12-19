@@ -40,10 +40,18 @@ const layer = new STAC({
     },
     links: [],
   },
-  // Stop loading features for the current map view after this number of
-  // features has been received. Loading resumes once the view changes,
-  // so zooming in adds the features that are missing for the smaller extent.
+  // Views with more than twice this number of features are not loaded, the
+  // cluster markers show where the features are until the view is small enough.
   flatGeobufMaxFeatures: 1000,
+});
+
+const status = document.getElementById('status');
+layer.on('loadlimit', (event) => {
+  const {reason, estimate} = event.limit;
+  status.textContent =
+    reason === 'estimate'
+      ? `Too many features in the view (~${estimate.toLocaleString()}), zoom in to see them.`
+      : `Not all features are shown (${reason} limit), zoom in to see all of them.`;
 });
 
 const background = new TileLayer({
@@ -60,6 +68,7 @@ const map = new Map({
 });
 
 layer.on('sourceready', () => {
-  const view = map.getView();
-  view.fit(layer.getExtent());
+  map.getView().fit(layer.getExtent());
 });
+
+map.on('movestart', () => (status.textContent = ''));

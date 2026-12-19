@@ -30,7 +30,7 @@
  * @see {@link https://openlayers.org/en/latest/apidoc/module-ol_source_XYZ-XYZ.html}
  */
 /**
- * @typedef {import("./FlatGeobuf.js").FlatGeobufOptions} FlatGeobufOptions
+ * @typedef {import("./FlatGeobuf.js").Options} FlatGeobufOptions
  */
 /**
  * @typedef {FlatGeobufOptions|GeoTIFFOptions|GeoZarrOptions|ImageStaticOptions|TileJSONOptions|TileWMSOptions|WMTSOptions|XYZOptions|Object<string, *>} SourceOptions

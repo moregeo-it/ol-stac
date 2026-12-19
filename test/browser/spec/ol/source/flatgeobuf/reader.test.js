@@ -1,0 +1,79 @@
+import FlatGeobufReader from '../../../../../../src/ol/source/flatgeobuf/reader.js';
+import {buildFlatGeobuf, createGrid, createRangeFetch} from './fixtures.js';
+
+const URL = 'https://example.com/points.fgb';
+
+describe('ol/source/flatgeobuf/reader', function () {
+  let originalFetch;
+  let mock;
+
+  beforeEach(function () {
+    originalFetch = window.fetch;
+  });
+
+  afterEach(function () {
+    window.fetch = originalFetch;
+  });
+
+  function serve(file) {
+    mock = createRangeFetch({[URL]: file});
+    window.fetch = /** @type {*} */ (mock.fetch);
+  }
+
+  it('reads the header and the upper index levels with one request', async function () {
+    serve(buildFlatGeobuf(createGrid(20, 20), 4));
+    const reader = await FlatGeobufReader.open(URL);
+    expect(reader.info).to.deep.include({
+      count: 400,
+      indexed: true,
+      extent: [0, 0, 19, 19],
+    });
+    expect(reader.info.crs.code).to.equal('EPSG:4326');
+    expect(reader.info.schema).to.eql([{name: 'name', type: 'String'}]);
+    expect(mock.requests).to.have.length(1);
+  });
+
+  it('searches the spatial index and reads the features', async function () {
+    serve(buildFlatGeobuf(createGrid(20, 20), 4));
+    const reader = await FlatGeobufReader.open(URL);
+    const result = await reader.search([2.5, 2.5, 4.5, 3.5], {
+      maxEstimate: 1000,
+    });
+    expect(result.skipped).to.equal(false);
+    const ids = result.hits.map((hit) => hit[0]).sort((a, b) => a - b);
+    expect(ids).to.eql([63, 64]);
+    const features = await reader.read(result.hits, {});
+    expect(features.map((f) => f.get('name')).sort()).to.eql(['p63', 'p64']);
+    expect(features.map((f) => f.getId()).sort()).to.eql([63, 64]);
+  });
+
+  it('stops searching when the estimate exceeds the limit', async function () {
+    serve(buildFlatGeobuf(createGrid(20, 20), 4));
+    const reader = await FlatGeobufReader.open(URL);
+    const result = await reader.search([-1, -1, 20, 20], {maxEstimate: 50});
+    expect(result.skipped).to.equal(true);
+    expect(result.hits).to.have.length(0);
+    expect(result.estimate).to.be.greaterThan(50);
+  });
+
+  it('summarizes the data with exact counts', async function () {
+    serve(buildFlatGeobuf(createGrid(20, 20), 4));
+    const reader = await FlatGeobufReader.open(URL);
+    const cells = await reader.overview({maxCells: 30});
+    expect(cells).to.have.length(25);
+    expect(cells.reduce((sum, cell) => sum + cell.count, 0)).to.equal(400);
+    expect(cells.every((cell) => cell.exact)).to.equal(true);
+  });
+
+  it('reads files without spatial index completely, within the limits', async function () {
+    serve(buildFlatGeobuf(createGrid(5, 4), 0));
+    const reader = await FlatGeobufReader.open(URL);
+    expect(reader.info.indexed).to.equal(false);
+    const limits = {maxBytes: Infinity, maxRequests: Infinity};
+    const features = await reader.scan({maxFeatures: 100, ...limits});
+    expect(features.map((f) => f.get('name'))).to.eql(
+      Array.from({length: 20}, (_, i) => `p${i}`),
+    );
+    expect(await reader.scan({maxFeatures: 10, ...limits})).to.equal(null);
+  });
+});
