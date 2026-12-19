@@ -37,6 +37,7 @@ import {serializeFeature} from './geometry.js';
  * @property {Array<Array<number>>} hits The features found.
  * @property {number} estimate The (estimated) number of features in the extent.
  * @property {boolean} skipped Whether the search stopped as the estimate exceeded `maxEstimate`.
+ * @property {Array<OverviewCell>} [cells] Where the features are, if the search was skipped.
  */
 
 /**
@@ -44,6 +45,7 @@ import {serializeFeature} from './geometry.js';
  * @property {Extent} extent The extent in the coordinate reference system of the data.
  * @property {number} count The number of features.
  * @property {boolean} exact Whether the number is exact or estimated.
+ * @property {number} [sample] The id of a feature in the cell, for samples.
  */
 
 /**
@@ -67,8 +69,10 @@ import {serializeFeature} from './geometry.js';
  * @typedef {Object} VectorReader
  * @property {ReaderInfo} info Information about the data.
  * @property {ReadStats} stats The requests made so far.
- * @property {function(Extent, {signal?: AbortSignal, maxEstimate: number}):Promise<SearchResult>} search
+ * @property {function(Extent, {signal?: AbortSignal, maxEstimate: number, maxCells?: number}):Promise<SearchResult>} search
  * Searches the spatial index.
+ * @property {function(Array<number>, {signal?: AbortSignal}):Promise<Array<import("ol/Feature.js").default>>} readIds
+ * Reads features by their ids.
  * @property {function(Array<Array<number>>, {signal?: AbortSignal}):Promise<Array<import("ol/Feature.js").default>>} read
  * Reads the features of hits.
  * @property {function(ScanOptions):Promise<Array<import("ol/Feature.js").default>|null>} scan
@@ -124,14 +128,23 @@ export function createReaderHandlers(open) {
       readers.set(handle, reader);
       return {handle, info: reader.info, stats: stats(reader)};
     },
-    async search({handle, extent, maxEstimate}, signal) {
+    async search({handle, extent, maxEstimate, maxCells}, signal) {
       const reader = get(handle);
-      const result = await reader.search(extent, {signal, maxEstimate});
+      const result = await reader.search(extent, {
+        signal,
+        maxEstimate,
+        maxCells,
+      });
       return Object.assign({}, result, {stats: stats(reader)});
     },
     async read({handle, hits}, signal) {
       const reader = get(handle);
       const features = await reader.read(hits, {signal});
+      return {features: features.map(serializeFeature), stats: stats(reader)};
+    },
+    async readIds({handle, ids}, signal) {
+      const reader = get(handle);
+      const features = await reader.readIds(ids, {signal});
       return {features: features.map(serializeFeature), stats: stats(reader)};
     },
     async scan({handle, maxFeatures, maxBytes, maxRequests}, signal) {

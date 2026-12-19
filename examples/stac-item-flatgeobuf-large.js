@@ -53,7 +53,7 @@ function createLayer(mode) {
       },
       links: [],
     },
-    vectorOverview: mode,
+    vectorOverview: /^\d+$/.test(mode) ? Number(mode) : mode,
   });
   stac.on('loadlimit', (event) => {
     const {reason, estimate} = event.limit;

@@ -25,6 +25,38 @@ const PREFETCH_BYTES = 2024 + (1 + 16 + 256) * NODE_ITEM_BYTE_LEN;
 // The maximum size of a request for features
 const MAX_BATCH_BYTES = 2 * 1024 * 1024;
 
+// The maximum gap between scattered reads (samples) that are combined into one request
+const MAX_SCATTERED_GAP = 16 * 1024;
+
+// Index levels up to this size are read completely, so that later searches
+// (e.g. for the world copies of a view) are served from the cache
+const MAX_LEVEL_BYTES = 256 * 1024;
+
+// Browsers open at most 6 HTTP/1.1 connections per host, more requests only queue
+const CONCURRENCY = 6;
+
+/**
+ * Runs a function for all items, a limited number at once.
+ * @template T, R
+ * @param {Array<T>} items The items.
+ * @param {function(T):Promise<R>} fn The function.
+ * @return {Promise<Array<R>>} The results in the order of the items.
+ */
+async function mapConcurrent(items, fn) {
+  const results = new Array(items.length);
+  let next = 0;
+  const work = async () => {
+    while (next < items.length) {
+      const i = next++;
+      results[i] = await fn(items[i]);
+    }
+  };
+  await Promise.all(
+    Array.from({length: Math.min(CONCURRENCY, items.length)}, work),
+  );
+  return results;
+}
+
 /**
  * @param {Array<number>} node The node: minX, minY, maxX, maxY.
  * @param {Extent} extent The extent.
@@ -190,27 +222,44 @@ export default class FlatGeobufReader {
   /**
    * Reads index nodes. Nearby nodes are read with one request.
    * @param {Array<number>} nodes The sorted node indices.
+   * @param {number} levelStart The start of the level.
    * @param {number} end The end of the level.
    * @param {boolean} withNext Also read the node after each node (for the feature lengths).
+   * @param {number} [maxGap] The maximum gap in bytes between nodes that are read with one request.
    * @return {Promise<Map<number, Array<number>>>} The nodes: minX, minY, maxX, maxY, offset.
    * @private
    */
-  async readNodes_(nodes, end, withNext) {
+  async readNodes_(nodes, levelStart, end, withNext, maxGap) {
     const result = new Map();
-    const gap = Config.global.extraRequestThreshold() / NODE_ITEM_BYTE_LEN;
+    const gap =
+      (end - levelStart) * NODE_ITEM_BYTE_LEN <= MAX_LEVEL_BYTES
+        ? Infinity
+        : (maxGap ?? Config.global.extraRequestThreshold()) /
+          NODE_ITEM_BYTE_LEN;
     const start = this.reader_.lengthBeforeTree();
+    /** @type {Array<[number, number]>} */
+    const ranges = [];
     for (let i = 0; i < nodes.length;) {
       let last = nodes[i];
       let j = i + 1;
       while (j < nodes.length && nodes[j] - last <= gap) {
         last = nodes[j++];
       }
-      const first = nodes[i];
-      const stop = Math.min(end, last + (withNext ? 2 : 1));
-      const bytes = await this.client_.read(
+      const whole = gap === Infinity;
+      ranges.push([
+        whole ? levelStart : nodes[i],
+        whole ? end : Math.min(end, last + (withNext ? 2 : 1)),
+      ]);
+      i = j;
+    }
+    const chunks = await mapConcurrent(ranges, ([first, stop]) =>
+      this.client_.read(
         start + first * NODE_ITEM_BYTE_LEN,
         (stop - first) * NODE_ITEM_BYTE_LEN,
-      );
+      ),
+    );
+    ranges.forEach(([first, stop], index) => {
+      const bytes = chunks[index];
       const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
       for (let node = first; node < stop; node++) {
         const o = (node - first) * NODE_ITEM_BYTE_LEN;
@@ -225,8 +274,7 @@ export default class FlatGeobufReader {
           Number(view.getBigUint64(o + 32, true)),
         ]);
       }
-      i = j;
-    }
+    });
     return result;
   }
 
@@ -247,10 +295,25 @@ export default class FlatGeobufReader {
   }
 
   /**
-   * Searches the spatial index level by level and stops as soon as the
-   * estimated number of features exceeds `maxEstimate`.
+   * @param {number} level The level (0 for the leaves).
+   * @param {number} node The node index.
+   * @return {number} The id of the first feature below the node.
+   * @private
+   */
+  firstId_(level, node) {
+    return (
+      (node - this.levels_[level][0]) *
+      this.reader_.header.indexNodeSize ** level
+    );
+  }
+
+  /**
+   * Searches the spatial index level by level. If the estimated number of
+   * features exceeds `maxEstimate`, the search descends further only while at
+   * most `maxCells` nodes need to be read, to refine the estimate and the cells
+   * that tell where the features are.
    * @param {Extent} extent The extent.
-   * @param {{signal?: AbortSignal, maxEstimate: number}} options Options.
+   * @param {{signal?: AbortSignal, maxEstimate: number, maxCells?: number}} options Options.
    * @return {Promise<import("../vector/reader.js").SearchResult>} The result.
    */
   search(extent, options) {
@@ -266,8 +329,15 @@ export default class FlatGeobufReader {
       for (let level = this.levels_.length - 1; level >= 0; level--) {
         const [levelStart, levelEnd] = this.levels_[level];
         const leaf = level === 0;
-        const records = await this.readNodes_(nodes, levelEnd, leaf);
+        const records = await this.readNodes_(
+          nodes,
+          levelStart,
+          levelEnd,
+          leaf,
+        );
         const next = [];
+        /** @type {Array<import("../vector/reader.js").OverviewCell>} */
+        const cells = [];
         estimate = 0;
         for (const node of nodes) {
           const record = records.get(node);
@@ -283,7 +353,14 @@ export default class FlatGeobufReader {
             ]);
             continue;
           }
-          estimate += this.countBelow_(level, node) * overlap(record, extent);
+          const count = this.countBelow_(level, node);
+          estimate += count * overlap(record, extent);
+          cells.push({
+            extent: record.slice(0, 4),
+            count,
+            exact: true,
+            sample: this.firstId_(level, node),
+          });
           const childEnd = Math.min(
             record[4] + nodeSize,
             this.levels_[level - 1][1],
@@ -293,7 +370,16 @@ export default class FlatGeobufReader {
           }
         }
         if (!leaf && estimate > options.maxEstimate) {
-          return {hits: [], estimate, skipped: true};
+          // Refines down to the level above the leaves at most
+          if (
+            level > 1 &&
+            next.length > 0 &&
+            next.length <= (options.maxCells || 0)
+          ) {
+            nodes = next;
+            continue;
+          }
+          return {hits: [], estimate, skipped: true, cells};
         }
         nodes = next;
         if (nodes.length === 0) {
@@ -311,43 +397,92 @@ export default class FlatGeobufReader {
    * @return {Promise<Array<Feature>>} The features in the coordinate reference system of the data.
    */
   read(hits, options) {
+    return this.run_(options.signal, () => this.readHits_(hits));
+  }
+
+  /**
+   * Reads features by their ids (the position in the file).
+   * @param {Array<number>} ids The ids.
+   * @param {{signal?: AbortSignal}} options Options.
+   * @return {Promise<Array<Feature>>} The features in the coordinate reference system of the data.
+   */
+  readIds(ids, options) {
     return this.run_(options.signal, async () => {
-      const sorted = hits.slice().sort((a, b) => a[1] - b[1]);
-      const threshold = Config.global.extraRequestThreshold();
-      /** @type {Array<Array<[number, number, number]>>} */
-      const batches = [];
-      /** @type {Array<[number, number, number]>} */
-      let batch = [];
-      let batchStart = 0;
-      for (const [id, offset, length] of sorted) {
-        const size = length || 4;
-        if (batch.length > 0) {
-          const [lastOffset, lastSize] = batch[batch.length - 1];
-          if (
-            offset - (lastOffset + lastSize) > threshold ||
-            offset + size - batchStart > MAX_BATCH_BYTES
-          ) {
-            batches.push(batch);
-            batch = [];
-          }
-        }
-        if (batch.length === 0) {
-          batchStart = offset;
-        }
-        batch.push([offset, size, id]);
+      if (!this.info.indexed) {
+        throw new Error('The FlatGeobuf file has no spatial index');
       }
+      const [start, end] = this.levels_[0];
+      const nodes = Array.from(new Set(ids))
+        .map((id) => start + id)
+        .filter((node) => node < end)
+        .sort((a, b) => a - b);
+      const records = await this.readNodes_(
+        nodes,
+        start,
+        end,
+        true,
+        MAX_SCATTERED_GAP,
+      );
+      /** @type {Array<Array<number>>} */
+      const hits = [];
+      for (const node of nodes) {
+        const record = records.get(node);
+        if (record) {
+          const following = records.get(node + 1);
+          hits.push([
+            node - start,
+            record[4],
+            following ? following[4] - record[4] : 0,
+          ]);
+        }
+      }
+      return this.readHits_(hits, MAX_SCATTERED_GAP);
+    });
+  }
+
+  /**
+   * @param {Array<Array<number>>} hits The hits: id, offset, length.
+   * @param {number} [maxGap] The maximum gap in bytes between features that are read with one request.
+   * @return {Promise<Array<Feature>>} The features.
+   * @private
+   */
+  async readHits_(hits, maxGap) {
+    const sorted = hits.slice().sort((a, b) => a[1] - b[1]);
+    const threshold = maxGap ?? Config.global.extraRequestThreshold();
+    /** @type {Array<Array<[number, number, number]>>} */
+    const batches = [];
+    /** @type {Array<[number, number, number]>} */
+    let batch = [];
+    let batchStart = 0;
+    for (const [id, offset, length] of sorted) {
+      const size = length || 4;
       if (batch.length > 0) {
-        batches.push(batch);
-      }
-      const features = [];
-      const header = this.reader_.header;
-      for (const items of batches) {
-        for await (const item of this.reader_.readFeatureBatch(items, false)) {
-          features.push(this.toFeature_(item.id, item.feature, header));
+        const [lastOffset, lastSize] = batch[batch.length - 1];
+        if (
+          offset - (lastOffset + lastSize) > threshold ||
+          offset + size - batchStart > MAX_BATCH_BYTES
+        ) {
+          batches.push(batch);
+          batch = [];
         }
+      }
+      if (batch.length === 0) {
+        batchStart = offset;
+      }
+      batch.push([offset, size, id]);
+    }
+    if (batch.length > 0) {
+      batches.push(batch);
+    }
+    const header = this.reader_.header;
+    const results = await mapConcurrent(batches, async (items) => {
+      const features = [];
+      for await (const item of this.reader_.readFeatureBatch(items, false)) {
+        features.push(this.toFeature_(item.id, item.feature, header));
       }
       return features;
     });
+    return results.flat();
   }
 
   /**
@@ -423,7 +558,7 @@ export default class FlatGeobufReader {
       for (let node = start; node < end; node++) {
         nodes.push(node);
       }
-      const records = await this.readNodes_(nodes, end, false);
+      const records = await this.readNodes_(nodes, start, end, false);
       const cells = [];
       for (const node of nodes) {
         const record = records.get(node);

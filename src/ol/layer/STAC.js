@@ -163,7 +163,8 @@ import LayerType from './type.js';
  * Set to `Infinity` to always load all features, which may crash the browser for large files.
  * @property {import("./overview.js").OverviewMode} [vectorOverview='clusters'] How vector files without
  * overviews (e.g. FlatGeobuf) are shown in views with too many features to load: as markers with the
- * number of features (`clusters`), as a heatmap (`heatmap`) or not at all (`none`).
+ * number of features (`clusters`), as a heatmap (`heatmap`) or not at all (`none` or `0`). A number shows
+ * up to this number of the features as samples, which needs about one request per feature.
  * @property {string|boolean|Array<Link|string>} [displayWebMapLink=false] Allow to display a layer
  * based on the information provided through the web map links extension.
  * If an array of links or link ids (property `id` in a Link Object) is provided, all corresponding layers will be shown.
@@ -376,7 +377,7 @@ class STACLayer extends LayerGroup {
      * @type {import("./overview.js").OverviewMode}
      * @private
      */
-    this.vectorOverview_ = options.vectorOverview || 'clusters';
+    this.vectorOverview_ = options.vectorOverview ?? 'clusters';
 
     /**
      * @type {string|boolean|Array<Link|string>}
@@ -1564,9 +1565,12 @@ class STACLayer extends LayerGroup {
         ),
       );
       this.addLayer_(layer, asset);
-      if (this.vectorOverview_ !== 'none') {
+      if (this.vectorOverview_ !== 'none' && this.vectorOverview_ !== 0) {
         this.addLayer_(
-          createOverviewLayer(source, {mode: this.vectorOverview_}),
+          createOverviewLayer(source, {
+            mode: this.vectorOverview_,
+            style: this.collectionStyle_,
+          }),
           asset,
         );
       }

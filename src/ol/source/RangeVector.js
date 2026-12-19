@@ -85,6 +85,7 @@ import {deserializeFeature} from './vector/geometry.js';
  * @property {Array<Feature>} features The features.
  * @property {Limit|null} limit The limit that was hit.
  * @property {Extent|null} covered The extent that is loaded completely.
+ * @property {Array<OverviewCell>|null} [cells] Where the features are, if there are too many to load.
  */
 
 const SKIP_FACTOR = 2;
@@ -160,6 +161,23 @@ export function subtractExtents(extent, covers) {
     }
   }
   return parts;
+}
+
+/**
+ * @param {Array<OverviewCell>} cells The cells.
+ * @param {Projection} source The projection of the cells.
+ * @param {Projection} target The target projection.
+ * @return {Array<OverviewCell>} The cells in the target projection.
+ */
+function transformCells(cells, source, target) {
+  if (equivalent(source, target)) {
+    return cells;
+  }
+  return cells.map((cell) =>
+    Object.assign({}, cell, {
+      extent: transformExtent(cell.extent, source, target, 8),
+    }),
+  );
 }
 
 /**
@@ -361,10 +379,30 @@ class RangeVectorSource extends VectorSource {
 
     /**
      * The views that hit a limit, they are not loaded again until the view changes.
-     * @type {Array<{extent: Extent, resolution: number, limit: Limit}>}
+     * @type {Array<{extent: Extent, resolution: number, limit: Limit, cells: Array<OverviewCell>|null}>}
      * @private
      */
     this.paused_ = [];
+
+    /**
+     * The cells of the current view, if it has too many features to load.
+     * @type {Array<OverviewCell>|null}
+     * @private
+     */
+    this.viewCells_ = null;
+
+    /**
+     * @type {number}
+     * @private
+     */
+    this.overviewRevision_ = 0;
+
+    /**
+     * The samples read so far, by id.
+     * @type {Map<number|string, Feature>}
+     * @private
+     */
+    this.samples_ = new Map();
 
     /**
      * @type {boolean}
@@ -480,38 +518,99 @@ class RangeVectorSource extends VectorSource {
       })();
       this.overview_.catch(() => (this.overview_ = null));
     }
-    const target = getProjection(projection);
-    const cells = await this.overview_;
-    if (equivalent(dataProjection, target)) {
-      return cells;
-    }
-    return cells.map((cell) =>
-      Object.assign({}, cell, {
-        extent: transformExtent(cell.extent, dataProjection, target, 8),
-      }),
+    return transformCells(
+      await this.overview_,
+      dataProjection,
+      getProjection(projection),
     );
   }
 
   /**
-   * Creates point features for the cells of the overview (see `getOverview`),
-   * at the centers of the cells with the properties `count`, `exact` and `extent`.
+   * Creates point features for the cells of the current view, if it has too many
+   * features to load, otherwise for the cells of the whole data (see `getOverview`).
+   * The points are at the centers of the cells with the properties `count`, `exact`,
+   * `extent` and `radius` (half of the larger side of the cell).
    * @param {import("ol/proj.js").ProjectionLike} projection The projection.
    * @return {Promise<Array<Feature>>} The features.
    * @api
    */
   async getOverviewFeatures(projection) {
-    const cells = await this.getOverview(projection);
+    const target = getProjection(projection);
+    const cells =
+      this.viewCells_ &&
+      this.viewProjection_ &&
+      equivalent(this.viewProjection_, target)
+        ? this.viewCells_
+        : await this.getOverview(target);
     return cells
       .filter((cell) => cell.count > 0 && cell.extent.every(Number.isFinite))
-      .map(
-        (cell) =>
-          new Feature({
-            geometry: new Point(getCenter(cell.extent)),
-            count: cell.count,
-            exact: cell.exact,
-            extent: cell.extent,
-          }),
+      .map((cell) => {
+        const [minX, minY, maxX, maxY] = cell.extent;
+        return new Feature({
+          geometry: new Point(getCenter(cell.extent)),
+          count: cell.count,
+          exact: cell.exact,
+          extent: cell.extent,
+          radius: Math.max(maxX - minX, maxY - minY) / 2,
+        });
+      });
+  }
+
+  /**
+   * @return {number} Changes whenever the cells of the current view change (see `getOverviewFeatures`).
+   * @api
+   */
+  getOverviewRevision() {
+    return this.overviewRevision_;
+  }
+
+  /**
+   * Reads samples for the current view, if it has too many features to load:
+   * one feature for each of up to `maxSamples` cells, spread over the cells.
+   * Each sample needs about one request, so this is much more expensive than the cells.
+   * @param {number} maxSamples The maximum number of samples.
+   * @param {AbortSignal} [signal] Aborts reading.
+   * @return {Promise<Array<Feature>>} The features in the projection of the view.
+   * @api
+   */
+  async getSamples(maxSamples, signal) {
+    const cells = (this.viewCells_ || []).filter(
+      (cell) => cell.sample !== undefined,
+    );
+    if (cells.length === 0 || maxSamples <= 0 || !this.viewProjection_) {
+      return [];
+    }
+    const {handle, dataProjection} = await this.open();
+    const step = Math.max(1, cells.length / maxSamples);
+    const ids = [];
+    for (let i = 0; i < cells.length && ids.length < maxSamples; i += step) {
+      ids.push(cells[Math.floor(i)].sample);
+    }
+    const missing = ids.filter((id) => !this.samples_.has(id));
+    if (missing.length > 0) {
+      const result = await this.client_.call(
+        'readIds',
+        {handle, ids: missing},
+        {signal},
       );
+      this.updateStats_(result.stats);
+      const features = this.toFeatures_(
+        result.features,
+        dataProjection,
+        this.viewProjection_,
+      );
+      for (const feature of features) {
+        this.samples_.set(feature.getId(), feature);
+      }
+      // Keeps the most recent samples
+      for (const id of this.samples_.keys()) {
+        if (this.samples_.size <= maxSamples * 4) {
+          break;
+        }
+        this.samples_.delete(id);
+      }
+    }
+    return ids.map((id) => this.samples_.get(id)).filter(Boolean);
   }
 
   /**
@@ -623,10 +722,11 @@ class RangeVectorSource extends VectorSource {
    * @param {Extent} extent The extent.
    * @param {number} resolution The resolution.
    * @param {Limit} limit The limit.
+   * @param {Array<OverviewCell>|null} [cells] Where the features are.
    * @private
    */
-  pause_(extent, resolution, limit) {
-    this.paused_.push({extent: extent.slice(), resolution, limit});
+  pause_(extent, resolution, limit, cells = null) {
+    this.paused_.push({extent: extent.slice(), resolution, limit, cells});
     if (this.paused_.length > 8) {
       this.removeLoadedExtent(this.paused_.shift().extent);
     }
@@ -713,6 +813,8 @@ class RangeVectorSource extends VectorSource {
     /** @type {Limit|null} */
     let limit = null;
     const covered = [];
+    /** @type {Array<OverviewCell>} */
+    const viewCells = [];
     // Also aborts the requests once the time limit is reached
     const timeout = new AbortController();
     const abort = () => timeout.abort(signal.reason);
@@ -739,6 +841,9 @@ class RangeVectorSource extends VectorSource {
         }
         if (result.covered) {
           covered.push(result.covered);
+        }
+        if (result.cells) {
+          viewCells.push(...result.cells);
         }
         call.success(result.features);
       } catch (error) {
@@ -771,6 +876,8 @@ class RangeVectorSource extends VectorSource {
       this.evict_(calls, covered);
     }
     this.limit_ = limit;
+    this.viewCells_ = viewCells.length > 0 ? viewCells : null;
+    this.overviewRevision_++;
     if (limit) {
       this.dispatchEvent(new RangeVectorEvent('loadlimit', limit));
     }
@@ -813,7 +920,12 @@ class RangeVectorSource extends VectorSource {
     );
     if (paused) {
       // The view didn't change since a limit was hit
-      return {features: [], limit: paused.limit, covered: null};
+      return {
+        features: [],
+        limit: paused.limit,
+        covered: null,
+        cells: paused.cells,
+      };
     }
     if (!info.indexed) {
       return await this.loadAll_(call, opened, signal);
@@ -847,7 +959,12 @@ class RangeVectorSource extends VectorSource {
     for (const part of parts) {
       const result = await this.client_.call(
         'search',
-        {handle, extent: part, maxEstimate: maxEstimate - estimate},
+        {
+          handle,
+          extent: part,
+          maxEstimate: maxEstimate - estimate,
+          maxCells: this.maxOverviewCells_,
+        },
         {signal},
       );
       this.updateStats_(result.stats);
@@ -855,8 +972,13 @@ class RangeVectorSource extends VectorSource {
       if (result.skipped) {
         /** @type {Limit} */
         const limit = {reason: 'estimate', estimate: Math.round(estimate)};
-        this.pause_(extent, resolution, limit);
-        return {features: [], limit, covered: null};
+        const cells = transformCells(
+          result.cells || [],
+          dataProjection,
+          projection,
+        );
+        this.pause_(extent, resolution, limit, cells);
+        return {features: [], limit, covered: null, cells};
       }
       hits.push(...result.hits);
     }

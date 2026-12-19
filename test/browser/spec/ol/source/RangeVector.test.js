@@ -69,6 +69,31 @@ describe('ol/source/RangeVector', function () {
     expect(source.getLimit()).to.equal(limit);
     const overview = await source.getOverviewFeatures('EPSG:4326');
     expect(overview.reduce((sum, f) => sum + f.get('count'), 0)).to.equal(400);
+    expect(source.getOverviewRevision()).to.be.greaterThan(0);
+  });
+
+  it('provides the cells and samples of the current view', async function () {
+    serve(buildFlatGeobuf(createGrid(20, 20), 4));
+    const source = new FlatGeobufSource({
+      url: URL,
+      worker: false,
+      loadDelay: 0,
+      maxFeatures: 10,
+      maxOverviewCells: 100,
+    });
+    const {limit} = await load(source, [-1, -1, 9.5, 20]);
+    expect(limit.reason).to.equal('estimate');
+    const cells = await source.getOverviewFeatures('EPSG:4326');
+    const count = cells.reduce((sum, f) => sum + f.get('count'), 0);
+    // Nodes of 4 points (x 0-3, 4-7, 8-11) in each row cover the left half of the grid
+    expect(count).to.equal(240);
+    expect(cells.every((f) => f.get('radius') > 0)).to.equal(true);
+    const samples = await source.getSamples(5);
+    expect(samples).to.have.length(5);
+    expect(
+      samples.every((f) => f.getGeometry().getCoordinates()[0] < 10),
+    ).to.equal(true);
+    expect(source.getFeatures()).to.have.length(0);
   });
 
   it('shows files without spatial index only completely', async function () {
