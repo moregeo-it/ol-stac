@@ -32,16 +32,14 @@ import {
 } from 'stac-js/src/mediatypes.js';
 import {URI, isObject} from 'stac-js/src/utils.js';
 import ErrorEvent from '../events/ErrorEvent.js';
+import LoadLimitEvent from '../events/LoadLimitEvent.js';
 import {
   createImageLoadFunction,
   createTileLoadFunction,
   createVectorTileLoadFunction,
 } from '../http.js';
 import {getProjection} from '../proj.js';
-import {
-  createFlatGeobufSource,
-  flatGeobufMediaTypes,
-} from '../source/FlatGeobuf.js';
+import FlatGeobufSource, {flatGeobufMediaTypes} from '../source/FlatGeobuf.js';
 import SourceType from '../source/type.js';
 import {
   LABEL_EXTENSION,
@@ -62,6 +60,7 @@ import {
   toContinuousBBox,
   toOlExtent,
 } from '../util.js';
+import {createOverviewLayer} from './overview.js';
 import LayerType from './type.js';
 /**
  * @typedef {import("ol/extent.js").Extent} Extent
@@ -157,9 +156,14 @@ import LayerType from './type.js';
  * reports an error through the `error` event (or renders through the tile server if `buildTileUrlTemplate`
  * and `useTileLayerAsFallback` are set). Set to `Infinity` to display assets of any size.
  * @property {number} [flatGeobufMaxFeatures=10000] The maximum number of features to load from a
- * FlatGeobuf asset for the current map view. Features are loaded per map view (extent) and loading
- * stops once the limit is reached. Loading resumes when the map view changes, e.g. when zooming in.
+ * FlatGeobuf asset for the current map view. Features are loaded per map view (extent) through the
+ * spatial index of the file. Views with far more features are not loaded (see `vectorOverview`),
+ * and loading stops once the limit is reached. Loading resumes when the map view changes, e.g. when
+ * zooming in. A `loadlimit` event reports the limit that was hit.
  * Set to `Infinity` to always load all features, which may crash the browser for large files.
+ * @property {import("./overview.js").OverviewMode} [vectorOverview='clusters'] How vector files without
+ * overviews (e.g. FlatGeobuf) are shown in views with too many features to load: as markers with the
+ * number of features (`clusters`), as a heatmap (`heatmap`) or not at all (`none`).
  * @property {string|boolean|Array<Link|string>} [displayWebMapLink=false] Allow to display a layer
  * based on the information provided through the web map links extension.
  * If an array of links or link ids (property `id` in a Link Object) is provided, all corresponding layers will be shown.
@@ -249,6 +253,7 @@ function isVectorTileJSON(tileJSON) {
  * @fires sourceready
  * @fires layersready
  * @fires ErorEvent#event:error
+ * @fires LoadLimitEvent
  * @api
  */
 class STACLayer extends LayerGroup {
@@ -366,6 +371,12 @@ class STACLayer extends LayerGroup {
      * @private
      */
     this.flatGeobufMaxFeatures_ = options.flatGeobufMaxFeatures;
+
+    /**
+     * @type {import("./overview.js").OverviewMode}
+     * @private
+     */
+    this.vectorOverview_ = options.vectorOverview || 'clusters';
 
     /**
      * @type {string|boolean|Array<Link|string>}
@@ -1508,28 +1519,16 @@ class STACLayer extends LayerGroup {
    */
   async addFlatGeobuf_(asset) {
     try {
-      let dataExtent = this.getData()?.getBoundingBox();
-      if (Array.isArray(dataExtent) && dataExtent.length === 6) {
-        // Convert 3D to 2D bounding box
-        dataExtent = [
-          dataExtent[0],
-          dataExtent[1],
-          dataExtent[3],
-          dataExtent[4],
-        ];
-      }
+      const url = this.getRequestUrlFor_(asset.getAbsoluteUrl(), asset);
       /**
-       * @type {import('../source/FlatGeobuf.js').FlatGeobufOptions}
+       * @type {import('../source/FlatGeobuf.js').Options}
        */
       let options = {
-        url: asset.getAbsoluteUrl(),
+        url,
+        headers: this.getRequestHeadersFor_(url, asset) || undefined,
         maxFeatures: this.flatGeobufMaxFeatures_,
-        dataExtent,
         projection: await getProjection(asset),
-        attributions:
-          asset.getMetadata('attribution') ||
-          this.getData().getMetadata('attribution'),
-        onError: (error) => this.handleError_(error),
+        attributions: this.getAttributionFor_(asset),
       };
       if (this.getSourceOptions_) {
         // @ts-ignore
@@ -1539,11 +1538,38 @@ class STACLayer extends LayerGroup {
           asset,
         );
       }
-      const layer = new VectorLayer({
-        source: createFlatGeobufSource(options),
-        style: this.collectionStyle_,
-      });
+      const source = new FlatGeobufSource(options);
+      const layerOptions = await this.updateLayerOptions_(
+        LayerType.Vector,
+        {source, style: this.collectionStyle_},
+        asset,
+      );
+      const layer = new VectorLayer(layerOptions);
+      source.addEventListener('error', (event) =>
+        this.handleError_(
+          /** @type {import('../source/RangeVector.js').RangeVectorEvent} */ (
+            event
+          ).error,
+        ),
+      );
+      source.addEventListener('loadlimit', (event) =>
+        this.dispatchEvent(
+          new LoadLimitEvent(
+            /** @type {import('../source/RangeVector.js').RangeVectorEvent} */ (
+              event
+            ).limit,
+            asset,
+            layer,
+          ),
+        ),
+      );
       this.addLayer_(layer, asset);
+      if (this.vectorOverview_ !== 'none') {
+        this.addLayer_(
+          createOverviewLayer(source, {mode: this.vectorOverview_}),
+          asset,
+        );
+      }
       return layer;
     } catch (error) {
       this.handleError_(error);
