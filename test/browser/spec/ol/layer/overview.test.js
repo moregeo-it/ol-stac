@@ -1,4 +1,24 @@
-import {formatCount} from '../../../../../src/ol/layer/overview.js';
+import HeatmapLayer from 'ol/layer/Heatmap.js';
+import Cluster from 'ol/source/Cluster.js';
+import {
+  createOverviewLayer,
+  formatCount,
+} from '../../../../../src/ol/layer/overview.js';
+
+/**
+ * @param {*} limit The limit.
+ * @return {*} A source that only provides the limit.
+ */
+function createSource(limit) {
+  const listeners = [];
+  return {
+    on: (type, listener) => listeners.push(listener),
+    getLimit: () => limit,
+    getViewProjection: () => null,
+    getOverviewRevision: () => 0,
+    changed: () => listeners.forEach((listener) => listener()),
+  };
+}
 
 describe('ol/layer/overview', function () {
   it('formats the number of features', function () {
@@ -8,5 +28,43 @@ describe('ol/layer/overview', function () {
     expect(formatCount(65536)).to.equal('66k');
     expect(formatCount(2074668)).to.equal('2.1M');
     expect(formatCount(12000, false)).to.equal('~12k');
+  });
+
+  it('creates the layer for the mode', function () {
+    const limit = {reason: 'estimate', estimate: 1000};
+    const clusters = createOverviewLayer(
+      /** @type {*} */ (createSource(limit)),
+    );
+    expect(clusters.getSource()).to.be.instanceOf(Cluster);
+    const heatmap = createOverviewLayer(
+      /** @type {*} */ (createSource(limit)),
+      {mode: 'heatmap'},
+    );
+    expect(heatmap).to.be.instanceOf(HeatmapLayer);
+    const samples = createOverviewLayer(
+      /** @type {*} */ (createSource(limit)),
+      {mode: 10},
+    );
+    expect(samples.getSource()).not.to.be.instanceOf(Cluster);
+  });
+
+  it('is shown only for views with too many features, unless disabled', function () {
+    for (const [mode, visible] of [
+      ['clusters', true],
+      [10, true],
+      ['none', false],
+      [0, false],
+    ]) {
+      const source = createSource({reason: 'estimate', estimate: 1000});
+      const layer = createOverviewLayer(/** @type {*} */ (source), {
+        mode: /** @type {*} */ (mode),
+      });
+      source.changed();
+      expect(layer.getVisible()).to.equal(visible);
+    }
+    const source = createSource({reason: 'features', estimate: 1000});
+    const layer = createOverviewLayer(/** @type {*} */ (source));
+    source.changed();
+    expect(layer.getVisible()).to.equal(false);
   });
 });

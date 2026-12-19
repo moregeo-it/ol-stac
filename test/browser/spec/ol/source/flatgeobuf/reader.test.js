@@ -56,6 +56,23 @@ describe('ol/source/flatgeobuf/reader', function () {
     expect(result.estimate).to.be.greaterThan(50);
   });
 
+  it('returns the cells where the search stopped, refined up to maxCells', async function () {
+    serve(buildFlatGeobuf(createGrid(20, 20), 4));
+    const reader = await FlatGeobufReader.open(URL);
+    const coarse = await reader.search([-1, -1, 20, 20], {maxEstimate: 50});
+    const fine = await reader.search([-1, -1, 20, 20], {
+      maxEstimate: 50,
+      maxCells: 100,
+    });
+    expect(coarse.cells.length).to.be.lessThan(fine.cells.length);
+    expect(fine.cells).to.have.length(100);
+    expect(fine.cells.reduce((sum, cell) => sum + cell.count, 0)).to.equal(400);
+    const ids = fine.cells.map((cell) => cell.sample);
+    expect(ids.slice(0, 3)).to.eql([0, 4, 8]);
+    const features = await reader.readIds(ids.slice(0, 3), {});
+    expect(features.map((f) => f.get('name'))).to.eql(['p0', 'p4', 'p8']);
+  });
+
   it('summarizes the data with exact counts', async function () {
     serve(buildFlatGeobuf(createGrid(20, 20), 4));
     const reader = await FlatGeobufReader.open(URL);
