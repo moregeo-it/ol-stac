@@ -10,6 +10,9 @@
  * @typedef {import("./GeoZarr.js").Options} GeoZarrOptions
  */
 /**
+ * @typedef {import("./GRIB2.js").Options} GRIB2Options
+ */
+/**
  * @typedef {import("ol/source/ImageStatic.js").Options} ImageStaticOptions
  * @see {@link https://openlayers.org/en/latest/apidoc/module-ol_source_ImageStatic-Static.html}
  */
@@ -30,7 +33,7 @@
  * @see {@link https://openlayers.org/en/latest/apidoc/module-ol_source_XYZ-XYZ.html}
  */
 /**
- * @typedef {GeoTIFFOptions|GeoZarrOptions|ImageStaticOptions|TileJSONOptions|TileWMSOptions|WMTSOptions|XYZOptions|Object<string, *>} SourceOptions
+ * @typedef {GeoTIFFOptions|GeoZarrOptions|GRIB2Options|ImageStaticOptions|TileJSONOptions|TileWMSOptions|WMTSOptions|XYZOptions|Object<string, *>} SourceOptions
  */
 
 /**
@@ -51,6 +54,12 @@ class SourceType {
    * @api
    */
   static GeoZarr = new SourceType('GeoZarr');
+  /**
+   * GRIB2 (experimental), only used for explicitly requested data sources
+   * @see {@link module:ol/source/GRIB2~GRIB2}
+   * @api
+   */
+  static GRIB2 = new SourceType('GRIB2');
   /**
    * Static Image (`ImageStatic`)
    * @see {@link https://openlayers.org/en/latest/apidoc/module-ol_source_ImageStatic.html}

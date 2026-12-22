@@ -6,6 +6,7 @@ import {
   getGeoZarrStyleFromAsset,
   getSpecificWebMapUrl,
   isClassifiedGeoTiff,
+  isGrib2,
   olVersionAtLeast,
 } from '../../../../src/ol/util.js';
 
@@ -553,6 +554,19 @@ describe('ol/util', function () {
       expect(olVersionAtLeast('10.11.1', '10.11.1-dev')).toBe(true);
       expect(olVersionAtLeast('10.9.0', '10.8.1-dev')).toBe(false);
       expect(olVersionAtLeast('10.11.1', 'latest')).toBe(true);
+    });
+  });
+
+  describe('isGrib2', function () {
+    it('detects GRIB2 by media type', function () {
+      expect(isGrib2(getAsset({type: 'application/grib; edition=2'}))).toBe(
+        true,
+      );
+      expect(isGrib2(getAsset({type: 'application/wmo-GRIB2'}))).toBe(true);
+      expect(isGrib2(getAsset({type: 'application/grib; edition=1'}))).toBe(
+        false,
+      );
+      expect(isGrib2(getAsset({type: 'application/grib'}))).toBe(false);
     });
   });
 

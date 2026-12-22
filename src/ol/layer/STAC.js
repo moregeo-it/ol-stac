@@ -38,6 +38,7 @@ import {
   createVectorTileLoadFunction,
 } from '../http.js';
 import {getProjection} from '../proj.js';
+import {getSidecarIndexUrls} from '../source/grib2/sidecar.js';
 import SourceType from '../source/type.js';
 import {
   LABEL_EXTENSION,
@@ -50,9 +51,12 @@ import {
   getGeoTiffStyleFromAsset,
   getGeoZarrSourceOptionsFromAsset,
   getGeoZarrStyleFromAsset,
+  getGrib2MessageFromBands,
+  getGrib2StyleFromAsset,
   getSpecificWebMapUrl,
   getWebMapLinks,
   isClassifiedGeoTiff,
+  isGrib2,
   isScalar,
   olVersionAtLeast,
   toContinuousBBox,
@@ -119,8 +123,14 @@ import LayerType from './type.js';
  * Plain objects are converted to Links (if they have a `rel`) or Assets.
  * The data sources are rendered in the given order, i.e. the last one is rendered on top.
  * null shows the default visualization, an empty array shows no data source.
+ * GRIB2 assets (media type `application/grib; edition=2`) are experimental and never part of the
+ * default visualization, they are only rendered if they are requested here. One message
+ * (field) of a GRIB2 file is shown: the first entry of `bands` (or `message` in the source
+ * options for `SourceType.GRIB2`, see `getSourceOptions`), otherwise the first message.
  * @property {Array<string|Asset>|null} [assets=null] Deprecated, use `dataSources` instead.
  * @property {Array<number|string>} [bands] The bands to show. One-based index of the band, or the name of the band.
+ * For GRIB2 assets, the first band selects the message (field) to show: the one-based number of the
+ * field in the file (as GDAL numbers the bands of GRIB2 files) or the name of a band of the asset.
  * @property {function(SourceType, SourceOptions, (Asset|Link)):(SourceOptions|Promise<SourceOptions>)} [getSourceOptions]
  * Optional function that can be used to configure the underlying sources. The function can do any additional work
  * and return the completed options or a promise for the same. The function will be called with the current source options
@@ -1717,6 +1727,106 @@ class STACLayer extends LayerGroup {
   }
 
   /**
+   * Adds a layer for a GRIB2 asset (experimental). Only used for explicitly
+   * requested data sources, as a GRIB2 file can't be shown as a whole.
+   * @param {Asset} asset The GRIB2 asset to show.
+   * @return {Promise<Layer|undefined>} The layer, if one was added.
+   * @private
+   */
+  async addGrib2_(asset) {
+    if (this.buildTileUrlTemplate_ && !this.useTileLayerAsFallback_) {
+      const layer = await this.addTileLayerForImagery_(asset);
+      if (layer) {
+        return layer;
+      }
+    }
+
+    const href = asset.getAbsoluteUrl();
+    const url = this.getRequestUrlFor_(href, asset);
+    // Index files that the STAC entity lists as assets exist, others are guessed
+    const candidates = getSidecarIndexUrls(href);
+    const context = asset.getContext();
+    const listed =
+      context && typeof context.getAssets === 'function'
+        ? context
+            .getAssets()
+            .map((a) => a.getAbsoluteUrl())
+            .filter((assetUrl) => candidates.includes(assetUrl))
+        : [];
+    const indexUrls = (listed.length > 0 ? listed : candidates).map(
+      (indexUrl) => this.getRequestUrlFor_(indexUrl, asset),
+    );
+
+    /** @type {import('../source/GRIB2.js').Options} */
+    let options = {
+      url,
+      indexUrl: indexUrls,
+      guessedIndexUrl: listed.length === 0,
+      message: getGrib2MessageFromBands(asset, this.bands_),
+      attributions: this.getAttributionFor_(asset),
+      // Data tiles repeat with a shift before OpenLayers 10.11.1, see https://github.com/openlayers/openlayers/pull/17769
+      wrapX: olVersionAtLeast('10.11.1'),
+    };
+    const headers = this.getRequestHeadersFor_(url, asset);
+    if (headers) {
+      options.headers = headers;
+    }
+    if (typeof this.maxDisplayPixels_ === 'number') {
+      options.maxGridPoints = this.maxDisplayPixels_;
+    }
+    if (this.getSourceOptions_) {
+      options = /** @type {import('../source/GRIB2.js').Options} */ (
+        await this.getSourceOptions_(SourceType.GRIB2, options, asset)
+      );
+    }
+
+    try {
+      const GRIB2 = (await import('../source/GRIB2.js')).default;
+      const source = new GRIB2(options);
+      await new Promise((resolve, reject) => {
+        source.on('change', () => {
+          if (source.getState() === 'error') {
+            reject(source.getError());
+          } else if (source.getState() === 'ready') {
+            resolve();
+          }
+        });
+      });
+      /**
+       * @type {import("ol/layer/WebGLTile.js").Options}
+       */
+      let layerOptions = {source};
+      const style =
+        this.style_ ||
+        getGrib2StyleFromAsset(
+          asset,
+          source.getField()?.index ?? null,
+          source.getRange(),
+          this.defaultColormap_,
+        );
+      if (style) {
+        layerOptions.style = style;
+      }
+      layerOptions = await this.updateLayerOptions_(
+        LayerType.WebGLTile,
+        layerOptions,
+        asset,
+      );
+      const layer = new WebGLTileLayer(layerOptions);
+      this.addLayer_(layer, asset);
+      return layer;
+    } catch (error) {
+      if (this.useTileLayerAsFallback_) {
+        const layer = await this.addTileLayerForImagery_(asset);
+        if (layer) {
+          return layer;
+        }
+      }
+      this.handleError_(error);
+    }
+  }
+
+  /**
    * Update the layers shown manually based on the current configuration.
    * Usually this doesn't need to be called manually.
    * The layers of the requested data sources that are already shown are kept.
@@ -1796,6 +1906,9 @@ class STACLayer extends LayerGroup {
         }
         if (ref.isType(zarrMediaTypes)) {
           return await this.addGeoZarr_(ref);
+        }
+        if (isGrib2(ref)) {
+          return await this.addGrib2_(ref);
         }
         if (ref.canBrowserDisplayImage()) {
           return await this.addPreviewImage_(ref);

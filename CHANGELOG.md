@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Experimental support for GRIB2 assets that are requested through `dataSources` (never shown by default):
+  a single message is loaded through HTTP range requests and selected through `bands` or the `message` source option
+- Experimental source `GRIB2` to show a message of a GRIB2 file without STAC
+
 ### Changed
 
 - `getRequestUrl` is called for each tile URL once the placeholders are filled instead of for tile URL templates

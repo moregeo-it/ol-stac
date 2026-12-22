@@ -1,0 +1,24 @@
+---
+layout: example.html
+title: GRIB2 forecast in a STAC Item (experimental)
+shortdesc: Rendering a single field of a GRIB2 weather forecast that is requested through the data sources.
+docs: >
+  GRIB2 files are never part of the default visualization, as they can be hundreds of megabytes
+  and contain one field (e.g. temperature 2 m above ground) per message. They are only rendered
+  if they are requested through the `dataSources` option. The message to show is selected through the
+  `message` option of the source options for `SourceType.GRIB2` (or the first entry of `bands`).
+  Only the selected message is loaded through an HTTP range request, located through the NOAA index file
+  (`.idx`) next to the GRIB2 file. The list of fields is taken from the index file via `listFields()`.
+  The data is decoded with <a href="https://github.com/mpiannucci/gribberish">gribberish</a> (WebAssembly),
+  which is only loaded once a GRIB2 file is shown.
+tags: "stac, stac item, grib2, weather, forecast, data sources"
+---
+<div id="map" class="map"></div>
+
+<div class="mt-2">
+  <label for="field" class="form-label">Field (message) of the GFS analysis:</label>
+  <select id="field" class="form-select" disabled>
+    <option>Loading...</option>
+  </select>
+  <p class="mt-2 mb-0" id="info"></p>
+</div>
