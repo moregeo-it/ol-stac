@@ -376,6 +376,14 @@ class RangeLoader extends Observable {
     this.covered_ = [];
 
     /**
+     * The extents of the views that were loaded completely. Clearing the source
+     * doesn't reset them, so they are removed from the source when the features are evicted.
+     * @type {Array<Extent>}
+     * @private
+     */
+    this.loaded_ = [];
+
+    /**
      * The views that hit a limit, they are not loaded again until the view changes.
      * @type {Array<{extent: Extent, resolution: number, limit: Limit, cells: Array<OverviewCell>|null}>}
      * @private
@@ -832,6 +840,9 @@ class RangeLoader extends Observable {
     try {
       opened = await this.open();
     } catch (_) {
+      if (this.disposed) {
+        return;
+      }
       // Opening is not retried, so the extents stay marked as loaded
       calls.forEach((call) => call.failure());
       return;
@@ -850,6 +861,9 @@ class RangeLoader extends Observable {
       this.maxDuration_,
     );
     for (const call of calls) {
+      if (this.disposed) {
+        break;
+      }
       if (signal.aborted) {
         this.skip_(call);
         continue;
@@ -867,12 +881,16 @@ class RangeLoader extends Observable {
         }
         if (result.covered) {
           covered.push(result.covered);
+          this.loaded_.push(call.extent);
         }
         if (result.cells) {
           viewCells.push(...result.cells);
         }
         call.success(result.features);
       } catch (error) {
+        if (this.disposed) {
+          break;
+        }
         if (signal.aborted) {
           this.skip_(call);
           continue;
@@ -891,7 +909,7 @@ class RangeLoader extends Observable {
     }
     clearTimeout(timer);
     signal.removeEventListener('abort', abort);
-    if (signal.aborted) {
+    if (signal.aborted || this.disposed) {
       return;
     }
     if (
@@ -929,6 +947,14 @@ class RangeLoader extends Observable {
     source.clear(true);
     this.covered_ = covered;
     source.addFeatures(Array.from(keep));
+    const current = new Set(calls.map((call) => call.extent));
+    this.loaded_ = this.loaded_.filter((extent) => {
+      if (current.has(extent)) {
+        return true;
+      }
+      source.removeLoadedExtent(extent);
+      return false;
+    });
   }
 
   /**

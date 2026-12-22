@@ -2318,6 +2318,33 @@ describe('ol/layer/STAC', function () {
       expect(disposed).toHaveBeenCalledTimes(1);
     });
 
+    it('pass the options for vector files to children', async function () {
+      const calls = [];
+      const group = new STAC({
+        data: createCollection(),
+        children: [
+          createItem({
+            data: {
+              href: 'https://example.com/data.fgb',
+              type: 'application/vnd.fgb',
+            },
+          }),
+        ],
+        flatGeobufMaxFeatures: 123,
+        vectorOverview: 'none',
+        getSourceOptions(type, options) {
+          calls.push(options);
+          return options;
+        },
+      });
+      await waitFor(() => calls.length);
+      expect(calls[0].maxFeatures).to.equal(123);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(group.getLayersArray().some((l) => l.get('overview'))).to.equal(
+        false,
+      );
+    });
+
     it('are disposed with the STAC layer', async function () {
       const group = await createGroup();
       group.dispose();

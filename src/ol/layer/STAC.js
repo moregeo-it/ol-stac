@@ -118,8 +118,8 @@ import LayerType from './type.js';
  * @property {Options} [childrenOptions={}] The the given children, apply the given options.
  * By default, the children inherit the following options from this layer: `crossOrigin`, `collectionStyle` (as `boundsStyle`),
  * `displayGeoTiffByDefault`, `displayOverview`, `displayPreview`, `displayFootprint`, `useTileLayerAsFallback`,
- * `buildTileUrlTemplate`, `maxDisplayPixels`, `getSourceOptions`, `getLayerOptions`, `getRequestHeaders`,
- * `getRequestUrl` and `httpRequestFn`.
+ * `buildTileUrlTemplate`, `maxDisplayPixels`, `flatGeobufMaxFeatures`, `vectorOverview`, `getSourceOptions`,
+ * `getLayerOptions`, `getRequestHeaders`, `getRequestUrl` and `httpRequestFn`.
  * @property {Array<string|Asset|Link|Object>|null} [dataSources=null] The assets and web map links to be rendered.
  * This can be an array of Asset objects, Link objects, or strings corresponding to asset keys.
  * Plain objects are converted to Links (if they have a `rel`) or Assets.
@@ -841,6 +841,8 @@ class STACLayer extends LayerGroup {
         useTileLayerAsFallback: this.useTileLayerAsFallback_,
         buildTileUrlTemplate: this.buildTileUrlTemplate_,
         maxDisplayPixels: this.maxDisplayPixels_,
+        flatGeobufMaxFeatures: this.flatGeobufMaxFeatures_,
+        vectorOverview: this.vectorOverview_,
         getSourceOptions: this.getSourceOptions_,
         getLayerOptions: this.getLayerOptions_,
         getRequestHeaders: this.getRequestHeaders_,

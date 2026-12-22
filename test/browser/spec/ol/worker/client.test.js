@@ -73,6 +73,33 @@ describe('ol/worker/client', function () {
     client.terminate();
   });
 
+  it('rejects the calls after the worker failed', async function () {
+    let onerror;
+    const worker = /** @type {*} */ ({
+      postMessage: () => {},
+      set onmessage(listener) {},
+      set onerror(listener) {
+        onerror = listener;
+      },
+      terminate: () => {},
+    });
+    const client = new WorkerClient({
+      create: () => worker,
+      handlers: async () => handlers,
+    });
+    const pending = client.call('add', {a: 1, b: 2});
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    onerror({preventDefault: () => {}, message: 'script error'});
+    for (const call of [pending, client.call('add', {a: 1, b: 2})]) {
+      try {
+        await call;
+        expect.fail();
+      } catch (error) {
+        expect(error.message).to.equal('The web worker failed: script error');
+      }
+    }
+  });
+
   it('collects the buffers of typed arrays', function () {
     const a = new Float64Array(2);
     const b = new Uint8Array(3);

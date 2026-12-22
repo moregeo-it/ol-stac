@@ -114,6 +114,20 @@ describe('ol/featureloader/RangeLoader', function () {
     expect(cells).to.eql([{extent: [0, 0, 4, 3], count: 20, exact: true}]);
   });
 
+  it('loads evicted views again', async function () {
+    serve(buildFlatGeobuf(createGrid(20, 20), 4));
+    // More than twice the maximum number of features are evicted
+    const target = create({maxFeatures: 5});
+    const views = [0.5, 4.5, 8.5].map((x) => [x, 0.5, x + 2, 2.5]);
+    for (const view of views) {
+      const {features} = await load(target, view);
+      expect(features).to.have.length(4);
+    }
+    expect(target.source.getFeatures()).to.have.length(4);
+    const {features} = await load(target, views[0]);
+    expect(features).to.have.length(4);
+  });
+
   it('can only be used by one source', async function () {
     serve(buildFlatGeobuf(createGrid(20, 20), 4));
     const target = create({});
@@ -125,6 +139,20 @@ describe('ol/featureloader/RangeLoader', function () {
     expect(() =>
       other.loadFeatures([0, 0, 1, 1], 0.001, getProjection('EPSG:4326')),
     ).to.throw(/only be used by one vector source/);
+  });
+
+  it('stops loading when disposed', async function () {
+    serve(buildFlatGeobuf(createGrid(20, 20), 4));
+    const target = create({});
+    target.source.loadFeatures(
+      [2.5, 2.5, 4.5, 3.5],
+      0.001,
+      getProjection('EPSG:4326'),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    target.loader.dispose();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(target.source.getFeatures()).to.have.length(0);
   });
 
   it('reports a failed open once and does not retry it', async function () {
