@@ -2287,7 +2287,7 @@ describe('ol/layer/STAC', function () {
     });
   });
 
-  describe('FlatGeobuf loaders', function () {
+  describe('loaders of FlatGeobuf and GeoPackage assets', function () {
     let disposed;
 
     beforeEach(function () {
@@ -2298,14 +2298,20 @@ describe('ol/layer/STAC', function () {
       disposed.mockRestore();
     });
 
-    async function createGroup() {
+    const assets = {
+      FlatGeobuf: {
+        href: 'https://example.com/data.fgb',
+        type: 'application/vnd.fgb',
+      },
+      GeoPackage: {
+        href: 'https://example.com/data.gpkg',
+        type: 'application/geopackage+sqlite3',
+      },
+    };
+
+    async function createGroup(asset) {
       const group = new STAC({
-        data: createItem({
-          data: {
-            href: 'https://example.com/data.fgb',
-            type: 'application/vnd.fgb',
-          },
-        }),
+        data: createItem({data: asset}),
         dataSources: ['data'],
       });
       await waitFor(() =>
@@ -2314,26 +2320,27 @@ describe('ol/layer/STAC', function () {
       return group;
     }
 
-    it('are disposed with their layers', async function () {
-      const group = await createGroup();
-      expect(disposed).not.toHaveBeenCalled();
-      await group.setDataSources([]);
-      expect(disposed).toHaveBeenCalledTimes(1);
+    Object.entries(assets).forEach(([name, asset]) => {
+      it(`are disposed with their layers for ${name}`, async function () {
+        const group = await createGroup(asset);
+        expect(disposed).not.toHaveBeenCalled();
+        await group.setDataSources([]);
+        expect(disposed).toHaveBeenCalledTimes(1);
+      });
+
+      it(`are disposed with the STAC layer for ${name}`, async function () {
+        const group = await createGroup(asset);
+        group.dispose();
+        expect(disposed).toHaveBeenCalledTimes(1);
+      });
     });
 
     it('pass the options for vector files to children', async function () {
       const calls = [];
       const group = new STAC({
         data: createCollection(),
-        children: [
-          createItem({
-            data: {
-              href: 'https://example.com/data.fgb',
-              type: 'application/vnd.fgb',
-            },
-          }),
-        ],
-        flatGeobufMaxFeatures: 123,
+        children: [createItem({data: assets.FlatGeobuf})],
+        vectorMaxFeatures: 123,
         vectorOverview: 'none',
         getSourceOptions(type, options) {
           calls.push(options);
@@ -2373,11 +2380,6 @@ describe('ol/layer/STAC', function () {
       expect(overview.getExtent()).to.eql([0, 0, 10, 10]);
     });
 
-    it('are disposed with the STAC layer', async function () {
-      const group = await createGroup();
-      group.dispose();
-      expect(disposed).toHaveBeenCalledTimes(1);
-    });
   });
 
   describe('GeoPackage assets', function () {
