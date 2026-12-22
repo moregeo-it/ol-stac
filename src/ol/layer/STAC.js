@@ -48,7 +48,10 @@ import {
   mapboxStyleMediaType,
 } from '../mapboxStyle.js';
 import {getProjection} from '../proj.js';
-import FlatGeobufSource, {flatGeobufMediaTypes} from '../source/FlatGeobuf.js';
+import {
+  createFlatGeobufLoader,
+  flatGeobufMediaTypes,
+} from '../source/FlatGeobuf.js';
 import SourceType from '../source/type.js';
 import {
   LABEL_EXTENSION,
@@ -1636,7 +1639,7 @@ class STACLayer extends LayerGroup {
     try {
       const url = this.getRequestUrlFor_(asset.getAbsoluteUrl(), asset);
       /**
-       * @type {import('../source/FlatGeobuf.js').Options}
+       * @type {import('../source/type.js').FlatGeobufOptions}
        */
       let options = {
         url,
@@ -1653,24 +1656,29 @@ class STACLayer extends LayerGroup {
           asset,
         );
       }
-      const source = new FlatGeobufSource(options);
+      const loader = createFlatGeobufLoader(options);
+      const source = new VectorSource({
+        loader: loader.loader,
+        strategy: loader.strategy,
+        attributions: options.attributions,
+      });
       const layerOptions = await this.updateLayerOptions_(
         LayerType.Vector,
         {source, style: this.collectionStyle_},
         asset,
       );
       const layer = new VectorLayer(layerOptions);
-      source.addEventListener('error', (event) =>
+      loader.addEventListener('error', (event) =>
         this.handleError_(
-          /** @type {import('../source/RangeVector.js').RangeVectorEvent} */ (
+          /** @type {import('../source/vector/RangeLoader.js').RangeLoaderEvent} */ (
             event
           ).error,
         ),
       );
-      source.addEventListener('loadlimit', (event) =>
+      loader.addEventListener('loadlimit', (event) =>
         this.dispatchEvent(
           new LoadLimitEvent(
-            /** @type {import('../source/RangeVector.js').RangeVectorEvent} */ (
+            /** @type {import('../source/vector/RangeLoader.js').RangeLoaderEvent} */ (
               event
             ).limit,
             asset,
@@ -1681,7 +1689,7 @@ class STACLayer extends LayerGroup {
       this.addLayer_(layer, asset);
       if (this.vectorOverview_ !== 'none' && this.vectorOverview_ !== 0) {
         this.addLayer_(
-          createOverviewLayer(source, {
+          createOverviewLayer(loader, {
             mode: this.vectorOverview_,
             style: this.collectionStyle_,
           }),

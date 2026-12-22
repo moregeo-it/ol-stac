@@ -135,18 +135,18 @@ function createSampleStyle(style, color) {
 }
 
 /**
- * Creates a layer that shows where the data of a range vector source is (see
- * `getOverviewFeatures` in `ol/source/RangeVector`), while the current view has too
+ * Creates a layer that shows where the data of a range loader is (see
+ * `getOverviewFeatures` in `ol/source/vector/RangeLoader`), while the current view has too
  * many features to load or the data can't be loaded without spatial index.
  * The layer follows the view: cluster markers combine nearby cells and show the number
  * of features in them, the heatmap is scaled to the cells in the view, and samples are
  * read for each view.
- * @param {import("../source/RangeVector.js").default} source The source.
+ * @param {import("../source/vector/RangeLoader.js").default} loader The loader.
  * @param {Options} [options] Options.
  * @return {VectorLayer|HeatmapLayer} The layer.
  * @api
  */
-export function createOverviewLayer(source, options = {}) {
+export function createOverviewLayer(loader, options = {}) {
   const mode = options.mode ?? 'clusters';
   const samples = typeof mode === 'number' ? Math.max(0, Math.floor(mode)) : 0;
   const target = new VectorSource();
@@ -179,25 +179,25 @@ export function createOverviewLayer(source, options = {}) {
   /** @type {AbortController|null} */
   let controller = null;
   const update = () => {
-    const limit = source.getLimit();
+    const limit = loader.getLimit();
     const visible =
       mode !== 'none' &&
       mode !== 0 &&
       !!limit &&
       (limit.reason === 'estimate' || limit.reason === 'nospatialindex');
     layer.setVisible(visible);
-    const projection = source.getViewProjection();
-    if (!visible || !projection || revision === source.getOverviewRevision()) {
+    const projection = loader.getViewProjection();
+    if (!visible || !projection || revision === loader.getOverviewRevision()) {
       return;
     }
-    revision = source.getOverviewRevision();
+    revision = loader.getOverviewRevision();
     controller?.abort();
     controller = new AbortController();
     const signal = controller.signal;
     const features =
       samples > 0
-        ? source.getSamples(samples, signal)
-        : source.getOverviewFeatures(projection);
+        ? loader.getSamples(samples, signal)
+        : loader.getOverviewFeatures(projection);
     features
       .then((list) => {
         if (signal.aborted) {
@@ -220,6 +220,6 @@ export function createOverviewLayer(source, options = {}) {
       })
       .catch(() => {});
   };
-  source.on('change', update);
+  loader.on('change', update);
   return layer;
 }

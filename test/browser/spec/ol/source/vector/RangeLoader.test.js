@@ -1,15 +1,16 @@
 import {get as getProjection} from 'ol/proj.js';
-import FlatGeobufSource from '../../../../../src/ol/source/FlatGeobuf.js';
-import {subtractExtents} from '../../../../../src/ol/source/RangeVector.js';
+import VectorSource from 'ol/source/Vector.js';
+import {createFlatGeobufLoader} from '../../../../../../src/ol/source/FlatGeobuf.js';
+import {subtractExtents} from '../../../../../../src/ol/source/vector/RangeLoader.js';
 import {
   buildFlatGeobuf,
   createGrid,
   createRangeFetch,
-} from './flatgeobuf/fixtures.js';
+} from '../flatgeobuf/fixtures.js';
 
 const URL = 'https://example.com/points.fgb';
 
-describe('ol/source/RangeVector', function () {
+describe('ol/source/vector/RangeLoader', function () {
   let originalFetch;
 
   beforeEach(function () {
@@ -25,14 +26,29 @@ describe('ol/source/RangeVector', function () {
   }
 
   /**
-   * @param {import("../../../../../src/ol/source/RangeVector.js").default} source The source.
+   * @param {import("../../../../../../src/ol/source/FlatGeobuf.js").Options} options The options.
+   * @return {{loader: import("../../../../../../src/ol/source/vector/RangeLoader.js").default, source: VectorSource}} The loader and its source.
+   */
+  function create(options) {
+    const loader = createFlatGeobufLoader(
+      Object.assign({url: URL, worker: false, loadDelay: 0}, options),
+    );
+    const source = new VectorSource({
+      loader: loader.loader,
+      strategy: loader.strategy,
+    });
+    return {loader, source};
+  }
+
+  /**
+   * @param {{loader: *, source: VectorSource}} target The loader and its source.
    * @param {Array<number>} extent The extent in EPSG:4326.
    * @return {Promise<{features: Array<*>, limit: *}>} The result of the load.
    */
-  function load(source, extent) {
+  function load({loader, source}, extent) {
     return new Promise((resolve) => {
       const limits = [];
-      source.on('loadlimit', (event) => limits.push(event.limit));
+      loader.on('loadlimit', (event) => limits.push(event.limit));
       source.once('featuresloadend', (event) =>
         // The limit is reported after the features are added
         setTimeout(() => resolve({features: event.features, limit: limits[0]})),
@@ -43,72 +59,72 @@ describe('ol/source/RangeVector', function () {
 
   it('loads the features of a view', async function () {
     serve(buildFlatGeobuf(createGrid(20, 20), 4));
-    const source = new FlatGeobufSource({
-      url: URL,
-      worker: false,
-      loadDelay: 0,
-    });
-    const {features, limit} = await load(source, [2.5, 2.5, 4.5, 3.5]);
+    const target = create({});
+    const {features, limit} = await load(target, [2.5, 2.5, 4.5, 3.5]);
     expect(limit).to.equal(undefined);
     expect(features.map((f) => f.get('name')).sort()).to.eql(['p63', 'p64']);
-    expect(source.getStats().requests).to.be.greaterThan(0);
-    expect((await source.getInfo()).count).to.equal(400);
+    expect(target.loader.getStats().requests).to.be.greaterThan(0);
+    expect((await target.loader.getInfo()).count).to.equal(400);
   });
 
   it('skips views with far too many features and provides an overview', async function () {
     serve(buildFlatGeobuf(createGrid(20, 20), 4));
-    const source = new FlatGeobufSource({
-      url: URL,
-      worker: false,
-      loadDelay: 0,
+    const target = create({
       maxFeatures: 20,
     });
-    const {features, limit} = await load(source, [-1, -1, 20, 20]);
+    const {features, limit} = await load(target, [-1, -1, 20, 20]);
     expect(features).to.have.length(0);
     expect(limit.reason).to.equal('estimate');
-    expect(source.getLimit()).to.equal(limit);
-    const overview = await source.getOverviewFeatures('EPSG:4326');
+    expect(target.loader.getLimit()).to.equal(limit);
+    const overview = await target.loader.getOverviewFeatures('EPSG:4326');
     expect(overview.reduce((sum, f) => sum + f.get('count'), 0)).to.equal(400);
-    expect(source.getOverviewRevision()).to.be.greaterThan(0);
+    expect(target.loader.getOverviewRevision()).to.be.greaterThan(0);
   });
 
   it('provides the cells and samples of the current view', async function () {
     serve(buildFlatGeobuf(createGrid(20, 20), 4));
-    const source = new FlatGeobufSource({
-      url: URL,
-      worker: false,
-      loadDelay: 0,
+    const target = create({
       maxFeatures: 10,
       maxOverviewCells: 100,
     });
-    const {limit} = await load(source, [-1, -1, 9.5, 20]);
+    const {limit} = await load(target, [-1, -1, 9.5, 20]);
     expect(limit.reason).to.equal('estimate');
-    const cells = await source.getOverviewFeatures('EPSG:4326');
+    const cells = await target.loader.getOverviewFeatures('EPSG:4326');
     const count = cells.reduce((sum, f) => sum + f.get('count'), 0);
     // Nodes of 4 points (x 0-3, 4-7, 8-11) in each row cover the left half of the grid
     expect(count).to.equal(240);
     expect(cells.every((f) => f.get('radius') > 0)).to.equal(true);
-    const samples = await source.getSamples(5);
+    const samples = await target.loader.getSamples(5);
     expect(samples).to.have.length(5);
     expect(
       samples.every((f) => f.getGeometry().getCoordinates()[0] < 10),
     ).to.equal(true);
-    expect(source.getFeatures()).to.have.length(0);
+    expect(target.source.getFeatures()).to.have.length(0);
   });
 
   it('shows files without spatial index only completely', async function () {
     serve(buildFlatGeobuf(createGrid(5, 4), 0));
-    const source = new FlatGeobufSource({
-      url: URL,
-      worker: false,
-      loadDelay: 0,
+    const target = create({
       maxFeatures: 10,
     });
-    const {features, limit} = await load(source, [-1, -1, 10, 10]);
+    const {features, limit} = await load(target, [-1, -1, 10, 10]);
     expect(features).to.have.length(0);
     expect(limit).to.eql({reason: 'nospatialindex', estimate: 20});
-    const cells = await source.getOverview('EPSG:4326');
+    const cells = await target.loader.getOverview('EPSG:4326');
     expect(cells).to.eql([{extent: [0, 0, 4, 3], count: 20, exact: true}]);
+  });
+
+  it('can only be used by one source', async function () {
+    serve(buildFlatGeobuf(createGrid(20, 20), 4));
+    const target = create({});
+    await load(target, [2.5, 2.5, 4.5, 3.5]);
+    const other = new VectorSource({
+      loader: target.loader.loader,
+      strategy: target.loader.strategy,
+    });
+    expect(() =>
+      other.loadFeatures([0, 0, 1, 1], 0.001, getProjection('EPSG:4326')),
+    ).to.throw(/only be used by one vector source/);
   });
 
   it('subtracts loaded extents', function () {
