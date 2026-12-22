@@ -127,6 +127,38 @@ describe('ol/featureloader/RangeLoader', function () {
     ).to.throw(/only be used by one vector source/);
   });
 
+  it('reports a failed open once and does not retry it', async function () {
+    let requests = 0;
+    window.fetch = /** @type {*} */ (
+      async () => {
+        requests++;
+        return new Response('', {status: 401});
+      }
+    );
+    const target = create({});
+    const errors = [];
+    target.loader.on('error', (event) => errors.push(event.error));
+    const failed = () =>
+      new Promise((resolve) =>
+        target.source.once('featuresloaderror', resolve),
+      );
+    const projection = getProjection('EPSG:4326');
+    let done = failed();
+    target.source.loadFeatures([0, 0, 1, 1], 0.001, projection);
+    await done;
+    const afterOpen = requests;
+    // The same extent is not loaded again
+    target.source.loadFeatures([0, 0, 1, 1], 0.001, projection);
+    done = failed();
+    target.source.loadFeatures([5, 5, 6, 6], 0.001, projection);
+    await done;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(errors).to.have.length(1);
+    expect(errors[0].message).to.match(/401/);
+    expect(target.loader.getError()).to.equal(errors[0]);
+    expect(requests).to.equal(afterOpen);
+  });
+
   it('subtracts loaded extents', function () {
     expect(subtractExtents([0, 0, 10, 10], [[0, 0, 5, 10]])).to.eql([
       [5, 0, 10, 10],

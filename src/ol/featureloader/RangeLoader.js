@@ -487,6 +487,9 @@ class RangeLoader extends Observable {
       })();
       this.open_.catch((error) => {
         this.error_ = error;
+        if (!this.disposed) {
+          this.reportError_(error);
+        }
       });
     }
     return this.open_;
@@ -828,12 +831,9 @@ class RangeLoader extends Observable {
     let opened;
     try {
       opened = await this.open();
-    } catch (error) {
-      calls.forEach((call) => {
-        this.source_.removeLoadedExtent(call.extent);
-        call.failure();
-      });
-      this.reportError_(error);
+    } catch (_) {
+      // Opening is not retried, so the extents stay marked as loaded
+      calls.forEach((call) => call.failure());
       return;
     }
     /** @type {Limit|null} */
