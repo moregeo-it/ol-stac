@@ -3,7 +3,7 @@ import View from 'ol/View.js';
 import TileLayer from 'ol/layer/Tile.js';
 import VectorLayer from 'ol/layer/Vector.js';
 import VectorTileLayer from 'ol/layer/VectorTile.js';
-import {transformExtent} from 'ol/proj.js';
+import {get as getProjection, transformExtent} from 'ol/proj.js';
 import GeoTIFF from 'ol/source/GeoTIFF.js';
 import VectorSource from 'ol/source/Vector.js';
 import XYZ from 'ol/source/XYZ.js';
@@ -2428,6 +2428,74 @@ describe('ol/layer/STAC', function () {
       expect(calls).to.have.length(1);
       expect(calls[0].type).to.equal(SourceType.GeoPackage);
       expect(calls[0].options.url).to.equal(GPKG.href);
+    });
+  });
+
+  describe('requests for FlatGeobuf and GeoPackage assets', function () {
+    let fetchStub;
+
+    beforeEach(function () {
+      fetchStub = vi
+        .spyOn(window, 'fetch')
+        .mockImplementation(() =>
+          Promise.resolve(new Response('', {status: 401})),
+        );
+    });
+
+    afterEach(function () {
+      fetchStub.mockRestore();
+      fetchStub = null;
+    });
+
+    const assets = {
+      FlatGeobuf: {
+        href: 'https://example.com/data.fgb',
+        type: 'application/vnd.fgb',
+      },
+      GeoPackage: {
+        href: 'https://example.com/data.gpkg',
+        type: 'application/geopackage+sqlite3',
+      },
+    };
+
+    Object.entries(assets).forEach(([name, asset]) => {
+      it(`carry the request URL and headers for ${name}`, async function () {
+        const group = new STAC({
+          data: createItem({data: asset}),
+          dataSources: ['data'],
+          vectorOverview: 'none',
+          getRequestUrl: (ref, url) =>
+            url === asset.href ? `${url}?token=1` : null,
+          getRequestHeaders: (ref, url) =>
+            url === `${asset.href}?token=1` ? AUTH_HEADERS : null,
+          // The requests of a worker can't be observed
+          getSourceOptions: (type, options) =>
+            Object.assign(options, {worker: false, loadDelay: 0}),
+        });
+        group.on('error', () => {});
+        const dataLayers = () =>
+          group.getLayersArray().filter((l) => !l.get('bounds'));
+        await waitFor(() => dataLayers().length);
+        const source = dataLayers()[0].getSource();
+        let failed = false;
+        source.once('featuresloaderror', () => (failed = true));
+        source.loadFeatures(
+          [172, -42, 175, -39],
+          0.001,
+          getProjection('EPSG:4326'),
+        );
+        await waitFor(() => failed);
+        const requests = fetchStub.mock.calls.filter(([url]) =>
+          String(url).startsWith(asset.href),
+        );
+        expect(requests.length).to.be.greaterThan(0);
+        requests.forEach(([url, init]) => {
+          expect(url).to.equal(`${asset.href}?token=1`);
+          expect(init.headers.Authorization).to.equal(
+            AUTH_HEADERS.Authorization,
+          );
+        });
+      });
     });
   });
 });
