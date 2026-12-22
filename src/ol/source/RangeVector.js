@@ -54,7 +54,7 @@ import {deserializeFeature} from './vector/geometry.js';
  * Coordinate reference systems other than EPSG:4326 and EPSG:3857 require proj4 to be registered.
  * @property {number} [maxFeatures=10000] The maximum number of features to load per view.
  * Views with an estimated number of features above twice this value are not loaded at all.
- * @property {number} [maxBytes=16777216] The maximum number of bytes to request per view.
+ * @property {number} [maxBytes=20971520] The maximum number of bytes to request per view.
  * @property {number} [maxRequests=500] The maximum number of requests per view.
  * @property {number} [maxDuration=20000] The maximum duration of loading a view in milliseconds.
  * @property {number} [loadDelay=250] Loading starts once the view didn't change for this many milliseconds.
@@ -296,7 +296,7 @@ class RangeVectorSource extends VectorSource {
      * @type {number}
      * @private
      */
-    this.maxBytes_ = options.maxBytes ?? 16 * 1024 * 1024;
+    this.maxBytes_ = options.maxBytes ?? 20 * 1024 * 1024;
 
     /**
      * @type {number}

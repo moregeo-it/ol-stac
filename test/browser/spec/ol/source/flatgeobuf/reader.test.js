@@ -82,6 +82,20 @@ describe('ol/source/flatgeobuf/reader', function () {
     expect(cells.every((cell) => cell.exact)).to.equal(true);
   });
 
+  it('rejects servers without range requests', async function () {
+    const file = buildFlatGeobuf(createGrid(5, 4), 4);
+    window.fetch = /** @type {*} */ (
+      async () => new Response(file, {status: 200})
+    );
+    let error;
+    try {
+      await FlatGeobufReader.open(URL);
+    } catch (e) {
+      error = e;
+    }
+    expect(error.message).to.contain("doesn't support HTTP range requests");
+  });
+
   it('reads files without spatial index completely, within the limits', async function () {
     serve(buildFlatGeobuf(createGrid(5, 4), 0));
     const reader = await FlatGeobufReader.open(URL);
