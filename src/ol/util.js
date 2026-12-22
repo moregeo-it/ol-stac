@@ -599,11 +599,17 @@ export const MAX_DEFAULT_DISPLAY_PIXELS = 16 * 1024 * 1024;
  * Returns the number of pixels of the coarsest resolution level of a
  * configured tile source (e.g. GeoTIFF or GeoZarr). This is the amount of
  * data that displaying the full extent of the asset requires to load.
+ * Sources that provide a `getDisplayPixels` method (e.g. JPEG 2000) report
+ * the number themselves.
  * @param {import('ol/source/Tile.js').default} source The configured (ready) source.
  * @return {number} The number of pixels, or `Infinity` if unknown.
  * @api
  */
 export function getDisplayPixels(source) {
+  const sourceWithPixels = /** @type {*} */ (source);
+  if (typeof sourceWithPixels.getDisplayPixels === 'function') {
+    return sourceWithPixels.getDisplayPixels();
+  }
   const tileGrid = source.getTileGrid();
   if (!tileGrid) {
     return Infinity;
@@ -1753,4 +1759,53 @@ function getRenderedBandCount(asset, selected) {
   return selected.length > 0
     ? selected.length
     : Math.max(asset.getBands().length, 1);
+}
+
+/**
+ * The media types of JPEG 2000 files.
+ * @type {Array<string>}
+ */
+export const jpeg2000MediaTypes = ['image/jp2'];
+
+/**
+ * Checks whether a STAC Asset or Link refers to a JPEG 2000 file by its media type.
+ * @param {import('stac-js').Asset|import('stac-js').Link} ref The asset or link.
+ * @return {boolean} `true` for JPEG 2000 files.
+ * @api
+ */
+export function isJPEG2000(ref) {
+  return ref.isType(jpeg2000MediaTypes);
+}
+
+/**
+ * Returns the extent of an asset in its projection from the projection
+ * extension: from `proj:transform` and `proj:shape` or, as a fallback, from
+ * `proj:bbox`. Rotated and south-up grids are not supported.
+ * @param {import('stac-js').Asset} asset The asset.
+ * @return {Array<number>|null} The extent, or `null`.
+ * @api
+ */
+export function getProjectedExtent(asset) {
+  const transform = asset.getMetadata('proj:transform');
+  const shape = asset.getMetadata('proj:shape');
+  if (
+    Array.isArray(transform) &&
+    transform.length >= 6 &&
+    Array.isArray(shape) &&
+    shape.length >= 2
+  ) {
+    const [a, b, c, d, e, f] = transform;
+    const [rows, columns] = shape;
+    if (b === 0 && d === 0 && a > 0 && e < 0 && rows > 0 && columns > 0) {
+      return [c, f + e * rows, c + a * columns, f];
+    }
+    return null;
+  }
+  const bbox = asset.getMetadata('proj:bbox');
+  if (Array.isArray(bbox) && (bbox.length === 4 || bbox.length === 6)) {
+    return bbox.length === 6
+      ? [bbox[0], bbox[1], bbox[3], bbox[4]]
+      : bbox.slice(0, 4);
+  }
+  return null;
 }

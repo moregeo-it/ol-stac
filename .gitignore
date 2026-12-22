@@ -4,3 +4,4 @@
 node_modules/
 .vitest-attachments/
 __screenshots__/
+/src/ol/jpeg2000/worker.js
