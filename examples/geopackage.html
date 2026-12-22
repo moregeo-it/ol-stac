@@ -10,7 +10,8 @@ docs: >
   views with far too many features are not loaded at all: the loader then dispatches a `loadlimit` event and
   the overview layer (`createOverviewLayer`) shows where the features are, with numbers estimated from the
   spatial index. Zoom in to see the features. Tables without spatial index are only shown if they are small.
-  Pick the table to show with the `table` option.
+  Pick the table to show with the `table` option. The overview can also show some of the features as samples,
+  which needs 1.5 to 7 requests per sample.
 tags: "geopackage, vector, range requests, experimental"
 ---
 <div id="map" class="map"></div>
@@ -32,6 +33,18 @@ tags: "geopackage, vector, range requests, experimental"
     <div class="input-group">
       <label class="input-group-text" for="table-select">Table</label>
       <select class="form-select" id="table-select"></select>
+    </div>
+  </div>
+  <div class="col-auto">
+    <div class="input-group">
+      <label class="input-group-text" for="overview-select">Overview</label>
+      <select class="form-select" id="overview-select">
+        <option value="clusters" selected>Clusters</option>
+        <option value="heatmap">Heatmap</option>
+        <option value="15">15 samples</option>
+        <option value="50">50 samples</option>
+        <option value="none">None</option>
+      </select>
     </div>
   </div>
 </div>

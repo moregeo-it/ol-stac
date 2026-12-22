@@ -1,3 +1,4 @@
+import {containsCoordinate} from 'ol/extent.js';
 import {get as getProjection} from 'ol/proj.js';
 import VectorSource from 'ol/source/Vector.js';
 import {
@@ -84,6 +85,27 @@ describe('ol/featureloader/geopackage', function () {
     expect(limit.reason).to.equal('estimate');
     const overview = await target.loader.getOverview('EPSG:4326');
     expect(overview.length).to.be.greaterThan(0);
+    target.loader.dispose();
+  });
+
+  it('provides samples of the cells of a view', async function () {
+    const target = create({maxFeatures: 20});
+    const {limit} = await load(target, [-1, -1, 12.5, 25]);
+    expect(limit.reason).to.equal('estimate');
+    const cells = await target.loader.getOverview('EPSG:4326');
+    const samples = await target.loader.getSamples(5);
+    expect(samples).to.have.length(5);
+    expect(new Set(samples.map((f) => f.getId())).size).to.equal(5);
+    samples.forEach((sample) => {
+      const coordinate = sample.getGeometry().getCoordinates();
+      expect(
+        cells.some((cell) => containsCoordinate(cell.extent, coordinate)),
+      ).to.equal(true);
+    });
+    // Samples are read only once
+    const requests = target.loader.getStats().requests;
+    expect(await target.loader.getSamples(5)).to.eql(samples);
+    expect(target.loader.getStats().requests).to.equal(requests);
     target.loader.dispose();
   });
 

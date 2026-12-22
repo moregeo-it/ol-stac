@@ -20,7 +20,7 @@ const MAX_HEATMAP_WEIGHT = 0.8;
  * How views with too many features or too much data to load are shown:
  * `clusters` as markers with the number of features, `heatmap` as a heatmap of the
  * number of features, `none` (or `0`) not at all. A number shows up to this number of the
- * features as samples (one per cell of the spatial index, needs about one request per feature).
+ * features as samples (one per cell of the spatial index, see `RangeLoader#getSamples` for the costs).
  * @typedef {'clusters'|'heatmap'|'none'|number} OverviewMode
  */
 

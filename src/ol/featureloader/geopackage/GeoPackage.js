@@ -46,6 +46,8 @@ import Database from './Database.js';
  * @typedef {Object} Cell
  * @property {Array<number>} extent The extent `[minX, minY, maxX, maxY]` of an RTree node.
  * @property {number} count The estimated number of features in the node.
+ * @property {number} node The node number.
+ * @property {number} level The level of the node, 0 for leaves.
  */
 
 /**
@@ -287,7 +289,12 @@ export class FeatureTable {
           continue;
         }
         next.push(id);
-        cells.push({extent: box, count: Math.max(1, Math.round(perEntry))});
+        cells.push({
+          extent: box,
+          count: Math.max(1, Math.round(perEntry)),
+          node: id,
+          level: level - 1,
+        });
         const area = (box[2] - box[0]) * (box[3] - box[1]);
         if (area > 0) {
           const w = Math.min(box[2], extent[2]) - Math.max(box[0], extent[0]);
@@ -308,6 +315,46 @@ export class FeatureTable {
       nodes = next.sort((a, b) => a - b);
     }
     return {ids, estimate: ids.length, skipped: false};
+  }
+
+  /**
+   * Finds a feature in each of the given RTree nodes: the first feature of its first leaf.
+   * Needs one node per level below the nodes, read for all nodes together.
+   * @param {Array<{node: number, level: number}>} nodes The nodes and their levels.
+   * @param {AbortSignal} [signal] Aborts the requests.
+   * @return {Promise<Array<number|undefined>>} The feature ids, in the order of the nodes.
+   */
+  async firstIds(nodes, signal) {
+    if (!this.rtreeNodes_) {
+      return [];
+    }
+    const current = nodes.map(({node}) => node);
+    const levels = nodes.map(({level}) => level);
+    let pending = current.map((_, i) => i);
+    while (pending.length > 0) {
+      const wanted = [...new Set(pending.map((i) => current[i]))];
+      const rows = await this.db_.getRows(
+        this.rtreeNodes_.rootPage,
+        wanted.sort((a, b) => a - b),
+        signal,
+      );
+      const next = [];
+      for (const i of pending) {
+        const blob = rows.get(current[i])?.[1];
+        if (!(blob instanceof Uint8Array) || blob.length < 12) {
+          current[i] = undefined;
+          continue;
+        }
+        const view = new DataView(blob.buffer, blob.byteOffset, blob.length);
+        current[i] =
+          view.getUint16(2) > 0 ? Number(view.getBigInt64(4)) : undefined;
+        if (current[i] !== undefined && levels[i]-- > 0) {
+          next.push(i);
+        }
+      }
+      pending = next;
+    }
+    return current;
   }
 
   /**
@@ -337,7 +384,12 @@ export class FeatureTable {
         continue;
       }
       const perEntry = Math.max(1, Math.round(fill ** level));
-      return entries.map(({box}) => ({extent: box, count: perEntry}));
+      return entries.map(({box, id}) => ({
+        extent: box,
+        count: perEntry,
+        node: id,
+        level: level - 1,
+      }));
     }
   }
 
