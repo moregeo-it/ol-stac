@@ -7,9 +7,9 @@ import {
 
 /**
  * @param {*} limit The limit.
- * @return {*} A source that only provides the limit.
+ * @return {*} A loader that only provides the limit.
  */
-function createSource(limit) {
+function createLoader(limit) {
   const listeners = [];
   return {
     on: (type, listener) => listeners.push(listener),
@@ -33,16 +33,16 @@ describe('ol/layer/overview', function () {
   it('creates the layer for the mode', function () {
     const limit = {reason: 'estimate', estimate: 1000};
     const clusters = createOverviewLayer(
-      /** @type {*} */ (createSource(limit)),
+      /** @type {*} */ (createLoader(limit)),
     );
     expect(clusters.getSource()).to.be.instanceOf(Cluster);
     const heatmap = createOverviewLayer(
-      /** @type {*} */ (createSource(limit)),
+      /** @type {*} */ (createLoader(limit)),
       {mode: 'heatmap'},
     );
     expect(heatmap).to.be.instanceOf(HeatmapLayer);
     const samples = createOverviewLayer(
-      /** @type {*} */ (createSource(limit)),
+      /** @type {*} */ (createLoader(limit)),
       {mode: 10},
     );
     expect(samples.getSource()).not.to.be.instanceOf(Cluster);
@@ -55,16 +55,16 @@ describe('ol/layer/overview', function () {
       ['none', false],
       [0, false],
     ]) {
-      const source = createSource({reason: 'estimate', estimate: 1000});
-      const layer = createOverviewLayer(/** @type {*} */ (source), {
+      const loader = createLoader({reason: 'estimate', estimate: 1000});
+      const layer = createOverviewLayer(/** @type {*} */ (loader), {
         mode: /** @type {*} */ (mode),
       });
-      source.changed();
+      loader.changed();
       expect(layer.getVisible()).to.equal(visible);
     }
-    const source = createSource({reason: 'features', estimate: 1000});
-    const layer = createOverviewLayer(/** @type {*} */ (source));
-    source.changed();
+    const loader = createLoader({reason: 'features', estimate: 1000});
+    const layer = createOverviewLayer(/** @type {*} */ (loader));
+    loader.changed();
     expect(layer.getVisible()).to.equal(false);
   });
 });

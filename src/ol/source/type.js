@@ -30,7 +30,8 @@
  * @see {@link https://openlayers.org/en/latest/apidoc/module-ol_source_XYZ-XYZ.html}
  */
 /**
- * @typedef {import("./FlatGeobuf.js").Options} FlatGeobufOptions
+ * The options of the FlatGeobuf loader, `attributions` are passed to the vector source.
+ * @typedef {import("./FlatGeobuf.js").Options & {attributions?: import("ol/source/Source.js").AttributionLike}} FlatGeobufOptions
  */
 /**
  * @typedef {FlatGeobufOptions|GeoTIFFOptions|GeoZarrOptions|ImageStaticOptions|TileJSONOptions|TileWMSOptions|WMTSOptions|XYZOptions|Object<string, *>} SourceOptions

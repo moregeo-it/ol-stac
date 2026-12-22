@@ -1,7 +1,8 @@
 /**
- * @module ol/source/RangeVector
+ * @module ol/source/vector/RangeLoader
  */
 import Feature from 'ol/Feature.js';
+import Observable from 'ol/Observable.js';
 import BaseEvent from 'ol/events/Event.js';
 import {
   containsExtent,
@@ -14,9 +15,8 @@ import Point from 'ol/geom/Point.js';
 import {bbox as bboxStrategy} from 'ol/loadingstrategy.js';
 import {equivalent, get as getProjection, transformExtent} from 'ol/proj.js';
 import * as olProj4 from 'ol/proj/proj4.js';
-import VectorSource from 'ol/source/Vector.js';
-import {fromProjectionDefinition} from '../shim/proj4.js';
-import {deserializeFeature} from './vector/geometry.js';
+import {fromProjectionDefinition} from '../../shim/proj4.js';
+import {deserializeFeature} from './geometry.js';
 
 /**
  * @typedef {import("ol/extent.js").Extent} Extent
@@ -25,10 +25,10 @@ import {deserializeFeature} from './vector/geometry.js';
  * @typedef {import("ol/proj/Projection.js").default} Projection
  */
 /**
- * @typedef {import("./vector/reader.js").ReaderInfo} ReaderInfo
+ * @typedef {import("./reader.js").ReaderInfo} ReaderInfo
  */
 /**
- * @typedef {import("./vector/reader.js").OverviewCell} OverviewCell
+ * @typedef {import("./reader.js").OverviewCell} OverviewCell
  */
 
 /**
@@ -47,7 +47,7 @@ import {deserializeFeature} from './vector/geometry.js';
 /**
  * @typedef {Object} Options
  * @property {string} url The URL of the file. The server must support HTTP range requests.
- * @property {import("../worker/client.js").WorkerClient} client Runs the reader of the format.
+ * @property {import("../../worker/client.js").WorkerClient} client Runs the reader of the format.
  * @property {Object<string, string>} [headers] The HTTP headers to send with the requests.
  * @property {import("ol/proj.js").ProjectionLike} [projection] The projection of the data,
  * only used if the file doesn't provide a coordinate reference system that can be resolved.
@@ -59,8 +59,6 @@ import {deserializeFeature} from './vector/geometry.js';
  * @property {number} [maxDuration=20000] The maximum duration of loading a view in milliseconds.
  * @property {number} [loadDelay=250] Loading starts once the view didn't change for this many milliseconds.
  * @property {number} [maxOverviewCells=4096] The maximum number of cells of the overview (see `getOverview`).
- * @property {import("ol/source/Source.js").AttributionLike} [attributions] Attributions.
- * @property {boolean} [wrapX=true] Wrap the world horizontally.
  */
 
 /**
@@ -93,9 +91,9 @@ const MIN_BATCH_SIZE = 100;
 const MAX_BATCH_SIZE = 2000;
 
 /**
- * Events emitted by range vector sources.
+ * Events emitted by range loaders.
  */
-export class RangeVectorEvent extends BaseEvent {
+export class RangeLoaderEvent extends BaseEvent {
   /**
    * @param {'loadlimit'|'error'} type The event type.
    * @param {Limit|null} limit The limit, for `loadlimit` events.
@@ -182,7 +180,7 @@ function transformCells(cells, source, target) {
 
 /**
  * Resolves the projection of the data.
- * @param {import("./vector/reader.js").CrsInfo|null} crs The coordinate reference system.
+ * @param {import("./reader.js").CrsInfo|null} crs The coordinate reference system.
  * @param {import("ol/proj.js").ProjectionLike} fallback The fallback projection.
  * @return {Promise<Projection>} The projection.
  */
@@ -227,9 +225,15 @@ async function resolveProjection(crs, fallback) {
 
 /**
  * @classdesc
- * A vector source for files that are read through HTTP range requests and their
- * spatial index (e.g. FlatGeobuf), so that a file is never downloaded completely.
+ * Loads features into a vector source from files that are read through HTTP range requests
+ * and their spatial index (e.g. FlatGeobuf), so that a file is never downloaded completely.
  * The files are read in a web worker by a format specific reader.
+ * Pass `loader` and `strategy` to the constructor of the vector source.
+ * A range loader can only be used by one source:
+ *
+ * ```js
+ * const source = new VectorSource({loader: rangeLoader.loader, strategy: rangeLoader.strategy});
+ * ```
  *
  * To keep the browser responsive for very large files, the features, bytes, requests and time
  * per view are limited. When a limit is reached, loading stops and resumes once the view changes,
@@ -238,29 +242,23 @@ async function resolveProjection(crs, fallback) {
  * data is. Files without spatial index are only shown if they can be loaded completely within
  * the limits.
  *
- * @fires RangeVectorEvent
- * @extends {VectorSource<Feature>}
+ * A `change` event is dispatched whenever loading a view finished (see `getLimit`).
+ *
+ * @fires RangeLoaderEvent
  * @api
  */
-class RangeVectorSource extends VectorSource {
+class RangeLoader extends Observable {
   /**
    * @param {Options} options The options.
    */
   constructor(options) {
-    /** @type {RangeVectorSource|null} */
-    let self = null;
-    super({
-      attributions: options.attributions,
-      // Views that hit a limit stay registered as loaded until the resolution changes
-      strategy: (extent, resolution) => {
-        if (self) {
-          self.releasePaused_(resolution);
-        }
-        return bboxStrategy(extent, resolution);
-      },
-      wrapX: options.wrapX,
-    });
-    self = this;
+    super();
+
+    /**
+     * @type {import("ol/source/Vector.js").default<Feature>|null}
+     * @private
+     */
+    this.source_ = null;
 
     /**
      * @type {string}
@@ -275,7 +273,7 @@ class RangeVectorSource extends VectorSource {
     this.headers_ = options.headers;
 
     /**
-     * @type {import("../worker/client.js").WorkerClient}
+     * @type {import("../../worker/client.js").WorkerClient}
      * @private
      */
     this.client_ = options.client;
@@ -434,9 +432,38 @@ class RangeVectorSource extends VectorSource {
      */
     this.viewProjection_ = null;
 
-    this.setLoader((extent, resolution, projection, success, failure) =>
-      this.queueLoad_(extent, resolution, projection, success, failure),
-    );
+    const self = this;
+    /**
+     * The loader for the vector source.
+     * @type {import("ol/featureloader.js").FeatureLoader<Feature>}
+     * @api
+     */
+    this.loader = function (extent, resolution, projection, success, failure) {
+      self.attach_(/** @type {*} */ (this));
+      self.queueLoad_(extent, resolution, projection, success, failure);
+    };
+
+    /**
+     * The loading strategy for the vector source.
+     * Views that hit a limit stay registered as loaded until the resolution changes.
+     * @type {import("ol/source/Vector.js").LoadingStrategy}
+     * @api
+     */
+    this.strategy = (extent, resolution) => {
+      this.releasePaused_(resolution);
+      return bboxStrategy(extent, resolution);
+    };
+  }
+
+  /**
+   * @param {import("ol/source/Vector.js").default<Feature>} source The source that calls the loader.
+   * @private
+   */
+  attach_(source) {
+    if (this.source_ && this.source_ !== source) {
+      throw new Error('A range loader can only be used by one vector source');
+    }
+    this.source_ = source;
   }
 
   /**
@@ -460,7 +487,6 @@ class RangeVectorSource extends VectorSource {
       })();
       this.open_.catch((error) => {
         this.error_ = error;
-        this.setState('error');
       });
     }
     return this.open_;
@@ -712,10 +738,10 @@ class RangeVectorSource extends VectorSource {
    * @private
    */
   skip_(call) {
-    this.removeLoadedExtent(call.extent);
+    this.source_.removeLoadedExtent(call.extent);
     call.success([]);
     // The unloaded extent may contain the current view, which needs a new load request
-    this.changed();
+    this.source_.changed();
   }
 
   /**
@@ -728,7 +754,7 @@ class RangeVectorSource extends VectorSource {
   pause_(extent, resolution, limit, cells = null) {
     this.paused_.push({extent: extent.slice(), resolution, limit, cells});
     if (this.paused_.length > 8) {
-      this.removeLoadedExtent(this.paused_.shift().extent);
+      this.source_.removeLoadedExtent(this.paused_.shift().extent);
     }
   }
 
@@ -746,7 +772,7 @@ class RangeVectorSource extends VectorSource {
       if (p.resolution === resolution) {
         return true;
       }
-      this.removeLoadedExtent(p.extent);
+      this.source_.removeLoadedExtent(p.extent);
       return false;
     });
   }
@@ -768,7 +794,7 @@ class RangeVectorSource extends VectorSource {
    * @private
    */
   reportError_(error) {
-    this.dispatchEvent(new RangeVectorEvent('error', null, error));
+    this.dispatchEvent(new RangeLoaderEvent('error', null, error));
   }
 
   /**
@@ -804,7 +830,7 @@ class RangeVectorSource extends VectorSource {
       opened = await this.open();
     } catch (error) {
       calls.forEach((call) => {
-        this.removeLoadedExtent(call.extent);
+        this.source_.removeLoadedExtent(call.extent);
         call.failure();
       });
       this.reportError_(error);
@@ -858,7 +884,7 @@ class RangeVectorSource extends VectorSource {
           call.success([]);
           continue;
         }
-        this.removeLoadedExtent(call.extent);
+        this.source_.removeLoadedExtent(call.extent);
         call.failure();
         this.reportError_(error);
       }
@@ -869,8 +895,8 @@ class RangeVectorSource extends VectorSource {
       return;
     }
     if (
-      this.getFeaturesCollection() === null &&
-      this.getFeatures().length > this.maxFeatures_ * 2 &&
+      this.source_.getFeaturesCollection() === null &&
+      this.source_.getFeatures().length > this.maxFeatures_ * 2 &&
       !this.complete_
     ) {
       this.evict_(calls, covered);
@@ -879,9 +905,10 @@ class RangeVectorSource extends VectorSource {
     this.viewCells_ = viewCells.length > 0 ? viewCells : null;
     this.overviewRevision_++;
     if (limit) {
-      this.dispatchEvent(new RangeVectorEvent('loadlimit', limit));
+      this.dispatchEvent(new RangeLoaderEvent('loadlimit', limit));
     }
     // Renders a frame without loading, so that the map can fire `rendercomplete`
+    this.source_.changed();
     this.changed();
   }
 
@@ -893,14 +920,15 @@ class RangeVectorSource extends VectorSource {
    */
   evict_(calls, covered) {
     const keep = new Set();
+    const source = this.source_;
     for (const call of calls) {
-      this.forEachFeatureInExtent(call.extent, (feature) => {
+      source.forEachFeatureInExtent(call.extent, (feature) => {
         keep.add(feature);
       });
     }
-    this.clear(true);
+    source.clear(true);
     this.covered_ = covered;
-    this.addFeatures(Array.from(keep));
+    source.addFeatures(Array.from(keep));
   }
 
   /**
@@ -987,7 +1015,7 @@ class RangeVectorSource extends VectorSource {
     let limit = null;
     const seen = new Set();
     let missing = hits.filter((hit) => {
-      if (seen.has(hit[0]) || this.getFeatureById(hit[0])) {
+      if (seen.has(hit[0]) || this.source_.getFeatureById(hit[0])) {
         return false;
       }
       seen.add(hit[0]);
@@ -1023,7 +1051,7 @@ class RangeVectorSource extends VectorSource {
         dataProjection,
         projection,
       );
-      this.addFeatures(chunk);
+      this.source_.addFeatures(chunk);
       features.push(...chunk);
       const after = this.getStats();
       const left = remaining();
@@ -1082,12 +1110,12 @@ class RangeVectorSource extends VectorSource {
       call.projection,
     );
     this.complete_ = true;
-    this.addFeatures(features);
+    this.source_.addFeatures(features);
     return {features, limit: null, covered: null};
   }
 
   /**
-   * @param {Array<import("./vector/geometry.js").FeatureData>} data The features.
+   * @param {Array<import("./geometry.js").FeatureData>} data The features.
    * @param {Projection} dataProjection The data projection.
    * @param {Projection} featureProjection The feature projection.
    * @return {Array<Feature>} The features.
@@ -1126,8 +1154,9 @@ class RangeVectorSource extends VectorSource {
         .then(({handle}) => this.client_.call('close', {handle}))
         .catch(() => {});
     }
+    this.source_ = null;
     super.disposeInternal();
   }
 }
 
-export default RangeVectorSource;
+export default RangeLoader;

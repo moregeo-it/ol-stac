@@ -2,7 +2,7 @@
  * @module ol/source/FlatGeobuf
  */
 import {WorkerClient} from '../worker/client.js';
-import RangeVectorSource from './RangeVector.js';
+import RangeLoader from './vector/RangeLoader.js';
 
 /**
  * The media types for FlatGeobuf.
@@ -30,8 +30,6 @@ export const flatGeobufMediaTypes = [
  * @property {number} [loadDelay=250] Loading starts once the view didn't change for this many milliseconds.
  * @property {number} [maxOverviewCells=4096] The maximum number of cells of the overview (see `getOverview`).
  * @property {boolean} [worker=true] Whether the file is read in a web worker.
- * @property {import("ol/source/Source.js").AttributionLike} [attributions] Attributions.
- * @property {boolean} [wrapX=true] Wrap the world horizontally.
  */
 
 /**
@@ -64,22 +62,19 @@ function getClient(worker) {
 }
 
 /**
- * @classdesc
- * A vector source for FlatGeobuf files, read through HTTP range requests and the
- * spatial index of the file in a web worker. See `RangeVectorSource` for the loading behavior.
+ * Creates a loader for FlatGeobuf files, read through HTTP range requests and the
+ * spatial index of the file in a web worker. See `RangeLoader` for the loading behavior.
  *
- * @extends {RangeVectorSource}
+ * ```js
+ * const flatGeobuf = createFlatGeobufLoader({url});
+ * const source = new VectorSource({loader: flatGeobuf.loader, strategy: flatGeobuf.strategy});
+ * ```
+ * @param {Options} options The options.
+ * @return {RangeLoader} The loader.
  * @api
  */
-class FlatGeobufSource extends RangeVectorSource {
-  /**
-   * @param {Options} options The options.
-   */
-  constructor(options) {
-    super(
-      Object.assign({}, options, {client: getClient(options.worker !== false)}),
-    );
-  }
+export function createFlatGeobufLoader(options) {
+  return new RangeLoader(
+    Object.assign({}, options, {client: getClient(options.worker !== false)}),
+  );
 }
-
-export default FlatGeobufSource;
