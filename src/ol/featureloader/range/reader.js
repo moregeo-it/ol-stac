@@ -45,8 +45,7 @@ import {serializeFeature} from './geometry.js';
  * @property {Extent} extent The extent in the coordinate reference system of the data.
  * @property {number} count The number of features.
  * @property {boolean} exact Whether the number is exact or estimated.
- * @property {number} [sample] A key to read a feature of the cell as sample:
- * the feature id, or a key of the reader if it implements `readSamples`.
+ * @property {number} [sample] The id of a feature in the cell, for samples, if the reader provides them.
  */
 
 /**
@@ -74,8 +73,6 @@ import {serializeFeature} from './geometry.js';
  * Searches the spatial index.
  * @property {function(Array<number>, {signal?: AbortSignal}):Promise<Array<import("ol/Feature.js").default>>} readIds
  * Reads features by their ids.
- * @property {function(Array<number>, {signal?: AbortSignal}):Promise<Array<Array<*>>>} [readSamples]
- * Reads a feature for each sample key of the cells, as pairs of key and feature.
  * @property {function(Array<Array<number>>, {signal?: AbortSignal, maxBytes?: number}):Promise<Array<import("ol/Feature.js").default>>} read
  * Reads the features of hits. Readers that support `maxBytes` read only the features of the
  * first hits that fit (at least one), so that fewer features than hits are returned.
@@ -154,21 +151,10 @@ export function createReaderHandlers(open) {
         stats: stats(reader),
       };
     },
-    async readSamples({handle, keys}, signal) {
+    async readIds({handle, ids}, signal) {
       const reader = get(handle);
-      const samples = reader.readSamples
-        ? await reader.readSamples(keys, {signal})
-        : (await reader.readIds(keys, {signal})).map((feature) => [
-            feature.getId(),
-            feature,
-          ]);
-      return {
-        samples: samples.map(([key, feature]) => [
-          key,
-          serializeFeature(feature),
-        ]),
-        stats: stats(reader),
-      };
+      const features = await reader.readIds(ids, {signal});
+      return {features: features.map(serializeFeature), stats: stats(reader)};
     },
     async scan({handle, maxFeatures, maxBytes, maxRequests}, signal) {
       const reader = get(handle);

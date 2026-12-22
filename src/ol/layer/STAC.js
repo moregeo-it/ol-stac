@@ -174,8 +174,9 @@ import LayerType from './type.js';
  * @property {import("./overview.js").OverviewMode} [vectorOverview='clusters'] How vector files without
  * overviews (e.g. FlatGeobuf) are shown in views with too many features to load: as markers with the
  * number of features (`clusters`), as a heatmap (`heatmap`) or not at all (`none` or `0`). A number shows
- * up to this number of the features as samples, at most 50 for FlatGeobuf and 15 for GeoPackage
- * (about 100 requests per view). For GeoPackage, the numbers are estimated.
+ * up to this number of the features as samples, at most 50 for FlatGeobuf (100 requests per view).
+ * GeoPackage provides no samples, as they cost too much for what they show (see `RangeLoader#getSamples`),
+ * and its numbers are estimated.
  * The overview uses the opacity, extent and zoom and resolution limits of the layer from `getLayerOptions`.
  * @property {string|boolean|Array<Link|string>} [displayWebMapLink=false] Allow to display a layer
  * based on the information provided through the web map links extension.
@@ -1567,7 +1568,7 @@ class STACLayer extends LayerGroup {
       asset,
       SourceType.GeoPackage,
       createGeoPackageLoader,
-      15,
+      0,
     );
   }
 
@@ -1576,7 +1577,7 @@ class STACLayer extends LayerGroup {
    * @param {Asset} asset A STAC Asset
    * @param {SourceType} sourceType The source type for `getSourceOptions`.
    * @param {function(Object):import('../featureloader/RangeLoader.js').default} createLoader Creates the loader.
-   * @param {number} maxSamples The maximum number of samples, for about 100 requests per view.
+   * @param {number} maxSamples The maximum number of samples, for about 100 requests per view (0 for none).
    * @return {Promise<Layer|undefined>} Resolves with a Layer or undefined when complete.
    * @private
    */
@@ -1629,12 +1630,13 @@ class STACLayer extends LayerGroup {
         ),
       );
       this.addLayer_(layer, asset);
-      if (this.vectorOverview_ !== 'none' && this.vectorOverview_ !== 0) {
+      const mode =
+        typeof this.vectorOverview_ === 'number'
+          ? Math.min(this.vectorOverview_, maxSamples)
+          : this.vectorOverview_;
+      if (mode !== 'none' && mode !== 0) {
         const overview = createOverviewLayer(loader, {
-          mode:
-            typeof this.vectorOverview_ === 'number'
-              ? Math.min(this.vectorOverview_, maxSamples)
-              : this.vectorOverview_,
+          mode,
           style: this.collectionStyle_,
         });
         overview.setOpacity(overview.getOpacity() * layer.getOpacity());

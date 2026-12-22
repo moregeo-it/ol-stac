@@ -2429,6 +2429,20 @@ describe('ol/layer/STAC', function () {
       expect(calls[0].type).to.equal(SourceType.GeoPackage);
       expect(calls[0].options.url).to.equal(GPKG.href);
     });
+
+    it('get no overview for samples', async function () {
+      const overviewLayers = async (vectorOverview) => {
+        const group = new STAC({
+          data: createItem({data: GPKG}),
+          dataSources: ['data'],
+          vectorOverview,
+        });
+        await waitFor(() => dataLayers(group).length);
+        return group.getLayersArray().filter((l) => l.get('overview'));
+      };
+      expect(await overviewLayers(10)).to.have.length(0);
+      expect(await overviewLayers('clusters')).to.have.length(1);
+    });
   });
 
   describe('requests for FlatGeobuf and GeoPackage assets', function () {

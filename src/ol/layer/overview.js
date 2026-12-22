@@ -109,9 +109,10 @@ function createClusterStyle(color) {
 function createSampleStyle(style, color) {
   const dot = new Style({
     image: new Circle({
-      radius: 3,
+      radius: 5,
       fill: new Fill({color}),
-      stroke: new Stroke({color: '#ffffff', width: 1}),
+      // Dark, as base maps often have lines in similar colors
+      stroke: new Stroke({color: '#333333', width: 1.5}),
     }),
     geometry: (feature) => {
       const geometry = feature.getGeometry();
