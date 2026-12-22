@@ -1,5 +1,5 @@
 /**
- * @module ol/source/flatgeobuf/reader
+ * @module ol/featureloader/flatgeobuf/reader
  */
 import Config from 'flatgeobuf/lib/mjs/config.js';
 import {ColumnType} from 'flatgeobuf/lib/mjs/flat-geobuf/column-type.js';
@@ -9,7 +9,7 @@ import {
   NODE_ITEM_BYTE_LEN,
   generateLevelBounds,
 } from 'flatgeobuf/lib/mjs/packedrtree.js';
-import RangeClient from '../vector/RangeClient.js';
+import RangeClient from '../range/RangeClient.js';
 
 /**
  * @typedef {import("ol/extent.js").Extent} Extent
@@ -95,7 +95,7 @@ function overlap(node, extent) {
 
 /**
  * Reads FlatGeobuf files through HTTP range requests, see `VectorReader` in
- * `../vector/reader.js`.
+ * `../range/reader.js`.
  */
 export default class FlatGeobufReader {
   /**
@@ -127,13 +127,13 @@ export default class FlatGeobufReader {
         : [];
 
     /**
-     * @type {import("../vector/reader.js").ReadStats}
+     * @type {import("../range/reader.js").ReadStats}
      */
     this.stats = client.stats;
 
     const crs = header.crs;
     /**
-     * @type {import("../vector/reader.js").ReaderInfo}
+     * @type {import("../range/reader.js").ReaderInfo}
      */
     this.info = {
       crs:
@@ -172,7 +172,7 @@ export default class FlatGeobufReader {
 
   /**
    * @param {string} url The URL.
-   * @param {import("../vector/reader.js").OpenOptions} [options] Options.
+   * @param {import("../range/reader.js").OpenOptions} [options] Options.
    * @return {Promise<FlatGeobufReader>} The reader.
    */
   static async open(url, options = {}) {
@@ -314,7 +314,7 @@ export default class FlatGeobufReader {
    * that tell where the features are.
    * @param {Extent} extent The extent.
    * @param {{signal?: AbortSignal, maxEstimate: number, maxCells?: number}} options Options.
-   * @return {Promise<import("../vector/reader.js").SearchResult>} The result.
+   * @return {Promise<import("../range/reader.js").SearchResult>} The result.
    */
   search(extent, options) {
     return this.run_(options.signal, async () => {
@@ -336,7 +336,7 @@ export default class FlatGeobufReader {
           leaf,
         );
         const next = [];
-        /** @type {Array<import("../vector/reader.js").OverviewCell>} */
+        /** @type {Array<import("../range/reader.js").OverviewCell>} */
         const cells = [];
         estimate = 0;
         for (const node of nodes) {
@@ -487,7 +487,7 @@ export default class FlatGeobufReader {
 
   /**
    * Reads all features in file order, `null` if a limit is reached.
-   * @param {import("../vector/reader.js").ScanOptions} options Options.
+   * @param {import("../range/reader.js").ScanOptions} options Options.
    * @return {Promise<Array<Feature>|null>} The features.
    */
   scan(options) {
@@ -538,7 +538,7 @@ export default class FlatGeobufReader {
    * Summarizes where the data is: the nodes of the deepest level of the
    * spatial index with at most `maxCells` nodes, with exact counts.
    * @param {{signal?: AbortSignal, maxCells: number}} options Options.
-   * @return {Promise<Array<import("../vector/reader.js").OverviewCell>>} The cells.
+   * @return {Promise<Array<import("../range/reader.js").OverviewCell>>} The cells.
    */
   overview(options) {
     return this.run_(options.signal, async () => {

@@ -136,12 +136,12 @@ function createSampleStyle(style, color) {
 
 /**
  * Creates a layer that shows where the data of a range loader is (see
- * `getOverviewFeatures` in `ol/source/vector/RangeLoader`), while the current view has too
+ * `getOverviewFeatures` in `ol/featureloader/RangeLoader`), while the current view has too
  * many features to load or the data can't be loaded without spatial index.
  * The layer follows the view: cluster markers combine nearby cells and show the number
  * of features in them, the heatmap is scaled to the cells in the view, and samples are
  * read for each view.
- * @param {import("../source/vector/RangeLoader.js").default} loader The loader.
+ * @param {import("../featureloader/RangeLoader.js").default} loader The loader.
  * @param {Options} [options] Options.
  * @return {VectorLayer|HeatmapLayer} The layer.
  * @api

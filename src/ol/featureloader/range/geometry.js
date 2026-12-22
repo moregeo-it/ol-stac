@@ -1,5 +1,5 @@
 /**
- * @module ol/source/vector/geometry
+ * @module ol/featureloader/range/geometry
  */
 import Feature from 'ol/Feature.js';
 import GeometryCollection from 'ol/geom/GeometryCollection.js';

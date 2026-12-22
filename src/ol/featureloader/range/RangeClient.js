@@ -1,5 +1,5 @@
 /**
- * @module ol/source/vector/RangeClient
+ * @module ol/featureloader/range/RangeClient
  */
 
 /**

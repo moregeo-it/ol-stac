@@ -1,5 +1,5 @@
 /**
- * @module ol/source/vector/RangeLoader
+ * @module ol/featureloader/RangeLoader
  */
 import Feature from 'ol/Feature.js';
 import Observable from 'ol/Observable.js';
@@ -15,8 +15,8 @@ import Point from 'ol/geom/Point.js';
 import {bbox as bboxStrategy} from 'ol/loadingstrategy.js';
 import {equivalent, get as getProjection, transformExtent} from 'ol/proj.js';
 import * as olProj4 from 'ol/proj/proj4.js';
-import {fromProjectionDefinition} from '../../shim/proj4.js';
-import {deserializeFeature} from './geometry.js';
+import {fromProjectionDefinition} from '../shim/proj4.js';
+import {deserializeFeature} from './range/geometry.js';
 
 /**
  * @typedef {import("ol/extent.js").Extent} Extent
@@ -25,10 +25,10 @@ import {deserializeFeature} from './geometry.js';
  * @typedef {import("ol/proj/Projection.js").default} Projection
  */
 /**
- * @typedef {import("./reader.js").ReaderInfo} ReaderInfo
+ * @typedef {import("./range/reader.js").ReaderInfo} ReaderInfo
  */
 /**
- * @typedef {import("./reader.js").OverviewCell} OverviewCell
+ * @typedef {import("./range/reader.js").OverviewCell} OverviewCell
  */
 
 /**
@@ -47,7 +47,7 @@ import {deserializeFeature} from './geometry.js';
 /**
  * @typedef {Object} Options
  * @property {string} url The URL of the file. The server must support HTTP range requests.
- * @property {import("../../worker/client.js").WorkerClient} client Runs the reader of the format.
+ * @property {import("../worker/client.js").WorkerClient} client Runs the reader of the format.
  * @property {Object<string, string>} [headers] The HTTP headers to send with the requests.
  * @property {import("ol/proj.js").ProjectionLike} [projection] The projection of the data,
  * only used if the file doesn't provide a coordinate reference system that can be resolved.
@@ -180,7 +180,7 @@ function transformCells(cells, source, target) {
 
 /**
  * Resolves the projection of the data.
- * @param {import("./reader.js").CrsInfo|null} crs The coordinate reference system.
+ * @param {import("./range/reader.js").CrsInfo|null} crs The coordinate reference system.
  * @param {import("ol/proj.js").ProjectionLike} fallback The fallback projection.
  * @return {Promise<Projection>} The projection.
  */
@@ -273,7 +273,7 @@ class RangeLoader extends Observable {
     this.headers_ = options.headers;
 
     /**
-     * @type {import("../../worker/client.js").WorkerClient}
+     * @type {import("../worker/client.js").WorkerClient}
      * @private
      */
     this.client_ = options.client;
@@ -1115,7 +1115,7 @@ class RangeLoader extends Observable {
   }
 
   /**
-   * @param {Array<import("./geometry.js").FeatureData>} data The features.
+   * @param {Array<import("./range/geometry.js").FeatureData>} data The features.
    * @param {Projection} dataProjection The data projection.
    * @param {Projection} featureProjection The feature projection.
    * @return {Array<Feature>} The features.

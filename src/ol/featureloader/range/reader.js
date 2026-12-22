@@ -1,5 +1,5 @@
 /**
- * @module ol/source/vector/reader
+ * @module ol/featureloader/range/reader
  */
 import {serializeFeature} from './geometry.js';
 

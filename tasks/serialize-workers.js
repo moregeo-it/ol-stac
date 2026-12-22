@@ -12,9 +12,9 @@ const baseDir = dirname(fileURLToPath(import.meta.url));
  */
 const workers = [
   {
-    entry: '../src/ol/source/flatgeobuf/reader.worker.js',
-    output: '../src/ol/source/flatgeobuf/worker.js',
-    module: 'ol/source/flatgeobuf/worker',
+    entry: '../src/ol/featureloader/flatgeobuf/reader.worker.js',
+    output: '../src/ol/featureloader/flatgeobuf/worker.js',
+    module: 'ol/featureloader/flatgeobuf/worker',
   },
 ];
 

@@ -1,9 +1,9 @@
-import FlatGeobufReader from '../../../../../../src/ol/source/flatgeobuf/reader.js';
+import FlatGeobufReader from '../../../../../../src/ol/featureloader/flatgeobuf/reader.js';
 import {buildFlatGeobuf, createGrid, createRangeFetch} from './fixtures.js';
 
 const URL = 'https://example.com/points.fgb';
 
-describe('ol/source/flatgeobuf/reader', function () {
+describe('ol/featureloader/flatgeobuf/reader', function () {
   let originalFetch;
   let mock;
 
