@@ -42,7 +42,7 @@ const layer = new STAC({
   },
   // Views with more than twice this number of features are not loaded, the
   // cluster markers show where the features are until the view is small enough.
-  flatGeobufMaxFeatures: 1000,
+  vectorMaxFeatures: 1000,
 });
 
 const status = document.getElementById('status');

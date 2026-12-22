@@ -174,8 +174,8 @@ import LayerType from './type.js';
  * Larger assets are not chosen for the default visualization, and selecting one explicitly through `dataSources`
  * reports an error through the `error` event (or renders through the tile server if `buildTileUrlTemplate`
  * and `useTileLayerAsFallback` are set). Set to `Infinity` to display assets of any size.
- * @property {number} [flatGeobufMaxFeatures=10000] The maximum number of features to load from a
- * FlatGeobuf asset for the current map view. Features are loaded per map view (extent) through the
+ * @property {number} [vectorMaxFeatures=10000] The maximum number of features to load from a
+ * FlatGeobuf or GeoPackage asset for the current map view. Features are loaded per map view (extent) through the
  * spatial index of the file. Views with more features, or that need more data or time than allowed,
  * are not loaded and `vectorOverview` shows where their features are instead. They are loaded once
  * the map view is small enough, e.g. after zooming in. A `loadlimit` event reports the limit that was hit.
@@ -429,7 +429,7 @@ class STACLayer extends LayerGroup {
      * @type {number}
      * @private
      */
-    this.flatGeobufMaxFeatures_ = options.flatGeobufMaxFeatures;
+    this.vectorMaxFeatures_ = options.vectorMaxFeatures;
 
     /**
      * @type {import("./overview.js").OverviewMode}
@@ -1667,7 +1667,6 @@ class STACLayer extends LayerGroup {
       asset,
       SourceType.FlatGeobuf,
       createFlatGeobufLoader,
-      {maxFeatures: this.flatGeobufMaxFeatures_},
     );
   }
 
@@ -1681,7 +1680,6 @@ class STACLayer extends LayerGroup {
       asset,
       SourceType.GeoPackage,
       createGeoPackageLoader,
-      {},
     );
   }
 
@@ -1690,11 +1688,10 @@ class STACLayer extends LayerGroup {
    * @param {Asset} asset A STAC Asset
    * @param {SourceType} sourceType The source type for `getSourceOptions`.
    * @param {function(Object):import('../featureloader/RangeLoader.js').default} createLoader Creates the loader.
-   * @param {Object<string, *>} defaults Format specific options.
    * @return {Promise<Layer|undefined>} Resolves with a Layer or undefined when complete.
    * @private
    */
-  async addRangeVector_(asset, sourceType, createLoader, defaults) {
+  async addRangeVector_(asset, sourceType, createLoader) {
     try {
       const url = this.getRequestUrlFor_(asset.getAbsoluteUrl(), asset);
       // Servers don't always expose the size to the browser (`Content-Range`)
@@ -1702,16 +1699,14 @@ class STACLayer extends LayerGroup {
       /**
        * @type {import('../source/type.js').FlatGeobufOptions|import('../source/type.js').GeoPackageOptions}
        */
-      let options = Object.assign(
-        {
-          url,
-          headers: this.getRequestHeadersFor_(url, asset) || undefined,
-          size: typeof size === 'number' && size > 0 ? size : undefined,
-          projection: await getProjection(asset),
-          attributions: this.getAttributionFor_(asset),
-        },
-        defaults,
-      );
+      let options = {
+        url,
+        headers: this.getRequestHeadersFor_(url, asset) || undefined,
+        size: typeof size === 'number' && size > 0 ? size : undefined,
+        projection: await getProjection(asset),
+        attributions: this.getAttributionFor_(asset),
+        maxFeatures: this.vectorMaxFeatures_,
+      };
       if (this.getSourceOptions_) {
         // @ts-ignore
         options = await this.getSourceOptions_(sourceType, options, asset);
