@@ -6,6 +6,7 @@ import {transformExtent} from 'ol/proj.js';
 import GeoTIFF from 'ol/source/GeoTIFF.js';
 import XYZ from 'ol/source/XYZ.js';
 import create from 'stac-js';
+import RangeLoader from '../../../../../src/ol/featureloader/RangeLoader.js';
 import STAC from '../../../../../src/ol/layer/STAC.js';
 import LayerType from '../../../../../src/ol/layer/type.js';
 import SourceType from '../../../../../src/ol/source/type.js';
@@ -2280,6 +2281,47 @@ describe('ol/layer/STAC', function () {
       await waitFor(() => errors.length > 0);
       expect(errors[0].name).to.equal('DisplayLimitError');
       expect(errors[0].asset).to.equal(group.getDataSources()[0]);
+    });
+  });
+
+  describe('FlatGeobuf loaders', function () {
+    let disposed;
+
+    beforeEach(function () {
+      disposed = vi.spyOn(RangeLoader.prototype, 'disposeInternal');
+    });
+
+    afterEach(function () {
+      disposed.mockRestore();
+    });
+
+    async function createGroup() {
+      const group = new STAC({
+        data: createItem({
+          data: {
+            href: 'https://example.com/data.fgb',
+            type: 'application/vnd.fgb',
+          },
+        }),
+        dataSources: ['data'],
+      });
+      await waitFor(() =>
+        group.getLayersArray().some((l) => l.get('overview')),
+      );
+      return group;
+    }
+
+    it('are disposed with their layers', async function () {
+      const group = await createGroup();
+      expect(disposed).not.toHaveBeenCalled();
+      await group.setDataSources([]);
+      expect(disposed).toHaveBeenCalledTimes(1);
+    });
+
+    it('are disposed with the STAC layer', async function () {
+      const group = await createGroup();
+      group.dispose();
+      expect(disposed).toHaveBeenCalledTimes(1);
     });
   });
 });

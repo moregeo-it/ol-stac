@@ -248,6 +248,26 @@ function isVectorTileJSON(tileJSON) {
 }
 
 /**
+ * The loaders of the layers for vector files read through HTTP range requests,
+ * as disposing a layer doesn't dispose its source.
+ * @type {WeakMap<import("ol/layer/Base.js").default, import("../featureloader/RangeLoader.js").default>}
+ */
+const rangeLoaders = new WeakMap();
+
+/**
+ * Disposes a layer and its loader, and for groups the layers in them.
+ * @param {import("ol/layer/Base.js").default} layer The layer.
+ */
+function disposeLayer(layer) {
+  // Releases the WebGL contexts, browsers only allow a few of them
+  const layers = layer instanceof LayerGroup ? layer.getLayersArray() : [];
+  for (const l of [...layers, layer]) {
+    rangeLoaders.get(l)?.dispose();
+    l.dispose();
+  }
+}
+
+/**
  * @classdesc
  * Renders STAC entities such as STAC Items, Collections, Catalogs or lists of them as returned by APIs.
  * Catalogs have no spatial extent, so only their web map links and children can be shown.
@@ -1375,7 +1395,7 @@ class STACLayer extends LayerGroup {
   addLayer_(layer, data = null, zIndex = 0) {
     if (this.disposed) {
       // A removed group may still finish loading, don't keep its layers
-      layer.dispose();
+      disposeLayer(layer);
       return;
     }
     if (data) {
@@ -1445,11 +1465,7 @@ class STACLayer extends LayerGroup {
       const layer = layers.item(i);
       if (filter(layer)) {
         layers.removeAt(i);
-        // Releases the WebGL contexts, browsers only allow a few of them
-        if (layer instanceof LayerGroup) {
-          layer.getLayersArray().forEach((l) => l.dispose());
-        }
-        layer.dispose();
+        disposeLayer(layer);
       }
     }
   }
@@ -1554,6 +1570,7 @@ class STACLayer extends LayerGroup {
         asset,
       );
       const layer = new VectorLayer(layerOptions);
+      rangeLoaders.set(layer, loader);
       loader.addEventListener('error', (event) =>
         this.handleError_(
           /** @type {import('../featureloader/RangeLoader.js').RangeLoaderEvent} */ (
@@ -1574,13 +1591,12 @@ class STACLayer extends LayerGroup {
       );
       this.addLayer_(layer, asset);
       if (this.vectorOverview_ !== 'none' && this.vectorOverview_ !== 0) {
-        this.addLayer_(
-          createOverviewLayer(loader, {
-            mode: this.vectorOverview_,
-            style: this.collectionStyle_,
-          }),
-          asset,
-        );
+        const overview = createOverviewLayer(loader, {
+          mode: this.vectorOverview_,
+          style: this.collectionStyle_,
+        });
+        rangeLoaders.set(overview, loader);
+        this.addLayer_(overview, asset);
       }
       return layer;
     } catch (error) {
@@ -2308,6 +2324,16 @@ class STACLayer extends LayerGroup {
     } catch (_) {
       return null;
     }
+  }
+
+  /**
+   * @override
+   */
+  disposeInternal() {
+    this.getLayersArray().forEach((layer) =>
+      rangeLoaders.get(layer)?.dispose(),
+    );
+    super.disposeInternal();
   }
 }
 
