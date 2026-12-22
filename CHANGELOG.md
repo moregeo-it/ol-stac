@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Styles that reference a shown PMTiles or TileJSON web map link or GeoJSON asset are applied automatically
   (option `applyStyles`), and style assets requested through `dataSources` replace the style of the data they reference
 - Option `styleWebfonts` to load the web fonts that style assets use
+- Experimental support for GRIB2 assets that are requested through `dataSources` (never shown by default):
+  a single message is loaded through HTTP range requests and selected through `bands` or the `message` source option
+- Experimental source `GRIB2` to show a message of a GRIB2 file without STAC
 
 ### Changed
 

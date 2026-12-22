@@ -1754,3 +1754,80 @@ function getRenderedBandCount(asset, selected) {
     ? selected.length
     : Math.max(asset.getBands().length, 1);
 }
+
+/**
+ * The GRIB2 media types (compared case-insensitively).
+ * @type {Array<string>}
+ */
+export const grib2MediaTypes = [
+  // https://www.iana.org/assignments/media-types/application/grib
+  'application/grib; edition=2',
+  'application/wmo-grib2', // unofficial
+];
+
+/**
+ * Checks whether the given asset is a GRIB2 file, by its media type.
+ * @param {Asset|import('stac-js').Link} ref The asset.
+ * @return {boolean} `true` for GRIB2 files.
+ * @api
+ */
+export function isGrib2(ref) {
+  return ref.isType(grib2MediaTypes);
+}
+
+/**
+ * Returns the GRIB2 message (field) to show from the `bands` option:
+ * the first band is the one-based number of the field in the file (as GDAL
+ * numbers the bands of GRIB files) or the name of a band of the asset.
+ * @param {Asset} asset The asset.
+ * @param {Array<number|string>} bands The bands to show.
+ * @return {number|undefined} The zero-based field index, if given.
+ * @api
+ */
+export function getGrib2MessageFromBands(asset, bands) {
+  const band = Array.isArray(bands) ? bands[0] : undefined;
+  if (typeof band === 'number' && Number.isInteger(band) && band >= 1) {
+    return band - 1;
+  }
+  if (typeof band === 'string') {
+    const found = asset.findBand(band);
+    if (found) {
+      return found.getIndex();
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Creates a WebGLTileLayer style for a GRIB2 layer, from the STAC metadata
+ * (see {@link getGeoZarrStyleFromAsset}) or, without, from the value range of
+ * the data: colored with the given default colormap or stretched to grayscale.
+ * The bands of a GRIB2 asset describe its messages (fields) in file order.
+ * @param {Asset} asset The asset.
+ * @param {number|null} field The zero-based index of the shown field.
+ * @param {Array<number>|null} range The [min, max] value range of the data.
+ * @param {Array<import('ol/color.js').Color|string>|null} [defaultColormap] The colors
+ * of the colormap, evenly distributed over the value range.
+ * @return {Object|null} A WebGLTileLayer style, or `null`.
+ * @api
+ */
+export function getGrib2StyleFromAsset(
+  asset,
+  field,
+  range,
+  defaultColormap = null,
+) {
+  const bands =
+    Number.isInteger(field) && field < asset.getBands().length
+      ? [field + 1]
+      : [];
+  const style = getGeoZarrStyleFromAsset(asset, {bands}, defaultColormap);
+  if (style || !Array.isArray(range)) {
+    return style;
+  }
+  const stretchRange = range[1] > range[0] ? range : [range[0], range[0] + 1];
+  if (Array.isArray(defaultColormap) && defaultColormap.length >= 2) {
+    return createGradientStyle(defaultColormap, 1, stretchRange);
+  }
+  return createStretchStyle([stretchRange]);
+}

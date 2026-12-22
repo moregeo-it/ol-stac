@@ -1,0 +1,15 @@
+---
+layout: example.html
+title: GRIB2 source with a Lambert grid (experimental)
+shortdesc: Rendering a field of a GRIB2 file with the GRIB2 source, without STAC.
+docs: >
+  The GRIB2 source can also be used without STAC. This example shows the temperature 2 m above ground
+  of the NOAA High-Resolution Rapid Refresh (HRRR) model, which uses a Lambert conformal grid.
+  The projection is derived from the grid definition of the GRIB2 message and the data is reprojected
+  by OpenLayers, which requires proj4 to be registered. The message is located through the NOAA index file
+  (`.idx`) and loaded through an HTTP range request; the source decodes it in a web worker, if possible.
+  The tiles have two bands: the value and a mask for missing values.
+tags: "grib2, weather, forecast, lambert, proj4, reprojection"
+---
+<div id="map" class="map"></div>
+<p class="mt-2 mb-0" id="info"></p>
