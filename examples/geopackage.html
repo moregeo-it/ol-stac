@@ -10,8 +10,8 @@ docs: >
   views with far too many features are not loaded at all: the loader then dispatches a `loadlimit` event and
   the overview layer (`createOverviewLayer`) shows where the features are, with numbers estimated from the
   spatial index. Zoom in to see the features. Tables without spatial index are only shown if they are small.
-  Pick the table to show with the `table` option. The overview can also show some of the features as samples,
-  which needs 1.5 to 7 requests per sample.
+  Pick the table to show with the `table` option. Unlike for FlatGeobuf, the overview can't show samples of the
+  features, as they would cost about as many requests as the view itself and are mostly too small to see.
 tags: "geopackage, vector, range requests, experimental"
 ---
 <div id="map" class="map"></div>
@@ -41,8 +41,6 @@ tags: "geopackage, vector, range requests, experimental"
       <select class="form-select" id="overview-select">
         <option value="clusters" selected>Clusters</option>
         <option value="heatmap">Heatmap</option>
-        <option value="15">15 samples</option>
-        <option value="50">50 samples</option>
         <option value="none">None</option>
       </select>
     </div>

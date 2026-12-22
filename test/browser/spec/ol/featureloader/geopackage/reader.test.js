@@ -143,16 +143,8 @@ describe('ol/featureloader/geopackage/reader', function () {
       for (const cell of result.cells) {
         expect(cell.exact).to.equal(false);
         expect(cell.count).to.be.greaterThan(0);
-        expect(cell.sample).to.be.a('number');
+        expect(cell.sample).to.equal(undefined);
       }
-      const keys = result.cells.map((cell) => cell.sample);
-      const samples = await reader.readSamples(keys, {});
-      expect(samples.map(([key]) => key)).to.eql(keys);
-      samples.forEach(([key, feature], i) => {
-        const [x, y] = feature.getGeometry().getCoordinates();
-        const [minX, minY, maxX, maxY] = result.cells[i].extent;
-        expect(x >= minX && x <= maxX && y >= minY && y <= maxY).to.equal(true);
-      });
     });
 
     it('refines the cells up to maxCells', async function () {
