@@ -1,8 +1,8 @@
 /**
- * @module ol/source/FlatGeobuf
+ * @module ol/featureloader/flatgeobuf
  */
 import {WorkerClient} from '../worker/client.js';
-import RangeLoader from './vector/RangeLoader.js';
+import RangeLoader from './RangeLoader.js';
 
 /**
  * The media types for FlatGeobuf.

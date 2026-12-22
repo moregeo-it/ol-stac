@@ -9,7 +9,7 @@ import Polygon from 'ol/geom/Polygon.js';
 import {
   deserializeFeature,
   serializeFeature,
-} from '../../../../../../src/ol/source/vector/geometry.js';
+} from '../../../../../../src/ol/featureloader/range/geometry.js';
 
 const ring = [
   [0, 0],
@@ -18,7 +18,7 @@ const ring = [
   [0, 0],
 ];
 
-describe('ol/source/vector/geometry', function () {
+describe('ol/featureloader/range/geometry', function () {
   it('round-trips all geometry types', function () {
     const geometries = [
       new Point([1, 2, 3]),

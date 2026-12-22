@@ -4,4 +4,4 @@
 node_modules/
 .vitest-attachments/
 __screenshots__/
-/src/ol/source/flatgeobuf/worker.js
+/src/ol/featureloader/flatgeobuf/worker.js

@@ -34,6 +34,10 @@ import {URI, isObject} from 'stac-js/src/utils.js';
 import ErrorEvent from '../events/ErrorEvent.js';
 import LoadLimitEvent from '../events/LoadLimitEvent.js';
 import {
+  createFlatGeobufLoader,
+  flatGeobufMediaTypes,
+} from '../featureloader/flatgeobuf.js';
+import {
   createImageLoadFunction,
   createTileLoadFunction,
   createVectorTileLoadFunction,
@@ -48,10 +52,6 @@ import {
   mapboxStyleMediaType,
 } from '../mapboxStyle.js';
 import {getProjection} from '../proj.js';
-import {
-  createFlatGeobufLoader,
-  flatGeobufMediaTypes,
-} from '../source/FlatGeobuf.js';
 import SourceType from '../source/type.js';
 import {
   LABEL_EXTENSION,
@@ -1670,7 +1670,7 @@ class STACLayer extends LayerGroup {
       const layer = new VectorLayer(layerOptions);
       loader.addEventListener('error', (event) =>
         this.handleError_(
-          /** @type {import('../source/vector/RangeLoader.js').RangeLoaderEvent} */ (
+          /** @type {import('../featureloader/RangeLoader.js').RangeLoaderEvent} */ (
             event
           ).error,
         ),
@@ -1678,7 +1678,7 @@ class STACLayer extends LayerGroup {
       loader.addEventListener('loadlimit', (event) =>
         this.dispatchEvent(
           new LoadLimitEvent(
-            /** @type {import('../source/vector/RangeLoader.js').RangeLoaderEvent} */ (
+            /** @type {import('../featureloader/RangeLoader.js').RangeLoaderEvent} */ (
               event
             ).limit,
             asset,

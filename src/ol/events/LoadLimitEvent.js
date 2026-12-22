@@ -11,7 +11,7 @@ import BaseEvent from 'ol/events/Event.js';
  */
 class LoadLimitEvent extends BaseEvent {
   /**
-   * @param {import("../source/vector/RangeLoader.js").Limit} limit The limit.
+   * @param {import("../featureloader/RangeLoader.js").Limit} limit The limit.
    * @param {import('stac-js').STACReference} data The asset or link.
    * @param {import("ol/layer/Base.js").default} layer The layer.
    * @api
@@ -20,7 +20,7 @@ class LoadLimitEvent extends BaseEvent {
     super('loadlimit');
 
     /**
-     * @type {import("../source/vector/RangeLoader.js").Limit}
+     * @type {import("../featureloader/RangeLoader.js").Limit}
      * @api
      */
     this.limit = limit;

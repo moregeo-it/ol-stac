@@ -31,7 +31,7 @@
  */
 /**
  * The options of the FlatGeobuf loader, `attributions` are passed to the vector source.
- * @typedef {import("./FlatGeobuf.js").Options & {attributions?: import("ol/source/Source.js").AttributionLike}} FlatGeobufOptions
+ * @typedef {import("../featureloader/flatgeobuf.js").Options & {attributions?: import("ol/source/Source.js").AttributionLike}} FlatGeobufOptions
  */
 /**
  * @typedef {FlatGeobufOptions|GeoTIFFOptions|GeoZarrOptions|ImageStaticOptions|TileJSONOptions|TileWMSOptions|WMTSOptions|XYZOptions|Object<string, *>} SourceOptions

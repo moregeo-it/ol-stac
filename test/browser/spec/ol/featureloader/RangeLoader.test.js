@@ -1,16 +1,16 @@
 import {get as getProjection} from 'ol/proj.js';
 import VectorSource from 'ol/source/Vector.js';
-import {createFlatGeobufLoader} from '../../../../../../src/ol/source/FlatGeobuf.js';
-import {subtractExtents} from '../../../../../../src/ol/source/vector/RangeLoader.js';
+import {createFlatGeobufLoader} from '../../../../../src/ol/featureloader/flatgeobuf.js';
+import {subtractExtents} from '../../../../../src/ol/featureloader/RangeLoader.js';
 import {
   buildFlatGeobuf,
   createGrid,
   createRangeFetch,
-} from '../flatgeobuf/fixtures.js';
+} from './flatgeobuf/fixtures.js';
 
 const URL = 'https://example.com/points.fgb';
 
-describe('ol/source/vector/RangeLoader', function () {
+describe('ol/featureloader/RangeLoader', function () {
   let originalFetch;
 
   beforeEach(function () {
@@ -26,8 +26,8 @@ describe('ol/source/vector/RangeLoader', function () {
   }
 
   /**
-   * @param {import("../../../../../../src/ol/source/FlatGeobuf.js").Options} options The options.
-   * @return {{loader: import("../../../../../../src/ol/source/vector/RangeLoader.js").default, source: VectorSource}} The loader and its source.
+   * @param {import("../../../../../src/ol/featureloader/flatgeobuf.js").Options} options The options.
+   * @return {{loader: import("../../../../../src/ol/featureloader/RangeLoader.js").default, source: VectorSource}} The loader and its source.
    */
   function create(options) {
     const loader = createFlatGeobufLoader(
