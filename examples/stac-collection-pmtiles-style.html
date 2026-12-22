@@ -1,0 +1,24 @@
+---
+layout: example.html
+title: Mapbox/MapLibre GL styles for PMTiles in a STAC Collection
+shortdesc: Rendering a PMTiles web map link with the style assets of a STAC Collection (experimental)
+docs: >
+  Style assets (`application/vnd.mapbox.style+json`) whose vector sources reference the PMTiles archive
+  of a web map link (absolute or relative to the style, with or without `pmtiles://`) are applied automatically
+  to the layer of the web map link. The style with the role `default` is tried first.
+  Set `applyStyles` to `false` to disable this. Style assets can also be shown explicitly through `dataSources`,
+  which renders the style sources that reference web map links or GeoJSON assets of the Collection.
+  Only fonts that the browser provides are used, unless `styleWebfonts` is set.
+tags: "stac, stac collection, pmtiles, vector, mapbox, maplibre, style, web map links, assets"
+---
+<div id="map" class="map"></div>
+
+<div class="mt-2">
+  <label class="form-label" for="mode">Visualization:</label>
+  <select class="form-select" id="mode">
+    <option value="automatic" selected>PMTiles web map link with the default style asset (automatic)</option>
+    <option value="context">Style asset "solid context" (dataSources)</option>
+    <option value="outline">Style asset "outline only" (dataSources)</option>
+    <option value="none">PMTiles web map link without style (applyStyles: false)</option>
+  </select>
+</div>

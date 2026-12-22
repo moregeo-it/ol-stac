@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Experimental support for Mapbox/MapLibre GL style assets (`application/vnd.mapbox.style+json`):
+  Styles that reference a shown PMTiles or TileJSON web map link or GeoJSON asset are applied automatically
+  (option `applyStyles`), and style assets can be shown through `dataSources`
+- Option `styleWebfonts` to load the web fonts that style assets use
+
 ### Changed
 
 - `getRequestUrl` is called for each tile URL once the placeholders are filled instead of for tile URL templates
