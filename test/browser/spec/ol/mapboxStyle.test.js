@@ -357,9 +357,17 @@ describe('ol/mapboxStyle', function () {
         source: 'plain',
         'source-layer': 'plain',
       });
-      const layers = await createLayers(style, {styleUrl: STYLE_URL});
-      expect(layers).to.have.length(1);
-      expect(layers[0].get('mapbox-layers')).to.eql(['fill', 'line']);
+      // The PMTiles source must not send requests
+      const fetchStub = vi
+        .spyOn(window, 'fetch')
+        .mockImplementation(() => new Promise(() => {}));
+      try {
+        const layers = await createLayers(style, {styleUrl: STYLE_URL});
+        expect(layers).to.have.length(1);
+        expect(layers[0].get('mapbox-layers')).to.eql(['fill', 'line']);
+      } finally {
+        fetchStub.mockRestore();
+      }
     });
 
     it('reports sources that can not be created once', async function () {
