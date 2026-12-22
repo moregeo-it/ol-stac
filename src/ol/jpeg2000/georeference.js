@@ -220,14 +220,11 @@ function readNumbers(element) {
 }
 
 /**
- * Reads the georeferencing of a GMLJP2 root instance (the first RectifiedGrid).
  * @param {string} xml The GML.
- * @param {function(string):boolean} [isNorthingFirst] Returns whether the axis order of the given
- * CRS code is northing (or latitude) first. Only used for CRS URNs and URIs, as
- * they follow the axis order of the authority.
- * @return {Georeference|null} The georeferencing.
+ * @return {{origin: Array<number>, vectors: Array<Array<number>>, srsName: string|null}|null} The
+ * first RectifiedGrid of a GMLJP2 root instance.
  */
-export function parseGMLJP2(xml, isNorthingFirst) {
+function readRectifiedGrid(xml) {
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   const grid = doc.getElementsByTagNameNS('*', 'RectifiedGrid')[0];
   if (!grid) {
@@ -239,8 +236,8 @@ export function parseGMLJP2(xml, isNorthingFirst) {
     originElement?.getElementsByTagNameNS('*', 'pos')[0] ||
     originElement?.getElementsByTagNameNS('*', 'coordinates')[0];
   const vectorElements = grid.getElementsByTagNameNS('*', 'offsetVector');
-  let origin = readNumbers(pos);
-  let vectors = Array.from(vectorElements, readNumbers);
+  const origin = readNumbers(pos);
+  const vectors = Array.from(vectorElements, readNumbers);
   if (!origin || vectors.length < 2 || vectors.some((v) => !v)) {
     return null;
   }
@@ -248,7 +245,35 @@ export function parseGMLJP2(xml, isNorthingFirst) {
     point?.getAttribute('srsName') ||
     grid.getAttribute('srsName') ||
     vectorElements[0].getAttribute('srsName');
-  const {code, authorityAxisOrder} = parseSrsName(srsName);
+  return {origin, vectors, srsName};
+}
+
+/**
+ * Reads the CRS code of a GMLJP2 root instance (the first RectifiedGrid),
+ * e.g. to load the projection before the axis order is needed.
+ * @param {string} xml The GML.
+ * @return {string|null} The code, e.g. `EPSG:4326`.
+ */
+export function getGMLJP2Code(xml) {
+  const grid = readRectifiedGrid(xml);
+  return grid ? parseSrsName(grid.srsName).code || null : null;
+}
+
+/**
+ * Reads the georeferencing of a GMLJP2 root instance (the first RectifiedGrid).
+ * @param {string} xml The GML.
+ * @param {function(string):boolean} [isNorthingFirst] Returns whether the axis order of the given
+ * CRS code is northing (or latitude) first. Only used for CRS URNs and URIs, as
+ * they follow the axis order of the authority.
+ * @return {Georeference|null} The georeferencing.
+ */
+export function parseGMLJP2(xml, isNorthingFirst) {
+  const grid = readRectifiedGrid(xml);
+  if (!grid) {
+    return null;
+  }
+  let {origin, vectors} = grid;
+  const {code, authorityAxisOrder} = parseSrsName(grid.srsName);
   if (authorityAxisOrder && code && isNorthingFirst?.(code)) {
     origin = [origin[1], origin[0]];
     vectors = vectors.map((v) => [v[1], v[0]]);

@@ -84,6 +84,31 @@ describe('ol/source/JPEG2000', () => {
     }
   });
 
+  it('reads GML with the latitude first', async () => {
+    const xml = gml(
+      'urn:ogc:def:crs:EPSG::4326',
+      [50, 10],
+      [
+        [0, 0.1],
+        [-0.1, 0],
+      ],
+    );
+    source = new JPEG2000({
+      sources: [
+        {
+          url: 'memory.jp2',
+          loader: createLoader(jp2(codestream, [gmlBox(xml)])),
+        },
+      ],
+    });
+    await whenReady(source);
+    expect(source.getProjection().getCode()).toBe('EPSG:4326');
+    const extent = source.getTileGrid().getExtent();
+    [9.95, 50.05 - 4.8, 9.95 + 6.4, 50.05].forEach((value, i) =>
+      expect(extent[i]).toBeCloseTo(value, 6),
+    );
+  });
+
   it('decodes the tiles at full resolution', async () => {
     source = new JPEG2000({
       sources: [{url: 'memory.j2k', loader: createLoader(codestream)}],

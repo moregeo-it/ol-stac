@@ -557,8 +557,11 @@ export default class CodestreamReader {
           throw error;
         }
         window = Math.max(error.required, window * 4);
-        if (length && window > length) {
-          throw new Error(`Invalid tile-part header at offset ${offset}`);
+        if (length) {
+          if (error.required > length) {
+            throw new Error(`Invalid tile-part header at offset ${offset}`);
+          }
+          window = Math.min(window, length);
         }
         const more = await this.read_(
           offset + bytes.length,

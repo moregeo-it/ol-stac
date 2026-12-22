@@ -130,6 +130,21 @@ describe('ol/jpeg2000/reader', () => {
     });
   });
 
+  it('reads tile-part headers that are larger than the window', async () => {
+    const {bytes, parts} = createFile({withTLM: true, lastPacket: 20});
+    const {headerLength} = parseTilePartHeader(new Uint8Array(parts[0]), 0, 1);
+    const headerWindow = headerLength - 2;
+    // The grown window exceeds the tile-part, the header doesn't
+    expect(headerWindow * 4).toBeGreaterThan(parts[0].length);
+    const reader = new CodestreamReader({
+      read: createMemoryReader(bytes),
+      headerWindow,
+    });
+    await reader.open();
+    const [part] = await reader.getTileParts(0);
+    expect(part.header.headerLength).toBe(headerLength);
+  });
+
   it('uses TLM markers instead of following the chain', async () => {
     const {bytes} = createFile({withTLM: true});
     const requests = [];
