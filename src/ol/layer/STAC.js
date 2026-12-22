@@ -1532,13 +1532,15 @@ class STACLayer extends LayerGroup {
   async addGeoJson_(asset) {
     try {
       const vectorOptions = await this.getGeoJsonAssetLayerOptions_(asset);
+      // getLayerOptions may change the options in place
+      const defaultStyle = vectorOptions.style;
       const layerOptions = await this.updateLayerOptions_(
         LayerType.Vector,
         vectorOptions,
         asset,
       );
       const layer = new VectorLayer(layerOptions);
-      if (layerOptions.style === vectorOptions.style) {
+      if (layerOptions.style === defaultStyle) {
         await this.applyStyleAssets_(layer, asset, 'geojson');
       }
       this.addLayer_(layer, asset);

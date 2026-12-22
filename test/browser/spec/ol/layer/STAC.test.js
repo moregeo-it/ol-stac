@@ -2637,6 +2637,24 @@ describe('ol/layer/STAC', function () {
       expect(layer.get('mapbox-layers')).to.eql(['fill']);
     });
 
+    it('keeps the GeoJSON style from getLayerOptions', async function () {
+      const style = () => null;
+      const group = new STAC({
+        data: createGeoJsonCollection(),
+        url: COLLECTION_URL,
+        dataSources: ['data'],
+        getLayerOptions: (type, options) =>
+          type === LayerType.Vector ? Object.assign(options, {style}) : options,
+      });
+      const dataLayer = () =>
+        group
+          .getLayersArray()
+          .find((l) => l.get('stac') === group.getData().getAsset('data'));
+      await waitFor(() => dataLayer());
+      expect(dataLayer().getStyle()).to.equal(style);
+      expect(getStyleRequests()).to.have.length(0);
+    });
+
     it('shows GeoJSON sources of a style asset', async function () {
       const group = new STAC({
         data: createGeoJsonCollection(),
