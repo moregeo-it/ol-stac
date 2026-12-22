@@ -57,7 +57,7 @@ class LayerType {
    */
   static VectorTile = new LayerType('VectorTile');
   /**
-   * WebGL tile layer (`WebGLTileLayer`), used for GeoTIFF, GeoZarr and
+   * WebGL tile layer (`WebGLTileLayer`), used for GeoTIFF, GeoZarr, JPEG 2000 and
    * PMTiles raster sources.
    * @see {@link https://openlayers.org/en/latest/apidoc/module-ol_layer_WebGLTile-WebGLTileLayer.html}
    * @api

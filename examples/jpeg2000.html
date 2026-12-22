@@ -1,0 +1,30 @@
+---
+layout: example.html
+title: JPEG 2000 source (experimental)
+shortdesc: Rendering JPEG 2000 files without STAC metadata.
+docs: >
+  The `JPEG2000` source can be used without STAC. It reads JPEG 2000 files (JP2 or raw codestreams)
+  through HTTP range requests tile by tile and decodes them in web workers. The projection and extent are
+  read from the georeferencing boxes of the file (GeoJP2 or GMLJP2), unless they are provided as options.
+  Like the `GeoTIFF` source, it combines the bands of several files with the same size and tiling,
+  e.g. the separate band files of a Sentinel-2 product.
+  Files without packet length markers (PLT) can't provide their lower resolutions separately, so they are
+  read completely to show their full extent. `getDisplayPixels` returns the number of pixels that are read
+  for the full extent, which the example uses to show such files only when zoomed in.
+tags: "jpeg2000, jp2, source, orthophoto, sentinel-2"
+---
+<div id="map" class="map"></div>
+
+<div class="row mt-2">
+  <div class="col-auto">
+    <div class="input-group">
+      <label class="input-group-text" for="file">Files</label>
+      <select class="form-select" id="file">
+        <option value="sentinel-2-tci" selected>Sentinel-2 true color image, 3 bands in one file</option>
+        <option value="sentinel-2-bands">Sentinel-2 bands 4, 3 and 2 in three files</option>
+        <option value="orthophoto">Orthophoto of the National Land Survey of Finland, without PLT markers</option>
+      </select>
+    </div>
+  </div>
+</div>
+<p class="mt-2" id="status"></p>

@@ -12,6 +12,7 @@ export default [
       'config/jsdoc/api/template/static/scripts/',
       'examples/resources/*',
       'site/build/*',
+      'src/ol/jpeg2000/worker.js',
     ],
   },
   {

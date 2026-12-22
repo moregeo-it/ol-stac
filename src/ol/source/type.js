@@ -10,6 +10,9 @@
  * @typedef {import("./GeoZarr.js").Options} GeoZarrOptions
  */
 /**
+ * @typedef {import("./JPEG2000.js").Options} JPEG2000Options
+ */
+/**
  * @typedef {import("ol/source/ImageStatic.js").Options} ImageStaticOptions
  * @see {@link https://openlayers.org/en/latest/apidoc/module-ol_source_ImageStatic-Static.html}
  */
@@ -30,7 +33,7 @@
  * @see {@link https://openlayers.org/en/latest/apidoc/module-ol_source_XYZ-XYZ.html}
  */
 /**
- * @typedef {GeoTIFFOptions|GeoZarrOptions|ImageStaticOptions|TileJSONOptions|TileWMSOptions|WMTSOptions|XYZOptions|Object<string, *>} SourceOptions
+ * @typedef {GeoTIFFOptions|GeoZarrOptions|ImageStaticOptions|JPEG2000Options|TileJSONOptions|TileWMSOptions|WMTSOptions|XYZOptions|Object<string, *>} SourceOptions
  */
 
 /**
@@ -57,6 +60,12 @@ class SourceType {
    * @api
    */
   static ImageStatic = new SourceType('ImageStatic');
+  /**
+   * JPEG 2000 (experimental)
+   * @see {@link module:ol/source/JPEG2000}
+   * @api
+   */
+  static JPEG2000 = new SourceType('JPEG2000');
   /**
    * PMTiles.
    * Used before the tile type (raster or vector) has been determined,

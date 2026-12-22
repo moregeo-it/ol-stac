@@ -1,0 +1,27 @@
+---
+layout: example.html
+title: JPEG 2000 assets of a STAC Item (experimental)
+shortdesc: Rendering JPEG 2000 assets of a Sentinel-2 L2A Item on request.
+docs: >
+  JPEG 2000 files are not cloud-optimized, so they are never chosen for the default visualization.
+  They are only rendered if they are requested through the `dataSources` option or the `setDataSources` method.
+  The files are read through HTTP range requests tile by tile and decoded in web workers.
+  At reduced resolutions, only the data of the lower resolution levels is read if the file allows it.
+  The Item is embedded in the example, its assets link to the Sentinel-2 files of the Google Cloud public dataset.
+tags: "stac, stac item, jpeg2000, jp2, sentinel-2, data sources"
+---
+<div id="map" class="map"></div>
+
+<div class="row mt-2">
+  <div class="col-auto">
+    <div class="input-group">
+      <label class="input-group-text" for="data-source">Data source</label>
+      <select class="form-select" id="data-source">
+        <option value="TCI" selected>True color (asset TCI)</option>
+        <option value="B04">Red (asset B04)</option>
+        <option value="default">Default visualization (dataSources: null)</option>
+      </select>
+    </div>
+  </div>
+</div>
+<p class="mt-2" id="status"></p>
