@@ -24,7 +24,7 @@ export const flatGeobufMediaTypes = [
  * only used if the file doesn't provide a coordinate reference system that can be resolved.
  * @property {number} [maxFeatures=10000] The maximum number of features to load per view.
  * Views with an estimated number of features above twice this value are not loaded at all.
- * @property {number} [maxBytes=16777216] The maximum number of bytes to request per view.
+ * @property {number} [maxBytes=20971520] The maximum number of bytes to request per view.
  * @property {number} [maxRequests=500] The maximum number of requests per view.
  * @property {number} [maxDuration=20000] The maximum duration of loading a view in milliseconds.
  * @property {number} [loadDelay=250] Loading starts once the view didn't change for this many milliseconds.

@@ -6,13 +6,11 @@
  * @typedef {Object} Options
  * @property {Object<string, string>} [headers] The HTTP headers to send.
  * @property {number} [maxCacheBytes=8388608] The number of recently read bytes to keep.
- * @property {number} [maxFileBytes=16777216] The maximum size of a file that is read completely
- * if the server ignores the range.
  */
 
 /**
  * Reads byte ranges of a file through HTTP range requests, counts the requests
- * and keeps recently read ranges.
+ * and keeps recently read ranges. Servers without range requests are rejected.
  */
 export default class RangeClient {
   /**
@@ -36,12 +34,6 @@ export default class RangeClient {
      * @private
      */
     this.maxCacheBytes_ = options.maxCacheBytes ?? 8 * 1024 * 1024;
-
-    /**
-     * @type {number}
-     * @private
-     */
-    this.maxFileBytes_ = options.maxFileBytes ?? 16 * 1024 * 1024;
 
     /**
      * @type {{bytes: number, requests: number}}
@@ -145,19 +137,11 @@ export default class RangeClient {
       this.size = Math.min(this.size, offset);
       return new Uint8Array(0);
     } else if (response.ok) {
-      // The server ignored the range: only small files are read completely
-      const size = Number(response.headers.get('Content-Length'));
-      if (!(size <= this.maxFileBytes_)) {
-        await response.body?.cancel();
-        throw new Error(
-          `The server doesn't support HTTP range requests for ${this.url}`,
-        );
-      }
-      const file = new Uint8Array(await response.arrayBuffer());
-      this.stats.bytes += file.length;
-      this.size = file.length;
-      this.toCache_(0, file);
-      return file.subarray(offset, offset + length);
+      // The server ignored the range
+      await response.body?.cancel();
+      throw new Error(
+        `The server doesn't support HTTP range requests for ${this.url}`,
+      );
     } else {
       await response.body?.cancel();
       throw new Error(
