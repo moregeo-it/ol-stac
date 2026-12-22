@@ -12,7 +12,11 @@ import * as olProj4 from 'ol/proj/proj4.js';
 import DataTileSource from 'ol/source/DataTile.js';
 import TileGrid from 'ol/tilegrid/TileGrid.js';
 import {getReducedTileSize} from '../jpeg2000/codestream.js';
-import {parseGMLJP2, parseGeoJP2} from '../jpeg2000/georeference.js';
+import {
+  getGMLJP2Code,
+  parseGMLJP2,
+  parseGeoJP2,
+} from '../jpeg2000/georeference.js';
 import {getDecoderPool} from '../jpeg2000/pool.js';
 import CodestreamReader from '../jpeg2000/reader.js';
 
@@ -387,7 +391,7 @@ class JPEG2000Source extends DataTileSource {
       }
     }
     if (boxes.gml) {
-      const code = parseGMLJP2(boxes.gml)?.code;
+      const code = getGMLJP2Code(boxes.gml);
       if (code) {
         await this.loadProjection_(code);
       }
