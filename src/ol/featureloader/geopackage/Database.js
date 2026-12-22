@@ -74,11 +74,13 @@ export function readVarint(bytes, offset) {
       return [value, i + 1];
     }
   }
-  value = value * 256 + bytes[offset + 8];
-  if (value >= 2 ** 63) {
-    value -= 2 ** 64;
+  // Nine bytes hold 64 bits, more than numbers can represent exactly (e.g. -1)
+  let big = BigInt(0);
+  for (let i = 0; i < 8; i++) {
+    big = big * BigInt(128) + BigInt(bytes[offset + i] & 0x7f);
   }
-  return [value, 9];
+  big = big * BigInt(256) + BigInt(bytes[offset + 8]);
+  return [Number(BigInt.asIntN(64, big)), 9];
 }
 
 /**

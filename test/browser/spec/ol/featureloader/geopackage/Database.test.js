@@ -32,6 +32,14 @@ describe('ol/featureloader/geopackage/Database', function () {
       bytes[8] = 0x02;
       expect(readVarint(bytes, 0)).to.deep.equal([2 ** 8 + 2, 9]);
     });
+
+    it('reads negative nine-byte varints', function () {
+      // e.g. the srs_id -1 in gpkg_spatial_ref_sys
+      const bytes = new Uint8Array(9).fill(0xff);
+      expect(readVarint(bytes, 0)).to.deep.equal([-1, 9]);
+      bytes[8] = 0xfe;
+      expect(readVarint(bytes, 0)).to.deep.equal([-2, 9]);
+    });
   });
 
   describe('decodeRecord', function () {

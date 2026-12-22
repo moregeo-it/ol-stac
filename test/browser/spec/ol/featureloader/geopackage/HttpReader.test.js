@@ -46,6 +46,21 @@ describe('ol/featureloader/geopackage/HttpReader', function () {
     expect(none.length).to.equal(2);
   });
 
+  it('merges only as many gaps of the same size as the budget allows', async function () {
+    const ranges = [];
+    // Gaps of 8 pages, 4 requested pages: overhead 2 allows one of them
+    const reader = createReader(ranges, {
+      maxOverhead: 2,
+      maxGapBytes: 16 * 512,
+    });
+    await reader.getPages([10, 19, 28, 37]);
+    expect(ranges).to.deep.equal([
+      `bytes=${9 * 512}-${19 * 512 - 1}`,
+      `bytes=${27 * 512}-${28 * 512 - 1}`,
+      `bytes=${36 * 512}-${37 * 512 - 1}`,
+    ]);
+  });
+
   it('serves pages from gaps without new requests', async function () {
     const ranges = [];
     const reader = createReader(ranges);

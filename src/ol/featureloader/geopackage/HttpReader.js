@@ -283,11 +283,14 @@ class HttpReader {
       const budget = list.length * this.maxOverhead_;
       let threshold = 0;
       let sum = 0;
+      // Gaps of the threshold size that fit into the budget
+      let atThreshold = 0;
       for (const gap of gaps) {
         if (gap > maxGap || sum + gap > budget) {
           break;
         }
         sum += gap;
+        atThreshold = gap === threshold ? atThreshold + 1 : 1;
         threshold = gap;
       }
       let run = [list[0]];
@@ -296,10 +299,14 @@ class HttpReader {
         const entry = list[i];
         const first = run[0].page;
         const last = run[run.length - 1].page;
+        const gap = entry.page - last - 1;
         if (
-          entry.page - last - 1 <= threshold &&
+          (gap < threshold || (gap === threshold && atThreshold > 0)) &&
           entry.page - first < maxPages
         ) {
+          if (gap === threshold) {
+            atThreshold--;
+          }
           run.push(entry);
         } else {
           run = [entry];
