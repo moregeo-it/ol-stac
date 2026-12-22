@@ -427,7 +427,7 @@ class RangeLoader extends Observable {
     this.overviewRevision_ = 0;
 
     /**
-     * The samples read so far, by id.
+     * The samples read so far, by key.
      * @type {Map<number|string, Feature>}
      * @private
      */
@@ -639,7 +639,11 @@ class RangeLoader extends Observable {
   /**
    * Reads samples for the current view, if it has too many features to load:
    * one feature for each of up to `maxSamples` cells, spread over the cells.
-   * Each sample needs about one request, so this is much more expensive than the cells.
+   * This is much more expensive than the cells, as each sample needs its own requests:
+   * 2 for FlatGeobuf (about 1 KB), and 1.5 to 7 for GeoPackage (13 to 42 KB), more the further
+   * the cells are from the leaves of the spatial index, i.e. the further zoomed out. For example,
+   * 50 samples needed 100 requests for FlatGeobuf and 100 to 357 requests (1 to 1.7 MB) for GeoPackage.
+   * The samples are read together, but the latency of the server adds up for each level of the index.
    * @param {number} maxSamples The maximum number of samples.
    * @param {AbortSignal} [signal] Aborts reading.
    * @return {Promise<Array<Feature>>} The features in the projection of the view.
@@ -654,26 +658,26 @@ class RangeLoader extends Observable {
     }
     const {handle, dataProjection} = await this.open();
     const step = Math.max(1, cells.length / maxSamples);
-    const ids = [];
-    for (let i = 0; i < cells.length && ids.length < maxSamples; i += step) {
-      ids.push(cells[Math.floor(i)].sample);
+    const keys = [];
+    for (let i = 0; i < cells.length && keys.length < maxSamples; i += step) {
+      keys.push(cells[Math.floor(i)].sample);
     }
-    const missing = ids.filter((id) => !this.samples_.has(id));
+    const missing = keys.filter((key) => !this.samples_.has(key));
     if (missing.length > 0) {
       const result = await this.client_.call(
-        'readIds',
-        {handle, ids: missing},
+        'readSamples',
+        {handle, keys: missing},
         {signal},
       );
       this.updateStats_(result.stats);
       const features = this.toFeatures_(
-        result.features,
+        result.samples.map((sample) => sample[1]),
         dataProjection,
         this.viewProjection_,
       );
-      for (const feature of features) {
-        this.samples_.set(feature.getId(), feature);
-      }
+      features.forEach((feature, i) =>
+        this.samples_.set(result.samples[i][0], feature),
+      );
       // Keeps the most recent samples
       for (const id of this.samples_.keys()) {
         if (this.samples_.size <= maxSamples * 4) {
@@ -682,7 +686,7 @@ class RangeLoader extends Observable {
         this.samples_.delete(id);
       }
     }
-    return ids.map((id) => this.samples_.get(id)).filter(Boolean);
+    return keys.map((key) => this.samples_.get(key)).filter(Boolean);
   }
 
   /**

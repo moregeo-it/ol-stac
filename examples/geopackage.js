@@ -22,6 +22,7 @@ const map = new Map({
 
 const urlSelect = document.getElementById('url-select');
 const tableSelect = document.getElementById('table-select');
+const overviewSelect = document.getElementById('overview-select');
 const status = document.getElementById('status');
 
 const reasons = {
@@ -53,7 +54,7 @@ function updateStatus(loader, source) {
   status.textContent = parts.join(' · ');
 }
 
-async function load(fit) {
+async function load(newFile, keepView = false) {
   if (current) {
     current.layers.forEach((layer) => map.removeLayer(layer));
     current.loader.dispose();
@@ -68,7 +69,11 @@ async function load(fit) {
   });
   const layers = [
     new VectorLayer({source}),
-    createOverviewLayer(loader, {mode: 'clusters'}),
+    createOverviewLayer(loader, {
+      mode: /^\d+$/.test(overviewSelect.value)
+        ? Number(overviewSelect.value)
+        : overviewSelect.value,
+    }),
   ];
   layers.forEach((layer) => map.addLayer(layer));
   current = {loader, layers};
@@ -80,7 +85,10 @@ async function load(fit) {
       /** @type {import('../src/ol/featureloader/geopackage.js').GeoPackageInfo} */ (
         await loader.getInfo()
       );
-    if (fit) {
+    if (current.loader !== loader) {
+      return;
+    }
+    if (newFile) {
       tableSelect.replaceChildren(
         ...info.tables.map((table) => {
           const option = document.createElement('option');
@@ -91,13 +99,17 @@ async function load(fit) {
         }),
       );
     }
-    const extent = await loader.getDataExtent(map.getView().getProjection());
-    if (extent) {
+    const extent = keepView
+      ? null
+      : await loader.getDataExtent(map.getView().getProjection());
+    if (extent && current.loader === loader) {
       map.getView().fit(extent);
     }
     updateStatus(loader, source);
   } catch (error) {
-    status.textContent = error.message;
+    if (current.loader === loader) {
+      status.textContent = error.message;
+    }
   }
 }
 
@@ -106,4 +118,5 @@ urlSelect.addEventListener('change', () => {
   load(true);
 });
 tableSelect.addEventListener('change', () => load(false));
+overviewSelect.addEventListener('change', () => load(false, true));
 load(true);

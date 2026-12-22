@@ -7,6 +7,9 @@ import RangeClient from '../range/RangeClient.js';
 import GeoPackage from './GeoPackage.js';
 import HttpReader from './HttpReader.js';
 
+// Sample keys combine the node number and its level, which can't exceed this
+const MAX_LEVELS = 64;
+
 /**
  * @typedef {import("ol/extent.js").Extent} Extent
  */
@@ -175,6 +178,7 @@ export default class GeoPackageReader {
         extent: /** @type {Extent} */ (cell.extent),
         count: cell.count,
         exact: false,
+        sample: cell.node * MAX_LEVELS + cell.level,
       })),
     };
   }
@@ -200,6 +204,31 @@ export default class GeoPackageReader {
    */
   async readIds(ids, options) {
     return this.toFeatures_(await this.table_.getFeatures(ids, options.signal));
+  }
+
+  /**
+   * Reads the first feature below each of the RTree nodes that the sample keys refer to.
+   * @param {Array<number>} keys The sample keys of the cells.
+   * @param {{signal?: AbortSignal}} options Options.
+   * @return {Promise<Array<Array<*>>>} Pairs of key and feature.
+   */
+  async readSamples(keys, options) {
+    const ids = await this.table_.firstIds(
+      keys.map((key) => ({
+        node: Math.floor(key / MAX_LEVELS),
+        level: key % MAX_LEVELS,
+      })),
+      options.signal,
+    );
+    const found = [...new Set(ids.filter((id) => id !== undefined))];
+    const features = await this.readIds(
+      found.sort((a, b) => a - b),
+      options,
+    );
+    const byId = new Map(features.map((feature) => [feature.getId(), feature]));
+    return keys
+      .map((key, i) => [key, byId.get(ids[i])])
+      .filter((sample) => sample[1]);
   }
 
   /**
