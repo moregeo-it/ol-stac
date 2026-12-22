@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as a heatmap or as samples of the features (new option `vectorOverview`)
 - Event `loadlimit` reports why the data of a view isn't loaded completely
 - Loaders `createFlatGeobufLoader` and `RangeLoader` (for vector files that are read through HTTP range requests) to use them without STAC with a vector source
+- Experimental support for vector features in GeoPackage assets (`application/geopackage+sqlite3`), read through
+  HTTP range requests like FlatGeobuf, but only shown if requested through `dataSources`, never by default
+- Loader `createGeoPackageLoader` to use GeoPackages without STAC with a vector source
 
 ### Changed
 

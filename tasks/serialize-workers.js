@@ -16,6 +16,11 @@ const workers = [
     output: '../src/ol/featureloader/flatgeobuf/worker.js',
     module: 'ol/featureloader/flatgeobuf/worker',
   },
+  {
+    entry: '../src/ol/featureloader/geopackage/reader.worker.js',
+    output: '../src/ol/featureloader/geopackage/worker.js',
+    module: 'ol/featureloader/geopackage/worker',
+  },
 ];
 
 /**

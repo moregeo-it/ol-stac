@@ -1,0 +1,39 @@
+---
+layout: example.html
+title: GeoPackage vector features (experimental)
+shortdesc: Rendering features from large GeoPackage files through HTTP range requests
+docs: >
+  `createGeoPackageLoader` creates a loader for a vector source that reads GeoPackage files through HTTP
+  range requests in a web worker, so that files with several gigabytes can be shown without downloading them.
+  It depends only on OpenLayers, not on STAC. The features of the current view are found through the RTree
+  spatial index of the table. The number of features, bytes, requests and the time per view are limited, and
+  views with far too many features are not loaded at all: the loader then dispatches a `loadlimit` event and
+  the overview layer (`createOverviewLayer`) shows where the features are, with numbers estimated from the
+  spatial index. Zoom in to see the features. Tables without spatial index are only shown if they are small.
+  Pick the table to show with the `table` option.
+tags: "geopackage, vector, range requests, experimental"
+---
+<div id="map" class="map"></div>
+
+<div class="row mt-2">
+  <div class="col-auto">
+    <div class="input-group">
+      <label class="input-group-text" for="url-select">File</label>
+      <select class="form-select" id="url-select">
+        <option value="https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-lidar/ON-Lower_Thames_2025-1m-coverage.gpkg">Lidar coverage, Canada (9 MB)</option>
+        <option value="https://data.geo.admin.ch/ch.agroscope.abschaetzung-organische_boeden/abschaetzung-organische_boeden/abschaetzung-organische_boeden_2056.gpkg">Organic soils, Switzerland (56 MB)</option>
+        <option value="https://data.geo.admin.ch/ch.agroscope.amphibien-bedeutung_parzellen/amphibien-bedeutung_parzellen/amphibien-bedeutung_parzellen_2056.gpkg">Amphibian parcels, Switzerland (1.5 GB)</option>
+        <option value="https://data.source.coop/wri-data-lab/trazofields/trazo1-fields/geopackages/trazo1_brazil_mato_grosso_do_sul_2024.gpkg">Field boundaries, Brazil (1.7 GB)</option>
+        <option value="https://data.source.coop/cholmes/portolan-nl/kadaster/panden/bag-light.gpkg" selected>Buildings, Netherlands (7.8 GB)</option>
+      </select>
+    </div>
+  </div>
+  <div class="col-auto">
+    <div class="input-group">
+      <label class="input-group-text" for="table-select">Table</label>
+      <select class="form-select" id="table-select"></select>
+    </div>
+  </div>
+</div>
+
+<p class="mt-2" id="status" role="status"></p>

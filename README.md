@@ -26,6 +26,7 @@ or work less reliably, for example:
 - Better per-band visualization of GeoTiff files (requires >= 10.9.0)
 - Automatic loading of missing projections for GeoTiff files (EPSG code retrieval requires >= 10.0.0, other projection codes require >= 10.8.0)
 - GeoZARR support (requires >= 10.8.0)
+- Online lookup of projections that a FlatGeobuf or GeoPackage file doesn't define (EPSG codes work with all versions, other projection codes require >= 10.8.0)
 
 Generally, we highly recommend to use OpenLayers >= 10.9.0.
 If you use an older version, please ensure it works well for your usecases.

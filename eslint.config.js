@@ -13,6 +13,7 @@ export default [
       'examples/resources/*',
       'site/build/*',
       'src/ol/featureloader/flatgeobuf/worker.js',
+      'src/ol/featureloader/geopackage/worker.js',
     ],
   },
   {

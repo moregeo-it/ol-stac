@@ -84,6 +84,7 @@ import {serializeFeature} from './geometry.js';
  */
 
 /**
+ * The options for opening a reader, plus the format specific `readerOptions` of the loader.
  * @typedef {Object} OpenOptions
  * @property {Object<string, string>} [headers] The HTTP headers to send.
  * @property {AbortSignal} [signal] Aborts opening.
@@ -123,8 +124,11 @@ export function createReaderHandlers(open) {
   });
 
   return {
-    async open({url, headers}, signal) {
-      const reader = await open(url, {headers, signal});
+    async open({url, headers, options}, signal) {
+      const reader = await open(
+        url,
+        Object.assign({}, options, {headers, signal}),
+      );
       const handle = nextHandle++;
       readers.set(handle, reader);
       return {handle, info: reader.info, stats: stats(reader)};

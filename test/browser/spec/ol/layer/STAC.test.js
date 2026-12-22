@@ -1,9 +1,11 @@
 import Map from 'ol/Map.js';
 import View from 'ol/View.js';
 import TileLayer from 'ol/layer/Tile.js';
+import VectorLayer from 'ol/layer/Vector.js';
 import VectorTileLayer from 'ol/layer/VectorTile.js';
 import {transformExtent} from 'ol/proj.js';
 import GeoTIFF from 'ol/source/GeoTIFF.js';
+import VectorSource from 'ol/source/Vector.js';
 import XYZ from 'ol/source/XYZ.js';
 import create from 'stac-js';
 import RangeLoader from '../../../../../src/ol/featureloader/RangeLoader.js';
@@ -2374,6 +2376,58 @@ describe('ol/layer/STAC', function () {
       const group = await createGroup();
       group.dispose();
       expect(disposed).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('GeoPackage assets', function () {
+    const GPKG = {
+      href: 'https://example.com/sample.gpkg',
+      type: 'application/geopackage+sqlite3',
+    };
+
+    const dataLayers = (group) =>
+      group.getLayersArray().filter((l) => !l.get('bounds'));
+
+    it('are only recognized by media type', async function () {
+      const group = new STAC({
+        data: createItem({
+          a: {
+            href: 'https://example.com/a.gpkg',
+            type: 'application/x-sqlite3',
+          },
+          b: {href: 'https://example.com/b.gpkg'},
+        }),
+        dataSources: ['a', 'b'],
+      });
+      await group.updateLayers();
+      expect(dataLayers(group)).to.have.length(0);
+    });
+
+    it('are not shown by default', async function () {
+      const group = new STAC({data: createItem({data: GPKG})});
+      await group.updateLayers();
+      expect(dataLayers(group)).to.have.length(0);
+    });
+
+    it('are shown if requested', async function () {
+      const calls = [];
+      const group = new STAC({
+        data: createItem({data: GPKG}),
+        dataSources: ['data'],
+        vectorOverview: 'none',
+        getSourceOptions(type, options) {
+          calls.push({type, options: Object.assign({}, options)});
+          return Object.assign(options, {table: 'points'});
+        },
+      });
+      await waitFor(() => dataLayers(group).length);
+      const layer = dataLayers(group)[0];
+      expect(layer).to.be.instanceOf(VectorLayer);
+      expect(layer.getSource()).to.be.instanceOf(VectorSource);
+      expect(layer.get('stac').getKey()).to.equal('data');
+      expect(calls).to.have.length(1);
+      expect(calls[0].type).to.equal(SourceType.GeoPackage);
+      expect(calls[0].options.url).to.equal(GPKG.href);
     });
   });
 });

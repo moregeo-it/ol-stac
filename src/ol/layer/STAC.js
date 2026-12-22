@@ -38,6 +38,10 @@ import {
   flatGeobufMediaTypes,
 } from '../featureloader/flatgeobuf.js';
 import {
+  createGeoPackageLoader,
+  geoPackageMediaTypes,
+} from '../featureloader/geopackage.js';
+import {
   createImageLoadFunction,
   createTileLoadFunction,
   createVectorTileLoadFunction,
@@ -125,6 +129,9 @@ import LayerType from './type.js';
  * Plain objects are converted to Links (if they have a `rel`) or Assets.
  * The data sources are rendered in the given order, i.e. the last one is rendered on top.
  * null shows the default visualization, an empty array shows no data source.
+ * GeoPackage assets (experimental, vector features only) are never part of the default
+ * visualization and are only shown if they are listed here; their loader is configured
+ * with `SourceType.GeoPackage` in `getSourceOptions`, e.g. to choose the `table`.
  * @property {Array<string|Asset>|null} [assets=null] Deprecated, use `dataSources` instead.
  * @property {Array<number|string>} [bands] The bands to show. One-based index of the band, or the name of the band.
  * @property {function(SourceType, SourceOptions, (Asset|Link)):(SourceOptions|Promise<SourceOptions>)} [getSourceOptions]
@@ -169,6 +176,7 @@ import LayerType from './type.js';
  * number of features (`clusters`), as a heatmap (`heatmap`) or not at all (`none` or `0`). A number shows
  * up to this number of the features as samples, which needs about one request per feature.
  * The overview uses the opacity, extent and zoom and resolution limits of the layer from `getLayerOptions`.
+ * For GeoPackage, the numbers are estimated and samples are not available.
  * @property {string|boolean|Array<Link|string>} [displayWebMapLink=false] Allow to display a layer
  * based on the information provided through the web map links extension.
  * If an array of links or link ids (property `id` in a Link Object) is provided, all corresponding layers will be shown.
@@ -1541,27 +1549,57 @@ class STACLayer extends LayerGroup {
    * @private
    */
   async addFlatGeobuf_(asset) {
+    return await this.addRangeVector_(
+      asset,
+      SourceType.FlatGeobuf,
+      createFlatGeobufLoader,
+      {maxFeatures: this.flatGeobufMaxFeatures_},
+    );
+  }
+
+  /**
+   * @param {Asset} [asset] A STAC Asset
+   * @return {Promise<Layer|undefined>} Resolves with a Layer or undefined when complete.
+   * @private
+   */
+  async addGeoPackage_(asset) {
+    return await this.addRangeVector_(
+      asset,
+      SourceType.GeoPackage,
+      createGeoPackageLoader,
+      {},
+    );
+  }
+
+  /**
+   * Adds a vector layer for a file that is read through HTTP range requests.
+   * @param {Asset} asset A STAC Asset
+   * @param {SourceType} sourceType The source type for `getSourceOptions`.
+   * @param {function(Object):import('../featureloader/RangeLoader.js').default} createLoader Creates the loader.
+   * @param {Object<string, *>} defaults Format specific options.
+   * @return {Promise<Layer|undefined>} Resolves with a Layer or undefined when complete.
+   * @private
+   */
+  async addRangeVector_(asset, sourceType, createLoader, defaults) {
     try {
       const url = this.getRequestUrlFor_(asset.getAbsoluteUrl(), asset);
       /**
-       * @type {import('../source/type.js').FlatGeobufOptions}
+       * @type {import('../source/type.js').FlatGeobufOptions|import('../source/type.js').GeoPackageOptions}
        */
-      let options = {
-        url,
-        headers: this.getRequestHeadersFor_(url, asset) || undefined,
-        maxFeatures: this.flatGeobufMaxFeatures_,
-        projection: await getProjection(asset),
-        attributions: this.getAttributionFor_(asset),
-      };
+      let options = Object.assign(
+        {
+          url,
+          headers: this.getRequestHeadersFor_(url, asset) || undefined,
+          projection: await getProjection(asset),
+          attributions: this.getAttributionFor_(asset),
+        },
+        defaults,
+      );
       if (this.getSourceOptions_) {
         // @ts-ignore
-        options = await this.getSourceOptions_(
-          SourceType.FlatGeobuf,
-          options,
-          asset,
-        );
+        options = await this.getSourceOptions_(sourceType, options, asset);
       }
-      const loader = createFlatGeobufLoader(options);
+      const loader = createLoader(options);
       const source = new VectorSource({
         loader: loader.loader,
         strategy: loader.strategy,
@@ -1919,6 +1957,9 @@ class STACLayer extends LayerGroup {
         }
         if (ref.isType(flatGeobufMediaTypes)) {
           return await this.addFlatGeobuf_(ref);
+        }
+        if (ref.isType(geoPackageMediaTypes)) {
+          return await this.addGeoPackage_(ref);
         }
         if (ref.isType(geotiffMediaTypes)) {
           return await this.addGeoTiff_(ref);
