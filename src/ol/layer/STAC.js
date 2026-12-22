@@ -176,7 +176,7 @@ import LayerType from './type.js';
  * number of features (`clusters`), as a heatmap (`heatmap`) or not at all (`none` or `0`). A number shows
  * up to this number of the features as samples, at most 50 for FlatGeobuf (100 requests per view).
  * GeoPackage provides no samples, as they cost too much for what they show (see `RangeLoader#getSamples`),
- * and its numbers are estimated.
+ * so it shows the default (`clusters`) instead. For GeoPackage, the numbers are estimated.
  * The overview uses the opacity, extent and zoom and resolution limits of the layer from `getLayerOptions`.
  * @property {string|boolean|Array<Link|string>} [displayWebMapLink=false] Allow to display a layer
  * based on the information provided through the web map links extension.
@@ -1630,10 +1630,10 @@ class STACLayer extends LayerGroup {
         ),
       );
       this.addLayer_(layer, asset);
-      const mode =
-        typeof this.vectorOverview_ === 'number'
-          ? Math.min(this.vectorOverview_, maxSamples)
-          : this.vectorOverview_;
+      let mode = this.vectorOverview_;
+      if (typeof mode === 'number' && mode > 0) {
+        mode = maxSamples > 0 ? Math.min(mode, maxSamples) : 'clusters';
+      }
       if (mode !== 'none' && mode !== 0) {
         const overview = createOverviewLayer(loader, {
           mode,

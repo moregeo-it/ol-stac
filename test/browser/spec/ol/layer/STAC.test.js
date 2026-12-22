@@ -4,6 +4,7 @@ import TileLayer from 'ol/layer/Tile.js';
 import VectorLayer from 'ol/layer/Vector.js';
 import VectorTileLayer from 'ol/layer/VectorTile.js';
 import {get as getProjection, transformExtent} from 'ol/proj.js';
+import Cluster from 'ol/source/Cluster.js';
 import GeoTIFF from 'ol/source/GeoTIFF.js';
 import VectorSource from 'ol/source/Vector.js';
 import XYZ from 'ol/source/XYZ.js';
@@ -2430,7 +2431,7 @@ describe('ol/layer/STAC', function () {
       expect(calls[0].options.url).to.equal(GPKG.href);
     });
 
-    it('get no overview for samples', async function () {
+    it('show clusters instead of samples', async function () {
       const overviewLayers = async (vectorOverview) => {
         const group = new STAC({
           data: createItem({data: GPKG}),
@@ -2440,8 +2441,10 @@ describe('ol/layer/STAC', function () {
         await waitFor(() => dataLayers(group).length);
         return group.getLayersArray().filter((l) => l.get('overview'));
       };
-      expect(await overviewLayers(10)).to.have.length(0);
-      expect(await overviewLayers('clusters')).to.have.length(1);
+      const layers = await overviewLayers(10);
+      expect(layers).to.have.length(1);
+      expect(layers[0].getSource()).to.be.instanceOf(Cluster);
+      expect(await overviewLayers(0)).to.have.length(0);
     });
   });
 
