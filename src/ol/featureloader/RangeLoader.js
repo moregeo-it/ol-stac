@@ -16,7 +16,7 @@ import Point from 'ol/geom/Point.js';
 import {bbox as bboxStrategy} from 'ol/loadingstrategy.js';
 import {equivalent, get as getProjection, transformExtent} from 'ol/proj.js';
 import * as olProj4 from 'ol/proj/proj4.js';
-import {fromProjectionDefinition} from '../shim/proj4.js';
+import {fromProjectionCode, fromProjectionDefinition} from '../shim/proj4.js';
 import {deserializeFeature} from './range/geometry.js';
 
 /**
@@ -49,6 +49,7 @@ import {deserializeFeature} from './range/geometry.js';
  * @typedef {Object} Options
  * @property {string} url The URL of the file. The server must support HTTP range requests.
  * @property {import("../worker/client.js").WorkerClient} client Runs the reader of the format.
+ * @property {Object<string, *>} [readerOptions] Format specific options for opening the reader.
  * @property {Object<string, string>} [headers] The HTTP headers to send with the requests.
  * @property {import("ol/proj.js").ProjectionLike} [projection] The projection of the data,
  * only used if the file doesn't provide a coordinate reference system that can be resolved.
@@ -209,10 +210,12 @@ async function resolveProjection(crs, fallback) {
         // Try the code
       }
     }
-    const match = code && /^EPSG:(\d+)$/i.exec(code);
-    if (match) {
+    if (code) {
       try {
-        return await olProj4.fromEPSGCode(Number(match[1]));
+        const projection = await fromProjectionCode(code);
+        if (projection) {
+          return projection;
+        }
       } catch (_) {
         // Use the fallback
       }
@@ -299,6 +302,12 @@ class RangeLoader extends Observable {
      * @private
      */
     this.size_ = options.size;
+
+    /**
+     * @type {Object<string, *>}
+     * @private
+     */
+    this.readerOptions_ = options.readerOptions || {};
 
     /**
      * @type {import("../worker/client.js").WorkerClient}
@@ -533,6 +542,7 @@ class RangeLoader extends Observable {
           url: this.fileUrl_,
           headers: this.headers_,
           size: this.size_,
+          options: this.readerOptions_,
         });
         this.updateStats_(result.stats);
         const dataProjection = await resolveProjection(

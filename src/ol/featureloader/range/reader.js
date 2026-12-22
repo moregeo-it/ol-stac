@@ -87,6 +87,7 @@ import {serializeFeature} from './geometry.js';
  */
 
 /**
+ * The options for opening a reader, plus the format specific `readerOptions` of the loader.
  * @typedef {Object} OpenOptions
  * @property {Object<string, string>} [headers] The HTTP headers to send.
  * @property {number} [size] The size of the file in bytes, if the server may not tell it.
@@ -127,8 +128,11 @@ export function createReaderHandlers(open) {
   });
 
   return {
-    async open({url, headers, size}, signal) {
-      const reader = await open(url, {headers, size, signal});
+    async open({url, headers, size, options}, signal) {
+      const reader = await open(
+        url,
+        Object.assign({}, options, {headers, size, signal}),
+      );
       const handle = nextHandle++;
       readers.set(handle, reader);
       return {handle, info: reader.info, stats: stats(reader)};
