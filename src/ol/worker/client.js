@@ -91,6 +91,13 @@ export class WorkerClient {
      * @private
      */
     this.terminated_ = false;
+
+    /**
+     * The error of a failed worker, which can't answer later calls.
+     * @type {Error|null}
+     * @private
+     */
+    this.error_ = null;
   }
 
   /**
@@ -106,11 +113,10 @@ export class WorkerClient {
             worker.onmessage = (event) => this.handleMessage_(event.data);
             worker.onerror = (event) => {
               event.preventDefault();
-              this.failAll_(
-                new Error(
-                  `The web worker failed: ${event.message || 'unknown'}`,
-                ),
+              this.error_ = new Error(
+                `The web worker failed: ${event.message || 'unknown'}`,
               );
+              this.failAll_(this.error_);
             };
             return {worker, handlers: null};
           } catch (_) {
@@ -169,6 +175,9 @@ export class WorkerClient {
     }
     const {worker, handlers} = await this.getTarget_();
     signal?.throwIfAborted();
+    if (this.error_) {
+      throw this.error_;
+    }
     if (!worker) {
       const handler = handlers[method];
       if (!handler) {
