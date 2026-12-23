@@ -61,6 +61,11 @@ function getLatLonGeoreference(grid, projection) {
   let west = normalizeLongitude(
     negativeI ? grid.lo1 - (nx - 1) * dx : grid.lo1,
   );
+  if (nx * dx - 360 >= dx / 2) {
+    throw new Error(
+      'GRIB2: grids with more than 360° of longitude (e.g. a repeated column at 0° and 360°) are not supported',
+    );
+  }
   let shift = 0;
   if (Math.abs(nx * dx - 360) < dx / 2) {
     // Global grid: start at the column closest to -180°

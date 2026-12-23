@@ -9,6 +9,7 @@ import {decodeGrid, decodeWithDefaultDecoder} from './grib2/decoder.js';
 import {getGeoreference} from './grib2/grid.js';
 import {
   HEADER_KEYS,
+  MAX_WINDOW,
   createRangeReader,
   getIndex,
   getSidecarIndexUrls,
@@ -47,8 +48,9 @@ import {
  * ECMWF) use the index file. Filters by the GRIB2 codes (e.g.
  * `{discipline: 0, category: 0, parameter: 0, surfaceType: 103, surfaceValue: 2}`)
  * read the headers of the messages, several at once at the offsets from the
- * index file. If no index file is found, all filters read the headers of the
- * messages one after another.
+ * index file. Functions get the properties of the index file and, if no field
+ * matches, also those of the headers. If no index file is found, all filters
+ * read the headers of the messages one after another.
  * @property {string|Array<string>|false} [indexUrl] The URL(s) of sidecar index files
  * (NOAA `.idx` or ECMWF `.index`) to try. By default, `<url>.idx` and
  * `<url without extension>.index` are tried. `false` doesn't use index files.
@@ -59,6 +61,7 @@ import {
  * @property {number} [maxScanMessages=100] The maximum number of messages whose
  * headers are read to find a field.
  * @property {number} [maxMessageBytes=20971520] The maximum size of the message to load in bytes.
+ * Reading the message headers may request up to 256 KB at once, also with a lower limit.
  * @property {number} [maxGridPoints=8388608] The maximum number of grid points of the field to decode.
  * @property {import('./grib2/decoder.js').Decoder} [decoder] A custom decoder, used on the main thread.
  * By default, gribberish (WebAssembly, inlined) decodes the data in a web worker, if available.
@@ -88,6 +91,7 @@ const TILE_SIZE = 256;
  * Supported grids: latitude/longitude (3.0), rotated latitude/longitude (3.1),
  * Mercator (3.10), polar stereographic (3.20), Lambert conformal (3.30) and
  * Gaussian (3.40, approximated with equidistant latitudes).
+ * Latitude/longitude grids that repeat the first column at 360° are not supported.
  * Projected and rotated grids require proj4 to be registered with OpenLayers.
  * The default decoder supports the packing types 5.0, 5.2, 5.3, 5.41 and 5.42.
  * @api
@@ -222,7 +226,8 @@ class GRIB2 extends DataTileSource {
     return createRangeReader(this.url_, {
       headers: this.headers_ || undefined,
       signal,
-      maxBytes: this.maxMessageBytes_,
+      // The headers are read in windows of up to MAX_WINDOW bytes, the message size is checked separately
+      maxBytes: Math.max(this.maxMessageBytes_, MAX_WINDOW),
     });
   }
 
@@ -313,23 +318,24 @@ class GRIB2 extends DataTileSource {
       } else {
         fields = await sidecar;
       }
-      if (fields && needsHeaders) {
-        const field = await index.searchHeaders(
+      const field = fields?.find(predicate);
+      if (field) {
+        return field;
+      }
+      // Functions may need the properties of both the index file and the headers
+      if (fields && (needsHeaders || typeof selector === 'function')) {
+        const found = await index.searchHeaders(
           this.createReader_(),
           fields,
           predicate,
           signal,
         );
-        if (!field) {
+        if (!found) {
           throw new Error('GRIB2: no matching field found');
         }
-        return field;
+        return found;
       }
-      const field = fields?.find(predicate);
-      if (field) {
-        return field;
-      }
-      if (fields && typeof selector !== 'function') {
+      if (fields) {
         throw new Error('GRIB2: no matching field in the index file');
       }
     }
@@ -360,17 +366,23 @@ class GRIB2 extends DataTileSource {
     const read = this.createReader_();
     const field = await this.findField_();
     const index = this.getIndex_();
+    const checkLength = (length) => {
+      if (length > this.maxMessageBytes_) {
+        throw new Error(
+          `GRIB2: the message has ${length} bytes, the limit is ${this.maxMessageBytes_} bytes`,
+        );
+      }
+    };
     let message;
     if (field.length === undefined) {
       // The last message of an index file: read up to the end of the file
       const tail = await index.read(read, field.offset);
-      message = tail.subarray(0, parseIndicator(tail).length);
+      const length = parseIndicator(tail).length;
+      // The tail may come from the cache, read with another limit
+      checkLength(length);
+      message = tail.subarray(0, length);
     } else {
-      if (field.length > this.maxMessageBytes_) {
-        throw new Error(
-          `GRIB2: the message has ${field.length} bytes, the limit is ${this.maxMessageBytes_} bytes`,
-        );
-      }
+      checkLength(field.length);
       message = await index.read(read, field.offset, field.length);
     }
     const bytes = extractField(message, field.field);

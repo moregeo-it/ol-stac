@@ -1,3 +1,4 @@
+import {decodeWithDefaultDecoder} from '../../../../../../src/ol/source/grib2/decoder.js';
 import {getGeoreference} from '../../../../../../src/ol/source/grib2/grid.js';
 import {
   Grib2Index,
@@ -613,6 +614,46 @@ describe('ol/source/grib2', function () {
           lo1: 0,
         }),
       ).to.throw(/3.90 is not supported/);
+    });
+
+    it('rejects grids that repeat the first column at 360°', function () {
+      expect(() =>
+        getGeoreference({
+          template: 0,
+          points: 361 * 181,
+          nx: 361,
+          ny: 181,
+          scanMode: 0,
+          earth: {a: 6371229, b: 6371229},
+          la1: 90,
+          lo1: 0,
+          la2: -90,
+          lo2: 360,
+          dx: 1,
+          dy: 1,
+        }),
+      ).to.throw(/more than 360°/);
+    });
+  });
+
+  describe('default decoder', function () {
+    it("doesn't decode once aborted", async function () {
+      const controller = new AbortController();
+      controller.abort();
+      const message = buildMessage(Object.assign({scanMode: 0}, LATLON), [
+        {values: [1, 2, 3, 4, 5, 6], parameter: 0},
+      ]);
+      let error = null;
+      try {
+        await decodeWithDefaultDecoder(
+          message,
+          {nx: 3, ny: 2, scanMode: 0, shift: 0},
+          {signal: controller.signal},
+        );
+      } catch (e) {
+        error = e;
+      }
+      expect(error?.name).to.equal('AbortError');
     });
   });
 

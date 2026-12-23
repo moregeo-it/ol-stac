@@ -439,7 +439,7 @@ class ChunkCache {
 const chunks = new ChunkCache(16 * 1024 * 1024);
 
 const MIN_WINDOW = 4096;
-const MAX_WINDOW = 256 * 1024;
+export const MAX_WINDOW = 256 * 1024;
 
 // Browsers open at most 6 HTTP/1.1 connections per host, more requests only queue
 const HEADER_CONCURRENCY = 6;
@@ -597,14 +597,22 @@ export class Grib2Index {
    * @param {AbortSignal} [signal] Aborts the requests.
    * @return {Promise<Array<FieldInfo>|null>} The fields, or `null`.
    */
-  getSidecarFields(headers, signal) {
+  async getSidecarFields(headers, signal) {
     if (!this.sidecar_) {
       this.sidecar_ = this.loadSidecar_(headers, signal);
       this.sidecar_.catch(() => {
         this.sidecar_ = null;
       });
     }
-    return this.sidecar_;
+    try {
+      return await this.sidecar_;
+    } catch (error) {
+      if (signal?.aborted || error?.name !== 'AbortError') {
+        throw error;
+      }
+      // Aborted by another source that shares the request
+      return this.getSidecarFields(headers, signal);
+    }
   }
 
   /**
@@ -824,14 +832,19 @@ const CACHE_SIZE = 20;
  * @return {Grib2Index} The index.
  */
 export function getIndex(url, options) {
-  let index = cache.get(url);
+  const key = JSON.stringify([
+    url,
+    options?.indexUrls || [],
+    options?.maxScanMessages ?? 100,
+  ]);
+  let index = cache.get(key);
   if (index) {
     // Keeps the most recently used entries
-    cache.delete(url);
+    cache.delete(key);
   } else {
     index = new Grib2Index(url, options);
   }
-  cache.set(url, index);
+  cache.set(key, index);
   if (cache.size > CACHE_SIZE) {
     cache.delete(cache.keys().next().value);
   }
