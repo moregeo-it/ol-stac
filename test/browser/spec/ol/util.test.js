@@ -4,6 +4,7 @@ import {
   getGeoTiffStyleFromAsset,
   getGeoZarrSourceOptionsFromAsset,
   getGeoZarrStyleFromAsset,
+  getGrib2StyleFromAsset,
   getSpecificWebMapUrl,
   isClassifiedGeoTiff,
   isGrib2,
@@ -567,6 +568,25 @@ describe('ol/util', function () {
         false,
       );
       expect(isGrib2(getAsset({type: 'application/grib'}))).toBe(false);
+    });
+  });
+
+  describe('getGrib2StyleFromAsset', function () {
+    it('uses the render rescale of the field without band metadata', function () {
+      const asset = getAsset({
+        type: 'application/grib; edition=2',
+        renders: {
+          default: {
+            assets: ['data'],
+            rescale: [
+              [0, 1],
+              [0, 100],
+            ],
+          },
+        },
+      });
+      const style = JSON.stringify(getGrib2StyleFromAsset(asset, 1, [0, 50]));
+      expect(style).toContain('100');
     });
   });
 

@@ -114,7 +114,11 @@ describe('ol/source/GRIB2', function () {
 
     // Switching to another field of the same message reuses the index and the bytes
     const count = mock.requests.length;
-    const other = new GRIB2({url: URL, message: {variable: 'UGRD'}});
+    const other = new GRIB2({
+      url: URL,
+      message: {variable: 'UGRD'},
+      headers: {Authorization: 'Bearer x'},
+    });
     expect(await waitForState(other)).to.equal('ready');
     expect(other.getField()).to.include({index: 1, parameter: 1});
     expect(mock.requests.length).to.equal(count);
@@ -323,6 +327,49 @@ describe('ol/source/GRIB2', function () {
     );
     expect(second.getField()).to.include({index: 2, variable: 'VGRD'});
     second.dispose();
+  });
+
+  it("doesn't share cached bytes between sources with other headers", async function () {
+    serve({[URL]: bytes});
+    const first = new GRIB2({
+      url: URL,
+      indexUrl: false,
+      headers: {Authorization: 'Bearer a'},
+      worker: false,
+    });
+    expect(await waitForState(first), String(first.getError())).to.equal(
+      'ready',
+    );
+    first.dispose();
+    const before = mock.requests.length;
+    const second = new GRIB2({
+      url: URL,
+      indexUrl: false,
+      headers: {Authorization: 'Bearer b'},
+      worker: false,
+    });
+    expect(await waitForState(second), String(second.getError())).to.equal(
+      'ready',
+    );
+    const own = mock.requests.slice(before);
+    expect(own.length).to.be.greaterThan(0);
+    expect(own.every((r) => r.headers?.Authorization === 'Bearer b')).to.be
+      .true;
+    second.dispose();
+  });
+
+  it('waits for guessed index files for functions', async function () {
+    serve({[URL]: bytes, [`${URL}.idx`]: IDX}, {[`${URL}.idx`]: 50});
+    const source = new GRIB2({
+      url: URL,
+      message: (f) => f.variable === 'VGRD' || f.parameter === 1,
+      worker: false,
+    });
+    expect(await waitForState(source), String(source.getError())).to.equal(
+      'ready',
+    );
+    expect(source.getField()).to.include({index: 2, variable: 'VGRD'});
+    source.dispose();
   });
 
   it('uses the index options of each source', async function () {
