@@ -205,4 +205,61 @@ describe('ol/featureloader/geopackage/Database', function () {
       }
     });
   });
+
+  describe('overflow chains', function () {
+    /**
+     * @param {Array<number>} chain The overflow pages in chain order.
+     * @return {{db: Database, requested: Array<number>, calls: number}} A database with the chain.
+     */
+    function createChain(chain) {
+      const usableSize = 512;
+      const target = {requested: [], calls: 0, db: null};
+      const reader = {
+        getPages: async (numbers) => {
+          target.calls++;
+          target.requested.push(...numbers);
+          return numbers.map((number) => {
+            const bytes = new Uint8Array(usableSize).fill(number & 0xff);
+            const next = chain[chain.indexOf(number) + 1] ?? 0;
+            new DataView(bytes.buffer).setUint32(0, next);
+            return bytes;
+          });
+        },
+      };
+      target.db = new Database(
+        /** @type {*} */ (reader),
+        /** @type {*} */ ({
+          usableSize,
+          pageCount: 1000,
+        }),
+      );
+      return target;
+    }
+
+    it('reads contiguous chains with one request', async function () {
+      const chain = Array.from({length: 40}, (_, i) => 10 + i);
+      const target = createChain(chain);
+      const payload = await target.db.readOverflow_(
+        new Uint8Array(4),
+        chain[0],
+        4 + chain.length * 508,
+      );
+      expect(target.calls).to.equal(1);
+      expect(payload[4 + 39 * 508]).to.equal(49);
+    });
+
+    it('reads fragmented chains without reading most pages repeatedly', async function () {
+      const chain = Array.from({length: 40}, (_, i) => 2 + i * 2);
+      const target = createChain(chain);
+      const payload = await target.db.readOverflow_(
+        new Uint8Array(4),
+        chain[0],
+        4 + chain.length * 508,
+      );
+      chain.forEach((page, i) =>
+        expect(payload[4 + i * 508]).to.equal(page & 0xff),
+      );
+      expect(target.requested.length).to.be.lessThan(chain.length * 3);
+    });
+  });
 });

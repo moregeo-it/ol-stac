@@ -535,16 +535,18 @@ class Database {
     payload.set(local);
     let pos = local.length;
     let page = firstPage;
+    // Overflow chains are usually stored contiguously, so read ahead, but less after a jump
+    let window = Infinity;
     while (pos < size) {
       if (page < 1) {
         throw new Error('Corrupt overflow chain');
       }
-      // Overflow chains are usually stored contiguously, so read ahead
       const count = Math.max(
         1,
         Math.min(
           Math.ceil((size - pos) / perPage),
           this.header.pageCount - page + 1,
+          window,
         ),
       );
       const numbers = Array.from({length: count}, (_, i) => page + i);
@@ -555,7 +557,13 @@ class Database {
         payload.set(bytes.subarray(4, 4 + n), pos);
         pos += n;
         const next = readUint32(bytes, 0);
-        if (next !== numbers[i] + 1 || i === pages.length - 1) {
+        if (next !== numbers[i] + 1) {
+          window = 1;
+          page = next;
+          break;
+        }
+        if (i === pages.length - 1) {
+          window *= 2;
           page = next;
           break;
         }
