@@ -50,9 +50,11 @@ import {
   getGeoTiffStyleFromAsset,
   getGeoZarrSourceOptionsFromAsset,
   getGeoZarrStyleFromAsset,
+  getProjectedExtent,
   getSpecificWebMapUrl,
   getWebMapLinks,
   isClassifiedGeoTiff,
+  isJPEG2000,
   isScalar,
   olVersionAtLeast,
   toContinuousBBox,
@@ -119,6 +121,9 @@ import LayerType from './type.js';
  * Plain objects are converted to Links (if they have a `rel`) or Assets.
  * The data sources are rendered in the given order, i.e. the last one is rendered on top.
  * null shows the default visualization, an empty array shows no data source.
+ * JPEG 2000 assets (experimental, media type `image/jp2`) are only shown if they are requested here, they are never chosen
+ * for the default visualization. Their georeferencing is taken from the projection extension (`proj:code` with
+ * `proj:transform` and `proj:shape`, or `proj:bbox`) if available, otherwise from the file.
  * @property {Array<string|Asset>|null} [assets=null] Deprecated, use `dataSources` instead.
  * @property {Array<number|string>} [bands] The bands to show. One-based index of the band, or the name of the band.
  * @property {function(SourceType, SourceOptions, (Asset|Link)):(SourceOptions|Promise<SourceOptions>)} [getSourceOptions]
@@ -147,7 +152,7 @@ import LayerType from './type.js';
  * Zarr assets other than Web-Optimized Zarr are only displayed if the STAC metadata declares what to render
  * (see the datacube extension) and the store is within the `maxDisplayPixels` limit.
  * @property {number} [maxDisplayPixels=16777216] The maximum number of pixels the coarsest resolution level
- * of a GeoTIFF or Zarr asset may have to be displayed client-side, as displaying the full extent of an asset
+ * of a GeoTIFF, Zarr or JPEG 2000 asset may have to be displayed client-side, as displaying the full extent of an asset
  * loads every tile of that level. Files without (sufficient) overviews can easily exceed this limit.
  * Larger assets are not chosen for the default visualization, and selecting one explicitly through `dataSources`
  * reports an error through the `error` event (or renders through the tile server if `buildTileUrlTemplate`
@@ -158,7 +163,7 @@ import LayerType from './type.js';
  * If set to true or to a specific type of web map link (`pmtiles`, `tilejson`, `wms`, `wmts`, `xyz`),
  * it lets this library choose a web map link to show, but only if no other data is shown.
  * To disable the functionality set this to `false`.
- * @property {import("ol/layer/WebGLTile.js").Style|null} [style=null] The style for GeoTIFF and GeoZarr layers (WebGLTileLayer style).
+ * @property {import("ol/layer/WebGLTile.js").Style|null} [style=null] The style for GeoTIFF, GeoZarr and JPEG 2000 layers (WebGLTileLayer style).
  * @property {Array<import("ol/color.js").Color|string>|null} [defaultColormap=null] The colors of the colormap
  * that is used for continuous single-band data when neither the STAC metadata nor the `style` option define
  * a coloring. The colors are evenly distributed over the value range of the data (e.g. from the STAC
@@ -202,8 +207,8 @@ import LayerType from './type.js';
  * is called with the STAC Asset or Link that is shown (if available) and the URL that is requested.
  * Use a function to restrict the headers to specific hosts, as tile server URLs and asset URLs
  * may point to hosts that should not receive the credentials.
- * The headers are attached to requests made by the default `httpRequestFn`, to GeoTIFF, GeoZarr
- * and PMTiles requests, and via image/tile load functions (through the Fetch API and object URLs)
+ * The headers are attached to requests made by the default `httpRequestFn`, to GeoTIFF, GeoZarr,
+ * JPEG 2000 and PMTiles requests, and via image/tile load functions (through the Fetch API and object URLs)
  * to preview images and XYZ, TileJSON, WMS and WMTS tiles.
  * @property {function((Asset|Link|STACObject|null), string, boolean):(string|null)} [getRequestUrl=null]
  * Rewrites a URL before a request is made or a source is created, e.g. to append query
@@ -1593,9 +1598,15 @@ class STACLayer extends LayerGroup {
     }
     if (!autoDisplay) {
       const megapixels = Math.ceil(getDisplayPixels(source) / 1048576);
+      // Sources that report the pixels themselves (JPEG 2000) may need to read more than the coarsest level
+      const reported =
+        typeof (/** @type {*} */ (source).getDisplayPixels) === 'function';
+      const detail = reported
+        ? 'to read for the full extent'
+        : 'at the coarsest resolution';
       const error = new Error(
         `Asset ${asset.getKey()} is too large to display safely` +
-          ` (~${megapixels} megapixels at the coarsest resolution);` +
+          ` (~${megapixels} megapixels ${detail});` +
           ` set the maxDisplayPixels option to display it anyway`,
       );
       // The name allows applications to detect the error without matching the message,
@@ -1717,6 +1728,116 @@ class STACLayer extends LayerGroup {
   }
 
   /**
+   * Adds a layer for a JPEG 2000 asset, which is only shown on request.
+   * @param {Asset} asset The JPEG 2000 asset to show.
+   * @return {Promise<Layer|undefined>} The layer, if one was added.
+   * @private
+   */
+  async addJPEG2000_(asset) {
+    if (this.buildTileUrlTemplate_ && !this.useTileLayerAsFallback_) {
+      const layer = await this.addTileLayerForImagery_(asset);
+      // If no tile server URL was provided for the asset, continue with client-side rendering
+      if (layer) {
+        return layer;
+      }
+    }
+
+    const sourceInfo = getGeoTiffSourceInfoFromAsset(asset, this.bands_);
+    sourceInfo.url = this.getRequestUrlFor_(sourceInfo.url, asset);
+
+    /**
+     * @type {import("../source/JPEG2000.js").Options}
+     */
+    let options = {
+      sources: [
+        /** @type {import("../source/JPEG2000.js").SourceInfo} */ (sourceInfo),
+      ],
+      loadMissingProjection: true,
+      attributions: this.getAttributionFor_(asset),
+      // Data tiles repeat with a shift before OpenLayers 10.11.1, see https://github.com/openlayers/openlayers/pull/17769
+      wrapX: olVersionAtLeast('10.11.1'),
+    };
+
+    // The georeferencing of the STAC metadata takes precedence over the file
+    const projection = await getProjection(asset);
+    if (projection) {
+      options.projection = projection;
+      const extent = getProjectedExtent(asset);
+      if (extent) {
+        options.extent = extent;
+      }
+    }
+
+    const metadataStyle = getGeoTiffStyleFromAsset(
+      asset,
+      sourceInfo,
+      this.defaultColormap_,
+    );
+    if (metadataStyle) {
+      options.normalize = false;
+    }
+    if (isClassifiedGeoTiff(asset, sourceInfo)) {
+      options.interpolate = false;
+    }
+
+    const headers = this.getRequestHeadersFor_(sourceInfo.url, asset);
+    if (headers) {
+      options.sourceOptions = {headers};
+    }
+
+    if (this.getSourceOptions_) {
+      // @ts-ignore
+      options = await this.getSourceOptions_(
+        SourceType.JPEG2000,
+        options,
+        asset,
+      );
+    }
+
+    let source;
+    try {
+      const JPEG2000 = (await import('../source/JPEG2000.js')).default;
+      source = new JPEG2000(options);
+      await new Promise((resolve, reject) => {
+        source.on('change', () => {
+          if (source.getState() === 'error') {
+            reject(source.getError());
+          } else {
+            resolve();
+          }
+        });
+      });
+      this.checkDisplayLimit_(source, asset, false);
+      /**
+       * @type {import("ol/layer/WebGLTile.js").Options}
+       */
+      let layerOptions = {source};
+      if (this.style_) {
+        layerOptions.style = this.style_;
+      } else if (metadataStyle) {
+        layerOptions.style = metadataStyle;
+      }
+      layerOptions = await this.updateLayerOptions_(
+        LayerType.WebGLTile,
+        layerOptions,
+        asset,
+      );
+      const layer = new WebGLTileLayer(layerOptions);
+      this.addLayer_(layer, asset);
+      return layer;
+    } catch (error) {
+      source?.dispose();
+      if (this.useTileLayerAsFallback_) {
+        const layer = await this.addTileLayerForImagery_(asset);
+        if (layer) {
+          return layer;
+        }
+      }
+      this.handleError_(error);
+    }
+  }
+
+  /**
    * Update the layers shown manually based on the current configuration.
    * Usually this doesn't need to be called manually.
    * The layers of the requested data sources that are already shown are kept.
@@ -1796,6 +1917,9 @@ class STACLayer extends LayerGroup {
         }
         if (ref.isType(zarrMediaTypes)) {
           return await this.addGeoZarr_(ref);
+        }
+        if (isJPEG2000(ref)) {
+          return await this.addJPEG2000_(ref);
         }
         if (ref.canBrowserDisplayImage()) {
           return await this.addPreviewImage_(ref);

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Experimental support for JPEG 2000 (JP2) assets, which are only shown if they are requested through `dataSources`
+- Experimental `JPEG2000` source to show JPEG 2000 files without STAC metadata
+
 ### Changed
 
 - `getRequestUrl` is called for each tile URL once the placeholders are filled instead of for tile URL templates

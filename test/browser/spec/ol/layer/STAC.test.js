@@ -3,13 +3,17 @@ import View from 'ol/View.js';
 import TileLayer from 'ol/layer/Tile.js';
 import VectorTileLayer from 'ol/layer/VectorTile.js';
 import {transformExtent} from 'ol/proj.js';
+import {register, unregister} from 'ol/proj/proj4.js';
 import GeoTIFF from 'ol/source/GeoTIFF.js';
 import XYZ from 'ol/source/XYZ.js';
+import proj4 from 'proj4';
 import create from 'stac-js';
 import STAC from '../../../../../src/ol/layer/STAC.js';
 import LayerType from '../../../../../src/ol/layer/type.js';
+import JPEG2000 from '../../../../../src/ol/source/JPEG2000.js';
 import SourceType from '../../../../../src/ol/source/type.js';
 import {getWebMapLinks, olVersionAtLeast} from '../../../../../src/ol/util.js';
+import {TILED_CODESTREAM, fromBase64} from '../jpeg2000/fixtures.js';
 
 function getItem() {
   return {
@@ -2280,6 +2284,125 @@ describe('ol/layer/STAC', function () {
       await waitFor(() => errors.length > 0);
       expect(errors[0].name).to.equal('DisplayLimitError');
       expect(errors[0].asset).to.equal(group.getDataSources()[0]);
+    });
+  });
+
+  describe('JPEG 2000', function () {
+    // 64 x 48 pixels, without PLT markers
+    const codestream = fromBase64(TILED_CODESTREAM);
+    const JP2_ASSET = {
+      href: 'https://example.com/image.jp2',
+      type: 'image/jp2',
+      roles: ['visual'],
+      'proj:code': 'EPSG:3857',
+      'proj:shape': [48, 64],
+      'proj:transform': [1, 0, 1000, 0, -1, 2048],
+    };
+    let fetchStub;
+    let requests;
+    let map;
+    let target;
+
+    beforeEach(function () {
+      // Required for the projection from the STAC metadata
+      register(proj4);
+      requests = [];
+      fetchStub = vi
+        .spyOn(window, 'fetch')
+        .mockImplementation(async (url, init) => {
+          requests.push({url: String(url), headers: init?.headers});
+          const [, start, end] = /bytes=(\d+)-(\d+)/
+            .exec(init.headers.Range)
+            .map(Number);
+          const body = codestream.slice(start, end + 1);
+          return new Response(body, {
+            status: 206,
+            headers: {
+              'Content-Range': `bytes ${start}-${start + body.length - 1}/${codestream.length}`,
+            },
+          });
+        });
+    });
+
+    afterEach(function () {
+      unregister();
+      fetchStub.mockRestore();
+      map?.dispose();
+      target?.remove();
+      map = null;
+      target = null;
+    });
+
+    function getSources(group) {
+      return group
+        .getLayersArray()
+        .map((layer) => layer.getSource?.())
+        .filter((source) => source instanceof JPEG2000);
+    }
+
+    it('never chooses JPEG 2000 assets for the default visualization', async function () {
+      const group = new STAC({data: createItem({image: JP2_ASSET})});
+      await group.updateLayers(false);
+      expect(group.hasOnlyBounds()).to.equal(true);
+      expect(requests.length).to.equal(0);
+    });
+
+    it('shows requested JPEG 2000 assets with the STAC georeferencing', async function () {
+      const getSourceOptions = vi.fn((type, options) => options);
+      const group = new STAC({
+        data: createItem({image: JP2_ASSET}),
+        dataSources: ['image'],
+        getRequestHeaders: AUTH_HEADERS,
+        getSourceOptions,
+      });
+      await waitFor(() => getSources(group).length === 1);
+      const source = getSources(group)[0];
+      expect(source.getTileGrid().getExtent()).to.deep.equal([
+        1000, 2000, 1064, 2048,
+      ]);
+      expect(source.getProjection().getCode()).to.equal('EPSG:3857');
+      expect(getSourceOptions.mock.calls[0][0]).to.equal(SourceType.JPEG2000);
+      expect(requests.length).to.be.greaterThan(0);
+      for (const request of requests) {
+        expect(request.url).to.equal(JP2_ASSET.href);
+        expect(request.headers.Authorization).to.equal('Bearer 123');
+      }
+    });
+
+    it('detects JPEG 2000 files by media type only', async function () {
+      const asset = {...JP2_ASSET};
+      delete asset.type;
+      const group = new STAC({
+        data: createItem({image: asset}),
+        dataSources: ['image'],
+      });
+      await group.updateLayers(false);
+      expect(getSources(group).length).to.equal(0);
+      expect(requests.length).to.equal(0);
+    });
+
+    it('reports files that are too large to display', async function () {
+      const errors = [];
+      const group = new STAC({
+        data: createItem({image: JP2_ASSET}),
+        dataSources: ['image'],
+        // Without PLT markers, all pixels need to be read for the full extent
+        maxDisplayPixels: 64 * 48 - 1,
+      });
+      group.on('error', (event) => errors.push(event.error));
+      target = document.createElement('div');
+      target.style.width = '200px';
+      target.style.height = '200px';
+      document.body.appendChild(target);
+      map = new Map({
+        target,
+        layers: [group],
+        view: new View({center: [0, 0], zoom: 2}),
+      });
+      await waitFor(() => errors.length > 0);
+      expect(errors[0].name).to.equal('DisplayLimitError');
+      expect(errors[0].message).to.contain('to read for the full extent');
+      expect(getSources(group).length).to.equal(0);
     });
   });
 });
