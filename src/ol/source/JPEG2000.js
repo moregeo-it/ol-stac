@@ -201,6 +201,8 @@ function getComponentValue(value, index) {
  * Tiled files are read tile by tile, at reduced resolutions only the needed
  * data is read if the file allows it (resolution-first progression and PLT markers).
  * The tiles are decoded with OpenJPEG (WebAssembly) in web workers.
+ * The resolution levels are taken from the main header: tiles with fewer decomposition levels
+ * fail to load at the coarser levels.
  * **Experimental**, the API may change.
  *
  * @api
@@ -332,8 +334,11 @@ class JPEG2000Source extends DataTileSource {
 
     this.setKey(this.sourceInfo_.map((source) => source.url).join(','));
 
+    // Callers that only use the state don't handle the rejection of the view
+    this.getView().catch(() => {});
     this.configure_().catch((error) => {
       this.error_ = error;
+      this.viewRejector?.(error);
       this.setState('error');
     });
   }

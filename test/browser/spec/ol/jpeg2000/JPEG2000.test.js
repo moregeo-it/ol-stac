@@ -274,6 +274,19 @@ describe('ol/source/JPEG2000', () => {
     );
   });
 
+  it('rejects the view if the source fails', async () => {
+    source = new JPEG2000({
+      sources: [
+        {
+          url: 'memory.j2k',
+          loader: async () => new Response('', {status: 404}),
+        },
+      ],
+    });
+    await expect(source.getView()).rejects.toThrow();
+    expect(source.getState()).toBe('error');
+  });
+
   it('shares and aborts the decoding of file tiles', async () => {
     source = new JPEG2000({
       sources: [{url: 'memory.j2k', loader: createLoader(codestream)}],

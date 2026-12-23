@@ -96,8 +96,13 @@ export function plt(index, lengths) {
 // @param root0
 // @param root0.part
 // @param root0.parts
-export function tilePart(tile, packetLengths, {part = 0, parts = 1} = {}) {
-  const markers = packetLengths ? plt(0, packetLengths) : [];
+// @param root0.markers Additional marker segments of the tile-part header.
+export function tilePart(
+  tile,
+  packetLengths,
+  {part = 0, parts = 1, markers: extra = []} = {},
+) {
+  const markers = [...extra, ...(packetLengths ? plt(0, packetLengths) : [])];
   const dataLength = (packetLengths || [10]).reduce((a, b) => a + b, 0);
   const headerLength = 12 + markers.length + 2;
   const length = headerLength + dataLength;

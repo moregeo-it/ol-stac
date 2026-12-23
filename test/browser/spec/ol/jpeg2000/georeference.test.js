@@ -59,6 +59,25 @@ describe('ol/jpeg2000/georeference', () => {
       });
     });
 
+    it('reads comma-separated gml:coordinates', () => {
+      const xml = gml(
+        'urn:ogc:def:crs:EPSG::32632',
+        [399965, 5399995],
+        [
+          [10, 0],
+          [0, -10],
+        ],
+      ).replace(
+        '<gml:pos>399965 5399995</gml:pos>',
+        '<gml:coordinates>399965,5399995</gml:coordinates>',
+      );
+      expect(parseGMLJP2(xml, () => false)).toEqual({
+        code: 'EPSG:32632',
+        origin: [399960, 5400000],
+        resolution: [10, -10],
+      });
+    });
+
     it('swaps the axes for CRS with northing (latitude) first', () => {
       const xml = gml(
         'urn:ogc:def:crs:EPSG::4326',
