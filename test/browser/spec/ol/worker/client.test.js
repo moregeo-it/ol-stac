@@ -100,6 +100,31 @@ describe('ol/worker/client', function () {
     }
   });
 
+  it('rejects calls that wait for the worker when it is terminated', async function () {
+    let resolveWorker;
+    const worker = /** @type {*} */ ({
+      postMessage: () => {},
+      set onmessage(listener) {},
+      set onerror(listener) {},
+      terminate: () => {},
+    });
+    const client = new WorkerClient({
+      create: () => new Promise((resolve) => (resolveWorker = resolve)),
+      handlers: async () => handlers,
+    });
+    const pending = client.call('add', {a: 1, b: 2});
+    client.terminate();
+    resolveWorker(worker);
+    const result = await Promise.race([
+      pending.then(
+        () => 'resolved',
+        (error) => error.message,
+      ),
+      new Promise((resolve) => setTimeout(() => resolve('pending'), 100)),
+    ]);
+    expect(result).to.equal('The web worker was terminated');
+  });
+
   it('collects the buffers of typed arrays', function () {
     const a = new Float64Array(2);
     const b = new Uint8Array(3);

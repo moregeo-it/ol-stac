@@ -168,6 +168,7 @@ import LayerType from './type.js';
  * overviews (e.g. FlatGeobuf) are shown in views with too many features to load: as markers with the
  * number of features (`clusters`), as a heatmap (`heatmap`) or not at all (`none` or `0`). A number shows
  * up to this number of the features as samples, which needs about one request per feature.
+ * The overview uses the opacity, extent and zoom and resolution limits of the layer from `getLayerOptions`.
  * @property {string|boolean|Array<Link|string>} [displayWebMapLink=false] Allow to display a layer
  * based on the information provided through the web map links extension.
  * If an array of links or link ids (property `id` in a Link Object) is provided, all corresponding layers will be shown.
@@ -1597,6 +1598,12 @@ class STACLayer extends LayerGroup {
           mode: this.vectorOverview_,
           style: this.collectionStyle_,
         });
+        overview.setOpacity(overview.getOpacity() * layer.getOpacity());
+        overview.setExtent(layer.getExtent());
+        overview.setMinZoom(layer.getMinZoom());
+        overview.setMaxZoom(layer.getMaxZoom());
+        overview.setMinResolution(layer.getMinResolution());
+        overview.setMaxResolution(layer.getMaxResolution());
         rangeLoaders.set(overview, loader);
         this.addLayer_(overview, asset);
       }

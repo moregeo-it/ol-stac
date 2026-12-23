@@ -2345,6 +2345,31 @@ describe('ol/layer/STAC', function () {
       );
     });
 
+    it('apply the layer options to the overview', async function () {
+      const group = new STAC({
+        data: createItem({
+          data: {
+            href: 'https://example.com/data.fgb',
+            type: 'application/vnd.fgb',
+          },
+        }),
+        dataSources: ['data'],
+        getLayerOptions: (type, options) =>
+          Object.assign(options, {
+            opacity: 0.5,
+            minZoom: 3,
+            extent: [0, 0, 10, 10],
+          }),
+      });
+      await waitFor(() =>
+        group.getLayersArray().some((l) => l.get('overview')),
+      );
+      const overview = group.getLayersArray().find((l) => l.get('overview'));
+      expect(overview.getOpacity()).to.be.closeTo(0.425, 1e-9);
+      expect(overview.getMinZoom()).to.equal(3);
+      expect(overview.getExtent()).to.eql([0, 0, 10, 10]);
+    });
+
     it('are disposed with the STAC layer', async function () {
       const group = await createGroup();
       group.dispose();

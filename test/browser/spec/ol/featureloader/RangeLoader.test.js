@@ -226,6 +226,62 @@ describe('ol/featureloader/RangeLoader', function () {
     expect(target.source.getFeatures()).to.have.length(0);
   });
 
+  it('starts the limits of the first view after opening', async function () {
+    const {fetch} = createRangeFetch({
+      [URL]: buildFlatGeobuf(createGrid(20, 20), 4),
+    });
+    let requests = 0;
+    window.fetch = /** @type {*} */ (
+      async (input, init) => {
+        if (++requests === 1) {
+          await new Promise((resolve) => setTimeout(resolve, 150));
+        }
+        return fetch(input, init);
+      }
+    );
+    const target = create({maxDuration: 100});
+    const {features, limit} = await load(target, [2.5, 2.5, 4.5, 3.5]);
+    expect(limit).to.equal(undefined);
+    expect(features).to.have.length(2);
+  });
+
+  it('does not load failed views again until the view changes', async function () {
+    const {fetch} = createRangeFetch({
+      [URL]: buildFlatGeobuf(createGrid(20, 20), 4),
+    });
+    let fail = false;
+    let requests = 0;
+    window.fetch = /** @type {*} */ (
+      async (input, init) => {
+        requests++;
+        return fail ? new Response('', {status: 500}) : fetch(input, init);
+      }
+    );
+    const target = create({});
+    await target.loader.getInfo();
+    const errors = [];
+    target.loader.on('error', (event) => errors.push(event.error));
+    const projection = getProjection('EPSG:4326');
+    const view = [2.5, 2.5, 4.5, 3.5];
+    fail = true;
+    const failed = new Promise((resolve) =>
+      target.source.once('featuresloaderror', resolve),
+    );
+    target.source.loadFeatures(view, 0.001, projection);
+    await failed;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const afterFailure = requests;
+    // E.g. the render after the load
+    target.source.loadFeatures(view, 0.001, projection);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(requests).to.equal(afterFailure);
+    expect(errors).to.have.length(1);
+    fail = false;
+    await load(target, [10.5, 10.5, 12.5, 11.5]);
+    const {features} = await load(target, view);
+    expect(features).to.have.length(2);
+  });
+
   it('reports a failed open once and does not retry it', async function () {
     let requests = 0;
     window.fetch = /** @type {*} */ (

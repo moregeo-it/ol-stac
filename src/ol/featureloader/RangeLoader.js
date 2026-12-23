@@ -398,8 +398,8 @@ class RangeLoader extends Observable {
     this.loaded_ = [];
 
     /**
-     * The views that hit a limit, they are not loaded again until the view changes.
-     * @type {Array<{extent: Extent, resolution: number, limit: Limit, cells: Array<OverviewCell>|null}>}
+     * The views that hit a limit or failed, they are not loaded again until the view changes.
+     * @type {Array<{extent: Extent, resolution: number, limit: Limit|null, cells: Array<OverviewCell>|null}>}
      * @private
      */
     this.paused_ = [];
@@ -783,7 +783,7 @@ class RangeLoader extends Observable {
   /**
    * @param {Extent} extent The extent.
    * @param {number} resolution The resolution.
-   * @param {Limit} limit The limit.
+   * @param {Limit|null} limit The limit, `null` for failed views.
    * @param {Array<OverviewCell>|null} [cells] Where the features are.
    * @private
    */
@@ -839,6 +839,18 @@ class RangeLoader extends Observable {
    * @private
    */
   async loadCalls_(calls, signal) {
+    let opened;
+    try {
+      opened = await this.open();
+    } catch (_) {
+      if (this.disposed) {
+        return;
+      }
+      // Opening is not retried, so the extents stay marked as loaded
+      calls.forEach((call) => call.failure());
+      return;
+    }
+    // Opening is not limited, so the limits start afterwards
     const start = Date.now();
     const initial = this.getStats();
     // The extents of a frame (e.g. both sides of the antimeridian) share the limits
@@ -864,17 +876,6 @@ class RangeLoader extends Observable {
       }
       return null;
     };
-    let opened;
-    try {
-      opened = await this.open();
-    } catch (_) {
-      if (this.disposed) {
-        return;
-      }
-      // Opening is not retried, so the extents stay marked as loaded
-      calls.forEach((call) => call.failure());
-      return;
-    }
     /** @type {Limit|null} */
     let limit = null;
     const covered = [];
@@ -931,7 +932,8 @@ class RangeLoader extends Observable {
           call.success([]);
           continue;
         }
-        this.source_.removeLoadedExtent(call.extent);
+        // Loaded again once the view changes, not in a loop while it doesn't
+        this.pause_(call.extent, call.resolution, null);
         call.failure();
         this.reportError_(error);
       }
