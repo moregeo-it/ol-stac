@@ -18,9 +18,10 @@ import Point from 'ol/geom/Point.js';
  * @param {import("flatgeobuf/lib/mjs/header-meta.js").HeaderMeta} meta The header of the serializer.
  * @param {Array<number>} envelope The envelope.
  * @param {number} indexNodeSize The node size.
+ * @param {number} featuresCount The number of features, 0 if unknown.
  * @return {Uint8Array} The size-prefixed header.
  */
-function buildHeader(meta, envelope, indexNodeSize) {
+function buildHeader(meta, envelope, indexNodeSize, featuresCount) {
   const builder = new flatbuffers.Builder();
   const columns = meta.columns.map((column) => {
     const name = builder.createString(column.name);
@@ -37,7 +38,7 @@ function buildHeader(meta, envelope, indexNodeSize) {
   Header.startHeader(builder);
   Header.addCrs(builder, crs);
   Header.addEnvelope(builder, envelopeOffset);
-  Header.addFeaturesCount(builder, BigInt(meta.featuresCount));
+  Header.addFeaturesCount(builder, BigInt(featuresCount));
   Header.addGeometryType(builder, meta.geometryType);
   Header.addIndexNodeSize(builder, indexNodeSize);
   Header.addColumns(builder, columnsOffset);
@@ -51,9 +52,10 @@ function buildHeader(meta, envelope, indexNodeSize) {
  * rebuilt and the tree is added here. The points should be ordered spatially.
  * @param {Array<[number, number]>} points The points in EPSG:4326.
  * @param {number} indexNodeSize The node size, 0 for no index.
+ * @param {boolean} [withCount] Whether the header has the number of features, true by default.
  * @return {Uint8Array} The file.
  */
-export function buildFlatGeobuf(points, indexNodeSize) {
+export function buildFlatGeobuf(points, indexNodeSize, withCount = true) {
   const features = points.map(
     ([x, y], i) => new Feature({geometry: new Point([x, y]), name: `p${i}`}),
   );
@@ -76,7 +78,12 @@ export function buildFlatGeobuf(points, indexNodeSize) {
     Math.max(...xs),
     Math.max(...ys),
   ];
-  const header = buildHeader(meta, envelope, indexNodeSize);
+  const header = buildHeader(
+    meta,
+    envelope,
+    indexNodeSize,
+    withCount ? meta.featuresCount : 0,
+  );
 
   let tree = new Uint8Array(0);
   if (indexNodeSize > 0) {

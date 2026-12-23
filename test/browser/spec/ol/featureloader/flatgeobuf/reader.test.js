@@ -107,4 +107,46 @@ describe('ol/featureloader/flatgeobuf/reader', function () {
     );
     expect(await reader.scan({maxFeatures: 10, ...limits})).to.equal(null);
   });
+
+  it('reads files without feature count up to the end of the file', async function () {
+    serve(buildFlatGeobuf(createGrid(5, 4), 0, false));
+    const reader = await FlatGeobufReader.open(URL);
+    expect(reader.info.count).to.equal(null);
+    const limits = {maxBytes: Infinity, maxRequests: Infinity};
+    const features = await reader.scan({maxFeatures: 100, ...limits});
+    expect(features).to.have.length(20);
+  });
+
+  it('fails scans of files without feature count if a request fails', async function () {
+    // Larger than the bytes read per request
+    serve(buildFlatGeobuf(createGrid(100, 100), 0, false));
+    const reader = await FlatGeobufReader.open(URL);
+    const fetch = window.fetch;
+    let requests = 0;
+    window.fetch = /** @type {*} */ (
+      async (input, init) =>
+        ++requests > 1 ? new Response('', {status: 500}) : fetch(input, init)
+    );
+    const limits = {maxBytes: Infinity, maxRequests: Infinity};
+    let error;
+    try {
+      await reader.scan({maxFeatures: 100000, ...limits});
+    } catch (e) {
+      error = e;
+    }
+    expect(requests).to.be.greaterThan(1);
+    expect(error?.message).to.match(/500/);
+  });
+
+  it('reads only the features that fit into maxBytes, but at least one', async function () {
+    serve(buildFlatGeobuf(createGrid(20, 20), 4));
+    const reader = await FlatGeobufReader.open(URL);
+    const {hits} = await reader.search([-1, -1, 20, 20], {maxEstimate: 1000});
+    expect(await reader.read(hits, {maxBytes: 1})).to.have.length(1);
+    const all = await reader.read(hits, {});
+    expect(all).to.have.length(400);
+    const some = await reader.read(hits, {maxBytes: 2000});
+    expect(some.length).to.be.greaterThan(1);
+    expect(some.length).to.be.lessThan(400);
+  });
 });

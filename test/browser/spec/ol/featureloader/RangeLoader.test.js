@@ -128,6 +128,77 @@ describe('ol/featureloader/RangeLoader', function () {
     expect(features).to.have.length(4);
   });
 
+  it('reports the byte limit if the last batch does not fit', async function () {
+    const file = buildFlatGeobuf(createGrid(20, 20), 4);
+    const view = [-0.5, -0.5, 9.5, 4.5];
+    serve(file);
+    const unlimited = create({});
+    await unlimited.loader.getInfo();
+    const opened = unlimited.loader.getStats().bytes;
+    expect((await load(unlimited, view)).features).to.have.length(50);
+    const needed = unlimited.loader.getStats().bytes - opened;
+
+    serve(file);
+    const target = create({maxBytes: needed - 1});
+    await target.loader.getInfo();
+    const {features, limit} = await load(target, view);
+    expect(limit.reason).to.equal('bytes');
+    expect(features.length).to.be.greaterThan(0);
+    expect(features.length).to.be.lessThan(50);
+  });
+
+  it('shares the feature limit between the extents of a frame', async function () {
+    serve(buildFlatGeobuf(createGrid(20, 20), 4));
+    const target = create({maxFeatures: 5});
+    const limits = [];
+    target.loader.on('loadlimit', (event) => limits.push(event.limit));
+    let ended = 0;
+    const done = new Promise((resolve) =>
+      target.source.on('featuresloadend', () => ++ended === 2 && resolve()),
+    );
+    const projection = getProjection('EPSG:4326');
+    // Like both sides of the antimeridian
+    target.source.loadFeatures([0.5, 0.5, 2.5, 2.5], 0.001, projection);
+    target.source.loadFeatures([8.5, 0.5, 10.5, 2.5], 0.001, projection);
+    await done;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(target.source.getFeatures()).to.have.length(5);
+    expect(limits.map((limit) => limit.reason)).to.eql(['features']);
+  });
+
+  it('reports the limit again when returning to a paused view', async function () {
+    serve(buildFlatGeobuf(createGrid(20, 20), 4));
+    const target = create({maxFeatures: 5});
+    const dense = [-1, -1, 20, 20];
+    expect((await load(target, dense)).limit.reason).to.equal('estimate');
+    // A view of the same size without features
+    expect((await load(target, [30, 30, 51, 51])).limit).to.equal(undefined);
+    expect(target.loader.getLimit()).to.equal(null);
+    target.source.loadFeatures(dense, 0.001, getProjection('EPSG:4326'));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(target.loader.getLimit()?.reason).to.equal('estimate');
+    expect(target.loader.getOverviewRevision()).to.equal(3);
+  });
+
+  it('loads the features again after the source is refreshed', async function () {
+    serve(buildFlatGeobuf(createGrid(20, 20), 4));
+    const target = create({});
+    const view = [2.5, 2.5, 4.5, 3.5];
+    expect((await load(target, view)).features).to.have.length(2);
+    target.source.refresh();
+    expect(target.source.getFeatures()).to.have.length(0);
+    expect((await load(target, view)).features).to.have.length(2);
+    expect(target.source.getFeatures()).to.have.length(2);
+  });
+
+  it('loads files without spatial index again after the source is refreshed', async function () {
+    serve(buildFlatGeobuf(createGrid(5, 4), 0));
+    const target = create({});
+    expect((await load(target, [-1, -1, 10, 10])).features).to.have.length(20);
+    target.source.refresh();
+    expect((await load(target, [-1, -1, 10, 10])).features).to.have.length(20);
+  });
+
   it('can only be used by one source', async function () {
     serve(buildFlatGeobuf(createGrid(20, 20), 4));
     const target = create({});

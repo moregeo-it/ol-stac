@@ -393,11 +393,14 @@ export default class FlatGeobufReader {
   /**
    * Reads the features of hits.
    * @param {Array<Array<number>>} hits The hits: id, offset, length.
-   * @param {{signal?: AbortSignal}} options Options.
-   * @return {Promise<Array<Feature>>} The features in the coordinate reference system of the data.
+   * @param {{signal?: AbortSignal, maxBytes?: number}} options Options.
+   * @return {Promise<Array<Feature>>} The features in the coordinate reference system of the data,
+   * only of the first hits (in file order) that fit into `maxBytes`, but at least one.
    */
   read(hits, options) {
-    return this.run_(options.signal, () => this.readHits_(hits));
+    return this.run_(options.signal, () =>
+      this.readHits_(hits, undefined, options.maxBytes),
+    );
   }
 
   /**
@@ -443,10 +446,11 @@ export default class FlatGeobufReader {
   /**
    * @param {Array<Array<number>>} hits The hits: id, offset, length.
    * @param {number} [maxGap] The maximum gap in bytes between features that are read with one request.
+   * @param {number} [maxBytes] The maximum number of bytes to read.
    * @return {Promise<Array<Feature>>} The features.
    * @private
    */
-  async readHits_(hits, maxGap) {
+  async readHits_(hits, maxGap, maxBytes = Infinity) {
     const sorted = hits.slice().sort((a, b) => a[1] - b[1]);
     const threshold = maxGap ?? Config.global.extraRequestThreshold();
     /** @type {Array<Array<[number, number, number]>>} */
@@ -454,18 +458,24 @@ export default class FlatGeobufReader {
     /** @type {Array<[number, number, number]>} */
     let batch = [];
     let batchStart = 0;
+    let bytes = 0;
     for (const [id, offset, length] of sorted) {
       const size = length || 4;
+      let cost = size;
       if (batch.length > 0) {
         const [lastOffset, lastSize] = batch[batch.length - 1];
-        if (
-          offset - (lastOffset + lastSize) > threshold ||
-          offset + size - batchStart > MAX_BATCH_BYTES
-        ) {
+        const gap = offset - (lastOffset + lastSize);
+        if (gap > threshold || offset + size - batchStart > MAX_BATCH_BYTES) {
           batches.push(batch);
           batch = [];
+        } else {
+          cost += Math.max(0, gap);
         }
       }
+      if (bytes + cost > maxBytes && (batches.length > 0 || batch.length > 0)) {
+        break;
+      }
+      bytes += cost;
       if (batch.length === 0) {
         batchStart = offset;
       }
@@ -517,7 +527,11 @@ export default class FlatGeobufReader {
             256 * 1024,
           );
         } catch (error) {
-          if (count === 0 && features.length > 0) {
+          if (
+            count === 0 &&
+            features.length > 0 &&
+            offset >= this.client_.size
+          ) {
             // The end of a file without feature count
             break;
           }

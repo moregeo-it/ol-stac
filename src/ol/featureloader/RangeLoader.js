@@ -3,6 +3,7 @@
  */
 import Feature from 'ol/Feature.js';
 import Observable from 'ol/Observable.js';
+import {listen, unlistenByKey} from 'ol/events.js';
 import BaseEvent from 'ol/events/Event.js';
 import {
   containsExtent,
@@ -57,6 +58,7 @@ import {deserializeFeature} from './range/geometry.js';
  * @property {number} [maxBytes=20971520] The maximum number of bytes to request per view.
  * @property {number} [maxRequests=500] The maximum number of requests per view.
  * @property {number} [maxDuration=20000] The maximum duration of loading a view in milliseconds.
+ * Opening the file is not limited, a stalled server keeps the first view loading.
  * @property {number} [loadDelay=250] Loading starts once the view didn't change for this many milliseconds.
  * @property {number} [maxOverviewCells=4096] The maximum number of cells of the overview (see `getOverview`).
  */
@@ -240,7 +242,7 @@ async function resolveProjection(crs, fallback) {
  * and a `loadlimit` event is dispatched (see `getLimit`). Views with far too many features
  * (estimated from the spatial index) are not loaded at all, `getOverview` then tells where the
  * data is. Files without spatial index are only shown if they can be loaded completely within
- * the limits.
+ * the limits. The limits are checked between reads, so the last read of a view can exceed them slightly.
  *
  * A `change` event is dispatched whenever loading a view finished (see `getLimit`).
  *
@@ -259,6 +261,18 @@ class RangeLoader extends Observable {
      * @private
      */
     this.source_ = null;
+
+    /**
+     * @type {import("ol/events.js").EventsKey|null}
+     * @private
+     */
+    this.clearKey_ = null;
+
+    /**
+     * @type {boolean}
+     * @private
+     */
+    this.evicting_ = false;
 
     /**
      * @type {string}
@@ -458,7 +472,7 @@ class RangeLoader extends Observable {
      * @api
      */
     this.strategy = (extent, resolution) => {
-      this.releasePaused_(resolution);
+      this.releasePaused_((p) => p.resolution === resolution);
       return bboxStrategy(extent, resolution);
     };
   }
@@ -471,7 +485,18 @@ class RangeLoader extends Observable {
     if (this.source_ && this.source_ !== source) {
       throw new Error('A range loader can only be used by one vector source');
     }
-    this.source_ = source;
+    if (!this.source_) {
+      this.source_ = source;
+      // `refresh()` clears the source, so the features must be read again
+      this.clearKey_ = listen(source, 'clear', () => {
+        if (!this.evicting_) {
+          this.covered_ = [];
+          this.loaded_ = [];
+          this.paused_ = [];
+          this.complete_ = false;
+        }
+      });
+    }
   }
 
   /**
@@ -770,17 +795,17 @@ class RangeLoader extends Observable {
   }
 
   /**
-   * Marks the views that hit a limit at another resolution as not loaded,
-   * so that zooming in loads them again.
-   * @param {number} resolution The current resolution.
+   * Marks the views that hit a limit as not loaded, so that they are loaded again
+   * (and report their limit again) when the view returns to them.
+   * @param {function({extent: Extent, resolution: number}):boolean} keep Whether to keep a view paused.
    * @private
    */
-  releasePaused_(resolution) {
+  releasePaused_(keep) {
     if (this.paused_.length === 0) {
       return;
     }
     this.paused_ = this.paused_.filter((p) => {
-      if (p.resolution === resolution) {
+      if (keep(p)) {
         return true;
       }
       this.source_.removeLoadedExtent(p.extent);
@@ -816,7 +841,10 @@ class RangeLoader extends Observable {
   async loadCalls_(calls, signal) {
     const start = Date.now();
     const initial = this.getStats();
+    // The extents of a frame (e.g. both sides of the antimeridian) share the limits
+    let loadedFeatures = 0;
     const remaining = () => ({
+      features: this.maxFeatures_ - loadedFeatures,
       bytes: this.maxBytes_ - (this.stats_.bytes - initial.bytes),
       requests: this.maxRequests_ - (this.stats_.requests - initial.requests),
     });
@@ -886,6 +914,7 @@ class RangeLoader extends Observable {
         if (result.cells) {
           viewCells.push(...result.cells);
         }
+        loadedFeatures += result.features.length;
         call.success(result.features);
       } catch (error) {
         if (this.disposed) {
@@ -912,6 +941,12 @@ class RangeLoader extends Observable {
     if (signal.aborted || this.disposed) {
       return;
     }
+    this.releasePaused_((p) =>
+      calls.some(
+        (call) =>
+          call.resolution === p.resolution && equals(call.extent, p.extent),
+      ),
+    );
     if (
       this.source_.getFeaturesCollection() === null &&
       this.source_.getFeatures().length > this.maxFeatures_ * 2 &&
@@ -944,7 +979,9 @@ class RangeLoader extends Observable {
         keep.add(feature);
       });
     }
+    this.evicting_ = true;
     source.clear(true);
+    this.evicting_ = false;
     this.covered_ = covered;
     source.addFeatures(Array.from(keep));
     const current = new Set(calls.map((call) => call.extent));
@@ -962,7 +999,7 @@ class RangeLoader extends Observable {
    * @param {Opened} opened The opened file.
    * @param {AbortSignal} signal Aborted when the view changes.
    * @param {function():(LimitReason|null)} exceeded Checks the limits per view.
-   * @param {function():{bytes: number, requests: number}} remaining The remaining limits per view.
+   * @param {function():{features: number, bytes: number, requests: number}} remaining The remaining limits per view.
    * @return {Promise<CallResult>} The result.
    * @private
    */
@@ -1047,10 +1084,11 @@ class RangeLoader extends Observable {
       seen.add(hit[0]);
       return true;
     });
-    if (missing.length > this.maxFeatures_) {
+    const maxFeatures = Math.max(0, remaining().features);
+    if (missing.length > maxFeatures) {
       // The spatial index is ordered spatially, so the loaded features are clustered
       limit = {reason: 'features', estimate: seen.size};
-      missing = missing.slice(0, this.maxFeatures_);
+      missing = missing.slice(0, maxFeatures);
     }
     missing.sort((a, b) => a[0] - b[0]);
     const features = [];
@@ -1068,7 +1106,7 @@ class RangeLoader extends Observable {
       next += batch.length;
       const result = await this.client_.call(
         'read',
-        {handle, hits: batch},
+        {handle, hits: batch, maxBytes: remaining().bytes},
         {signal},
       );
       this.updateStats_(result.stats);
@@ -1079,6 +1117,10 @@ class RangeLoader extends Observable {
       );
       this.source_.addFeatures(chunk);
       features.push(...chunk);
+      if (result.truncated) {
+        limit = {reason: 'bytes', estimate: seen.size};
+        break;
+      }
       const after = this.getStats();
       const left = remaining();
       size = Math.floor(
@@ -1175,6 +1217,9 @@ class RangeLoader extends Observable {
       this.controller_.abort();
     }
     this.calls_ = [];
+    if (this.clearKey_) {
+      unlistenByKey(this.clearKey_);
+    }
     if (this.open_) {
       this.open_
         .then(({handle}) => this.client_.call('close', {handle}))
