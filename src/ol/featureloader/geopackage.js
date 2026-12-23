@@ -70,7 +70,9 @@ function getClient(worker) {
  * behavior. The numbers of features in the overview are estimated from the spatial index.
  *
  * Only the main database file is read: for databases in WAL mode, changes that are not
- * checkpointed yet are not visible.
+ * checkpointed yet are not visible. Integers (including feature ids) are read as numbers,
+ * so values beyond `Number.MAX_SAFE_INTEGER` lose precision. Tables with a spatial index
+ * need an `INTEGER PRIMARY KEY` (not `PRIMARY KEY DESC`), as SQLite reads rows by rowid.
  *
  * ```js
  * const geoPackage = createGeoPackageLoader({url});

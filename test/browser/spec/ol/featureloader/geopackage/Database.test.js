@@ -149,6 +149,57 @@ describe('ol/featureloader/geopackage/Database', function () {
       expect(Array.from(defaults[4])).to.deep.equal([0xca, 0xfe]);
       expect(defaults.slice(5)).to.deep.equal([1, 16, null, null, null]);
     });
+
+    it('ignores keywords in quoted literals', function () {
+      const {columns} = parseCreateTable(
+        "CREATE TABLE t (fid INTEGER PRIMARY KEY, label TEXT DEFAULT 'AS (unknown)', note TEXT DEFAULT 'PRIMARY KEY DESC', geom BLOB)",
+      );
+      expect(columns.map((c) => c.virtual)).to.deep.equal([
+        false,
+        false,
+        false,
+        false,
+      ]);
+      expect(columns.map((c) => c.primaryKey)).to.deep.equal([
+        true,
+        false,
+        false,
+        false,
+      ]);
+      expect(columns[1].defaultValue).to.equal('AS (unknown)');
+      expect(columns[2].defaultValue).to.equal('PRIMARY KEY DESC');
+    });
+
+    it('does not use INTEGER PRIMARY KEY DESC as rowid alias', async function () {
+      const getTable = (sql) =>
+        Database.prototype.getTable.call(
+          {
+            getSchema: async () => [
+              {type: 'table', name: 't', sql, rootPage: 2},
+            ],
+          },
+          't',
+        );
+      expect(
+        (
+          await getTable(
+            'CREATE TABLE t (fid INTEGER PRIMARY KEY DESC, v TEXT)',
+          )
+        ).rowidColumn,
+      ).to.equal(-1);
+      // Unlike the column constraint, the table constraint keeps the alias
+      expect(
+        (
+          await getTable(
+            'CREATE TABLE t (fid INTEGER, v TEXT, PRIMARY KEY (fid DESC))',
+          )
+        ).rowidColumn,
+      ).to.equal(0);
+      expect(
+        (await getTable('CREATE TABLE t (fid INTEGER PRIMARY KEY ASC, v TEXT)'))
+          .rowidColumn,
+      ).to.equal(0);
+    });
   });
 
   describe('toObject', function () {

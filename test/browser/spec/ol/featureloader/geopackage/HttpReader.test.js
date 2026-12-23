@@ -128,6 +128,39 @@ describe('ol/featureloader/geopackage/HttpReader', function () {
     expect((await first)[0]).to.equal(9);
   });
 
+  it('rejects requests that wait for a free slot on their own signal', async function () {
+    let release;
+    const released = new Promise((resolve) => (release = resolve));
+    const fetchRange = createRangeFetch(bytes);
+    let requests = 0;
+    stubFetch(async (url, init) => {
+      requests++;
+      await released;
+      return fetchRange(url, init);
+    });
+    const reader = createPageReader('file.bin', {maxConcurrency: 1});
+    reader.setPageSize(512);
+    const first = reader.getPage(10);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    const controller = new AbortController();
+    const second = reader.getPage(150, controller.signal);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    controller.abort();
+    const result = await Promise.race([
+      second.then(
+        () => 'resolved',
+        (e) => e.name,
+      ),
+      new Promise((resolve) => setTimeout(() => resolve('pending'), 200)),
+    ]);
+    expect(result).to.equal('AbortError');
+    release();
+    expect((await first)[0]).to.equal(9);
+    // The aborted request doesn't take the slot
+    expect((await reader.getPage(100))[0]).to.equal(99);
+    expect(requests).to.equal(2);
+  });
+
   it('fails if the server ignores range requests', async function () {
     let cancelled = false;
     stubFetch(
