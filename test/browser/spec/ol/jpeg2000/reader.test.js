@@ -159,6 +159,74 @@ describe('ol/jpeg2000/reader', () => {
     expect(requests.length).toBe(1);
   });
 
+  it('follows the chain if TLM markers without tile indices list more tile-parts than tiles', async () => {
+    const {header, parts} = createFile();
+    // Tile 0 has two tile-parts
+    const tileParts = [
+      tilePart(0, [10, 20, 400], {part: 0, parts: 2}),
+      tilePart(0, [5], {part: 1, parts: 2}),
+      ...parts.slice(1),
+    ];
+    const codestream = [
+      ...header,
+      ...tlm(
+        0,
+        tileParts.map((part) => ({tile: null, length: part.length})),
+        {tileSize: 0},
+      ),
+      ...tileParts.flat(),
+      ...u16(0xffd9),
+    ];
+    const reader = new CodestreamReader({
+      read: createMemoryReader(new Uint8Array(codestream)),
+    });
+    await reader.open();
+    expect((await reader.getTileParts(0)).length).toBe(2);
+    const [part] = await reader.getTileParts(1);
+    expect(part.tile).toBe(1);
+  });
+
+  it('orders the tile-parts of a tile by offset', async () => {
+    const {header, parts} = createFile();
+    const tileParts = [
+      tilePart(0, [10, 20, 400], {part: 0, parts: 2}),
+      tilePart(0, [5], {part: 1, parts: 2}),
+      ...parts.slice(1),
+    ];
+    const bytes = new Uint8Array([
+      ...header,
+      ...tileParts.flat(),
+      ...u16(0xffd9),
+    ]);
+    const reader = new CodestreamReader({read: createMemoryReader(bytes)});
+    await reader.open();
+    // As if a search found the second tile-part first
+    const second = header.length + tileParts[0].length;
+    await reader.readTilePartAt_(second);
+    const found = await reader.getTileParts(0);
+    expect(found.map((part) => part.header.part)).toEqual([0, 1]);
+  });
+
+  it('removes the abort listeners of combined reads', async () => {
+    const {bytes} = createFile({withTLM: true, lastPacket: 20000});
+    const reader = new CodestreamReader({read: createMemoryReader(bytes)});
+    await reader.open();
+    const signal = new AbortController().signal;
+    let listeners = 0;
+    const add = signal.addEventListener.bind(signal);
+    const remove = signal.removeEventListener.bind(signal);
+    signal.addEventListener = (...args) => {
+      listeners++;
+      add(...args);
+    };
+    signal.removeEventListener = (...args) => {
+      listeners--;
+      remove(...args);
+    };
+    await reader.readTile(4, 0, {signal});
+    expect(listeners).toBe(0);
+  });
+
   it('reads only the packets of the lower resolutions', async () => {
     const {bytes, parts} = createFile();
     const reader = new CodestreamReader({read: createMemoryReader(bytes)});

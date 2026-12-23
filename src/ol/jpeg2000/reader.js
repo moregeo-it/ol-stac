@@ -424,7 +424,13 @@ export default class CodestreamReader {
     this.template_ = createHeaderTemplate(this.header_);
 
     this.firstPart_ = codestreamOffset + this.header_.length;
-    if (this.header_.tlm) {
+    const tlm = this.header_.tlm;
+    const {tilesX, tilesY} = this.header_.siz;
+    // Without tile indices, the tile-parts can only be assigned with one tile-part per tile
+    if (
+      tlm &&
+      (tlm.length === tilesX * tilesY || tlm.every((e) => e.tile !== null))
+    ) {
       let offset = this.firstPart_;
       this.header_.tlm.forEach((entry, index) => {
         this.addTilePart_({
@@ -476,7 +482,12 @@ export default class CodestreamReader {
       parts = [];
       this.tileParts_.set(part.tile, parts);
     }
-    parts.push(part);
+    // Searches may find a later tile-part of a tile before the earlier ones
+    let index = parts.length;
+    while (index > 0 && parts[index - 1].offset > part.offset) {
+      index--;
+    }
+    parts.splice(index, 0, part);
   }
 
   /**
@@ -1081,27 +1092,34 @@ export default class CodestreamReader {
       // The combined request is aborted once all reads are aborted
       const controller = new AbortController();
       let active = group.items.length;
-      for (const item of group.items) {
-        item.signal?.addEventListener(
-          'abort',
-          () => {
-            item.reject(item.signal.reason);
-            if (--active === 0) {
-              controller.abort();
-            }
-          },
-          {once: true},
+      const listeners = group.items.map((item) => {
+        const listener = () => {
+          item.reject(item.signal.reason);
+          if (--active === 0) {
+            controller.abort();
+          }
+        };
+        item.signal?.addEventListener('abort', listener, {once: true});
+        return listener;
+      });
+      // Long-lived signals would otherwise keep the results alive
+      const unlisten = () =>
+        group.items.forEach((item, i) =>
+          item.signal?.removeEventListener('abort', listeners[i]),
         );
-      }
       this.read_(group.start, group.end, controller.signal).then(
         ({bytes}) => {
+          unlisten();
           for (const item of group.items) {
             item.resolve(
               bytes.slice(item.start - group.start, item.end - group.start),
             );
           }
         },
-        (error) => group.items.forEach((item) => item.reject(error)),
+        (error) => {
+          unlisten();
+          group.items.forEach((item) => item.reject(error));
+        },
       );
     }
   }
