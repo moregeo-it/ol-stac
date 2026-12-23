@@ -212,9 +212,10 @@ import LayerType from './type.js';
  * is called with the STAC Asset or Link that is shown (if available) and the URL that is requested.
  * Use a function to restrict the headers to specific hosts, as tile server URLs and asset URLs
  * may point to hosts that should not receive the credentials.
- * The headers are attached to requests made by the default `httpRequestFn`, to GeoTIFF, GeoZarr
- * and PMTiles requests, and via image/tile load functions (through the Fetch API and object URLs)
+ * The headers are attached to requests made by the default `httpRequestFn`, to GeoTIFF, GeoZarr,
+ * GRIB2 and PMTiles requests, and via image/tile load functions (through the Fetch API and object URLs)
  * to preview images and XYZ, TileJSON, WMS and WMTS tiles.
+ * GRIB2 index files are only used if they get the same headers as the GRIB2 file.
  * @property {function((Asset|Link|STACObject|null), string, boolean):(string|null)} [getRequestUrl=null]
  * Rewrites a URL before a request is made or a source is created, e.g. to append query
  * parameters for authentication (signed URLs, API keys). The function is called with the
@@ -1753,9 +1754,15 @@ class STACLayer extends LayerGroup {
             .map((a) => a.getAbsoluteUrl())
             .filter((assetUrl) => candidates.includes(assetUrl))
         : [];
-    const indexUrls = (listed.length > 0 ? listed : candidates).map(
-      (indexUrl) => this.getRequestUrlFor_(indexUrl, asset),
-    );
+    const headers = this.getRequestHeadersFor_(url, asset);
+    // The source sends the same headers with all requests
+    const indexUrls = (listed.length > 0 ? listed : candidates)
+      .map((indexUrl) => this.getRequestUrlFor_(indexUrl, asset))
+      .filter(
+        (indexUrl) =>
+          JSON.stringify(this.getRequestHeadersFor_(indexUrl, asset)) ===
+          JSON.stringify(headers),
+      );
 
     /** @type {import('../source/GRIB2.js').Options} */
     let options = {
@@ -1767,7 +1774,6 @@ class STACLayer extends LayerGroup {
       // Data tiles repeat with a shift before OpenLayers 10.11.1, see https://github.com/openlayers/openlayers/pull/17769
       wrapX: olVersionAtLeast('10.11.1'),
     };
-    const headers = this.getRequestHeadersFor_(url, asset);
     if (headers) {
       options.headers = headers;
     }

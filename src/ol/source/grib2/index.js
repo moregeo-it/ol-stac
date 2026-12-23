@@ -394,7 +394,7 @@ class ChunkCache {
   }
 
   /**
-   * @param {string} url The URL.
+   * @param {string} url The key of the file (URL and headers).
    * @param {number} offset The offset.
    * @param {number} size The number of bytes.
    * @return {Uint8Array|null} The bytes, if cached.
@@ -415,7 +415,7 @@ class ChunkCache {
   }
 
   /**
-   * @param {string} url The URL.
+   * @param {string} url The key of the file (URL and headers).
    * @param {number} offset The offset.
    * @param {Uint8Array} bytes The bytes.
    */
@@ -477,12 +477,20 @@ export class Grib2Index {
    * @param {Object} [options] Options.
    * @param {Array<string>} [options.indexUrls] The URLs of sidecar index files to try, in order.
    * @param {number} [options.maxScanMessages] The maximum number of messages whose headers are read.
+   * @param {Object<string, string>|null} [options.headers] The HTTP headers of the requests, the
+   * cached bytes are only shared between indexes with the same headers.
    */
   constructor(url, options = {}) {
     /**
      * @type {string}
      */
     this.url = url;
+
+    /**
+     * @type {string}
+     * @private
+     */
+    this.cacheKey_ = JSON.stringify([url, options.headers || null]);
 
     /**
      * @type {Array<string>}
@@ -563,12 +571,16 @@ export class Grib2Index {
    */
   async read(read, offset, size, window = 0) {
     if (size === undefined && Number.isFinite(this.fileSize_)) {
-      const cached = chunks.get(this.url, offset, this.fileSize_ - offset);
+      const cached = chunks.get(
+        this.cacheKey_,
+        offset,
+        this.fileSize_ - offset,
+      );
       if (cached) {
         return cached;
       }
     } else if (size !== undefined) {
-      const cached = chunks.get(this.url, offset, size);
+      const cached = chunks.get(this.cacheKey_, offset, size);
       if (cached) {
         return cached;
       }
@@ -577,7 +589,7 @@ export class Grib2Index {
       size === undefined
         ? await read(offset)
         : await read(offset, Math.max(size, window));
-    chunks.put(this.url, offset, bytes);
+    chunks.put(this.cacheKey_, offset, bytes);
     if (size === undefined || bytes.length < Math.max(size, window)) {
       this.fileSize_ = offset + bytes.length;
     }
@@ -836,6 +848,7 @@ export function getIndex(url, options) {
     url,
     options?.indexUrls || [],
     options?.maxScanMessages ?? 100,
+    options?.headers || null,
   ]);
   let index = cache.get(key);
   if (index) {

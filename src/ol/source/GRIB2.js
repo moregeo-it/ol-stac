@@ -56,7 +56,7 @@ import {
  * `<url without extension>.index` are tried. `false` doesn't use index files.
  * @property {boolean} [guessedIndexUrl] Whether the index files may not exist, e.g. because
  * their URLs are guessed. Then the headers of the messages are read while the index files
- * are tried, until an index file is found (except for filters by the properties of index files).
+ * are tried, until an index file is found (except for functions and filters by the properties of index files).
  * Defaults to `true` if `indexUrl` is not given.
  * @property {number} [maxScanMessages=100] The maximum number of messages whose
  * headers are read to find a field.
@@ -239,6 +239,7 @@ class GRIB2 extends DataTileSource {
     return getIndex(this.url_, {
       indexUrls: this.indexUrls_,
       maxScanMessages: this.maxScanMessages_,
+      headers: this.headers_,
     });
   }
 
@@ -279,6 +280,8 @@ class GRIB2 extends DataTileSource {
     let onlyHeaders = true;
     if (typeof selector === 'function') {
       predicate = /** @type {function(FieldInfo): boolean} */ (selector);
+      // Functions may depend on the properties of the index file
+      onlyHeaders = false;
     } else if (typeof selector === 'number') {
       predicate = (field) => field.index === selector;
     } else {

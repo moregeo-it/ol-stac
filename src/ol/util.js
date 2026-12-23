@@ -1060,7 +1060,12 @@ export function getGeoZarrStyleFromAsset(
     // other bands by their STAC metadata or, without, their order
     const indexOf = rendered.indexOf || getBandIndexOf(asset);
     const ranges = sources.map((source, i) => {
-      let index = source !== asset ? source.getIndex() : i;
+      let index = i;
+      if (source !== asset) {
+        index = source.getIndex();
+      } else if (typeof rendered.bands[i] === 'number') {
+        index = rendered.bands[i] - 1;
+      }
       if (rendered.indices) {
         index = rendered.indices[i];
       }
@@ -1817,8 +1822,10 @@ export function getGrib2StyleFromAsset(
   range,
   defaultColormap = null,
 ) {
+  const count = asset.getBands().length;
+  // Without bands, the field number still selects the range of a render
   const bands =
-    Number.isInteger(field) && field < asset.getBands().length
+    Number.isInteger(field) && (field < count || count === 0)
       ? [field + 1]
       : [];
   const style = getGeoZarrStyleFromAsset(asset, {bands}, defaultColormap);

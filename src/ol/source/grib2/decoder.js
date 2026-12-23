@@ -69,15 +69,21 @@ async function getWorker() {
     return null;
   }
   if (!worker) {
+    let created;
     try {
       // The inlined worker (incl. WebAssembly) is only loaded when needed
       const {create} = await import('./worker.js');
-      worker = worker || create();
+      if (worker) {
+        // Created by a concurrent call while the module was loading
+        return worker;
+      }
+      created = create();
     } catch {
       workerFailed = true;
       return null;
     }
-    worker.addEventListener('message', (event) => {
+    worker = created;
+    created.addEventListener('message', (event) => {
       const {id, result, error, load} = event.data;
       const request = pending.get(id);
       if (!request) {
@@ -94,12 +100,14 @@ async function getWorker() {
         request.resolve(result);
       }
     });
-    worker.addEventListener('error', (event) => {
+    created.addEventListener('error', (event) => {
       // E.g. blocked by a Content Security Policy, decode on the main thread instead
       event.preventDefault();
       workerFailed = true;
-      worker.terminate();
-      worker = null;
+      created.terminate();
+      if (worker === created) {
+        worker = null;
+      }
       const requests = [...pending.values()];
       pending.clear();
       requests.forEach((request) =>

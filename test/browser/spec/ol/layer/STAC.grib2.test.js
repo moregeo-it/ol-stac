@@ -175,6 +175,35 @@ describe('ol/layer/STAC with GRIB2 assets', function () {
     expect(source.getField()).to.include({index: 1});
   });
 
+  it('only uses index files that get the same headers', async function () {
+    const OTHER_INDEX_URL = 'https://other.example.org/forecast.index';
+    mock = createFetchMock({
+      [GRIB_URL]: bytes,
+      [INDEX_URL]: INDEX,
+      [OTHER_INDEX_URL]: INDEX,
+    });
+    window.fetch = /** @type {*} */ (mock.fetch);
+    const calls = [];
+    const group = new STAC({
+      data: createItem({data: GRIB_ASSET, index: {href: INDEX_URL}}),
+      dataSources: ['data'],
+      getRequestUrl: (ref, url) => (url === INDEX_URL ? OTHER_INDEX_URL : null),
+      getRequestHeaders: (ref, url) =>
+        url.startsWith('https://example.com/')
+          ? {Authorization: 'Bearer x'}
+          : null,
+      getSourceOptions(type, options) {
+        calls.push(options);
+        return options;
+      },
+    });
+    await layersReady(group);
+    expect(calls[0].indexUrl).to.eql([]);
+    expect(mock.requests.map((r) => r.url)).not.to.contain(OTHER_INDEX_URL);
+    expect(mock.requests.every((r) => r.headers?.Authorization === 'Bearer x'))
+      .to.be.true;
+  });
+
   it('detects GRIB2 by the media type only', async function () {
     const group = new STAC({
       data: createItem({data: {href: GRIB_URL, roles: ['data']}}),

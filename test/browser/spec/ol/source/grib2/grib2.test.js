@@ -655,6 +655,30 @@ describe('ol/source/grib2', function () {
       }
       expect(error?.name).to.equal('AbortError');
     });
+
+    it('sets up the worker once for concurrent first decodes', async function () {
+      // A new instance of the module, without a worker
+      const {decodeWithDefaultDecoder: decode} =
+        await import('../../../../../../src/ol/source/grib2/decoder.js?concurrent');
+      const spy = vi.spyOn(Worker.prototype, 'addEventListener');
+      try {
+        const controller = new AbortController();
+        controller.abort();
+        const message = buildMessage(Object.assign({scanMode: 0}, LATLON), [
+          {values: [1, 2, 3, 4, 5, 6], parameter: 0},
+        ]);
+        const layout = {nx: 3, ny: 2, scanMode: 0, shift: 0};
+        await Promise.allSettled([
+          decode(message, layout, {signal: controller.signal}),
+          decode(message, layout, {signal: controller.signal}),
+        ]);
+        expect(spy.mock.calls.filter((c) => c[0] === 'error')).to.have.length(
+          1,
+        );
+      } finally {
+        spy.mockRestore();
+      }
+    });
   });
 
   describe('scanning modes', function () {
