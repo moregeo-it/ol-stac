@@ -73,8 +73,9 @@ import {serializeFeature} from './geometry.js';
  * Searches the spatial index.
  * @property {function(Array<number>, {signal?: AbortSignal}):Promise<Array<import("ol/Feature.js").default>>} readIds
  * Reads features by their ids.
- * @property {function(Array<Array<number>>, {signal?: AbortSignal}):Promise<Array<import("ol/Feature.js").default>>} read
- * Reads the features of hits.
+ * @property {function(Array<Array<number>>, {signal?: AbortSignal, maxBytes?: number}):Promise<Array<import("ol/Feature.js").default>>} read
+ * Reads the features of hits. Readers that support `maxBytes` read only the features of the
+ * first hits that fit (at least one), so that fewer features than hits are returned.
  * @property {function(ScanOptions):Promise<Array<import("ol/Feature.js").default>|null>} scan
  * Reads all features, `null` if a limit is reached.
  * @property {function({signal?: AbortSignal, maxCells: number}):Promise<Array<OverviewCell>>} overview
@@ -137,10 +138,14 @@ export function createReaderHandlers(open) {
       });
       return Object.assign({}, result, {stats: stats(reader)});
     },
-    async read({handle, hits}, signal) {
+    async read({handle, hits, maxBytes}, signal) {
       const reader = get(handle);
-      const features = await reader.read(hits, {signal});
-      return {features: features.map(serializeFeature), stats: stats(reader)};
+      const features = await reader.read(hits, {signal, maxBytes});
+      return {
+        features: features.map(serializeFeature),
+        truncated: features.length < hits.length,
+        stats: stats(reader),
+      };
     },
     async readIds({handle, ids}, signal) {
       const reader = get(handle);

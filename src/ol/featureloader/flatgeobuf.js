@@ -27,6 +27,7 @@ export const flatGeobufMediaTypes = [
  * @property {number} [maxBytes=20971520] The maximum number of bytes to request per view.
  * @property {number} [maxRequests=500] The maximum number of requests per view.
  * @property {number} [maxDuration=20000] The maximum duration of loading a view in milliseconds.
+ * Opening the file is not limited, a stalled server keeps the first view loading.
  * @property {number} [loadDelay=250] Loading starts once the view didn't change for this many milliseconds.
  * @property {number} [maxOverviewCells=4096] The maximum number of cells of the overview (see `getOverview`).
  * @property {boolean} [worker=true] Whether the file is read in a web worker.
