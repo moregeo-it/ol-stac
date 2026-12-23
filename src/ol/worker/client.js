@@ -175,6 +175,9 @@ export class WorkerClient {
     }
     const {worker, handlers} = await this.getTarget_();
     signal?.throwIfAborted();
+    if (this.terminated_) {
+      throw new Error('The web worker was terminated');
+    }
     if (this.error_) {
       throw this.error_;
     }

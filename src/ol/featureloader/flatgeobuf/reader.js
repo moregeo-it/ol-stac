@@ -40,20 +40,31 @@ const CONCURRENCY = 6;
  * @template T, R
  * @param {Array<T>} items The items.
  * @param {function(T):Promise<R>} fn The function.
- * @return {Promise<Array<R>>} The results in the order of the items.
+ * @return {Promise<Array<R>>} The results in the order of the items. After a failure, no
+ * further items are started and the started ones are awaited before the failure is rethrown.
  */
 async function mapConcurrent(items, fn) {
   const results = new Array(items.length);
   let next = 0;
+  let failed = false;
   const work = async () => {
-    while (next < items.length) {
+    while (!failed && next < items.length) {
       const i = next++;
-      results[i] = await fn(items[i]);
+      try {
+        results[i] = await fn(items[i]);
+      } catch (error) {
+        failed = true;
+        throw error;
+      }
     }
   };
-  await Promise.all(
+  const settled = await Promise.allSettled(
     Array.from({length: Math.min(CONCURRENCY, items.length)}, work),
   );
+  const rejected = settled.find((result) => result.status === 'rejected');
+  if (rejected) {
+    throw /** @type {PromiseRejectedResult} */ (rejected).reason;
+  }
   return results;
 }
 
@@ -507,14 +518,16 @@ export default class FlatGeobufReader {
         return null;
       }
       const features = [];
+      const bytes = this.stats.bytes;
+      const requests = this.stats.requests;
       let offset = this.reader_.lengthBeforeFeatures();
       const header = this.reader_.header;
       const client = this.reader_.buildFeatureClient(false);
       for (let id = 0; offset < this.client_.size; id++) {
         if (
           features.length >= options.maxFeatures ||
-          this.stats.bytes > options.maxBytes ||
-          this.stats.requests > options.maxRequests
+          this.stats.bytes - bytes > options.maxBytes ||
+          this.stats.requests - requests > options.maxRequests
         ) {
           return null;
         }
