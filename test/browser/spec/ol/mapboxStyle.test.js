@@ -334,6 +334,24 @@ describe('ol/mapboxStyle', function () {
       expect(errors).to.have.length(0);
     });
 
+    it('supports source ids that are names of object properties', async function () {
+      const style = createStyle();
+      style.sources.constructor = style.sources.data;
+      delete style.sources.data;
+      style.layers.forEach((layer) => (layer.source = 'constructor'));
+      const ids = [];
+      const layers = await createLayers(style, {
+        styleUrl: STYLE_URL,
+        createSource: (url, id) => {
+          ids.push(id);
+          return createVectorTileSource();
+        },
+      });
+      expect(ids).to.eql(['constructor']);
+      expect(layers).to.have.length(1);
+      expect(layers[0].getSource()).to.be.instanceOf(VectorTileSource);
+    });
+
     it('creates vector layers for GeoJSON sources', async function () {
       const style = createStyle();
       style.sources.data = {type: 'geojson', data: '../data.geojson'};

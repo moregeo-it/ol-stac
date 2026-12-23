@@ -332,22 +332,25 @@ export async function createLayers(glStyle, options) {
         ? new VectorTileLayer({source, declutter: true})
         : new VectorLayer({source}));
 
-  /** @type {Object<string, Promise<Source|null>>} */
-  const sources = {};
+  /** @type {Map<string, Promise<Source|null>>} */
+  const sources = new Map();
   const getSource = (id) => {
-    if (!(id in sources)) {
+    if (!sources.has(id)) {
       const glSource = glStyle.sources[id];
       const url = getSourceUrl(glSource, options.styleUrl);
-      sources[id] = url
-        ? Promise.resolve()
-            .then(() => createSource(url, id, glSource))
-            .catch((error) => {
-              onError(error);
-              return null;
-            })
-        : Promise.resolve(null);
+      sources.set(
+        id,
+        url
+          ? Promise.resolve()
+              .then(() => createSource(url, id, glSource))
+              .catch((error) => {
+                onError(error);
+                return null;
+              })
+          : Promise.resolve(null),
+      );
     }
-    return sources[id];
+    return sources.get(id);
   };
 
   const layers = await Promise.all(

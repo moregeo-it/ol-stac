@@ -2467,6 +2467,19 @@ describe('ol/layer/STAC', function () {
       expect(getStyleRequests()).to.have.length(0);
     });
 
+    it('keeps a null style from getLayerOptions', async function () {
+      const group = new STAC({
+        data: createStyledCollection(),
+        url: COLLECTION_URL,
+        displayWebMapLink: true,
+        getLayerOptions: (type, options) =>
+          Object.assign(options, {style: null}),
+      });
+      const [layer] = await getVectorTileLayers(group);
+      expect(layer.getStyle()).to.equal(null);
+      expect(getStyleRequests()).to.have.length(0);
+    });
+
     it('ignores styles that reference other archives', async function () {
       const style = createStyle();
       style.sources.data.url = 'pmtiles://https://example.com/other.pmtiles';

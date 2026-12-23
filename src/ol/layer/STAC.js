@@ -938,7 +938,7 @@ class STACLayer extends LayerGroup {
             link,
           );
           layer = new VectorTileLayer(layerOptions);
-          if (!layerOptions.style) {
+          if (layerOptions.style === undefined) {
             await this.applyStyleAssets_(layer, link, 'vector');
           }
         } else if (source instanceof PMTilesRasterSource) {
