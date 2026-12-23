@@ -61,6 +61,8 @@ class SourceType {
    * PMTiles.
    * Used before the tile type (raster or vector) has been determined,
    * i.e. `options.url` applies to both raster and vector tiles.
+   * Also used for the PMTiles archives that style assets reference, which are vector tiles;
+   * the style asset is passed then.
    * @see {@link https://protomaps.com/docs/pmtiles/}
    * @api
    */
