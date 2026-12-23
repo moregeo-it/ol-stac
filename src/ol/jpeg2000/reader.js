@@ -33,9 +33,20 @@ import {findGeoreferenceBoxes} from './georeference.js';
  * @property {number} offset The offset of the SOT marker in the file.
  * @property {number} length The length of the tile-part.
  * @property {number} tile The tile index.
+ * @property {boolean} [implied] Whether the tile index is implied by the order of TLM markers without tile indices.
  * @property {import('./codestream.js').TilePartHeader|null} header The tile-part header, once read.
  * @property {Promise<void>|null} headerPromise Resolves once the header is read.
  */
+
+class TileMismatchError extends Error {
+  /**
+   * @param {number} offset The offset of the tile-part.
+   */
+  constructor(offset) {
+    super(`Invalid tile-part at offset ${offset}`);
+    this.name = 'TileMismatchError';
+  }
+}
 
 /**
  * @typedef {Object} FileInfo
@@ -239,6 +250,14 @@ export default class CodestreamReader {
     this.indexed_ = false;
 
     /**
+     * Whether the tile indices of the indexed tile-parts are implied by the order of
+     * TLM markers without tile indices.
+     * @type {boolean}
+     * @private
+     */
+    this.impliedTiles_ = false;
+
+    /**
      * The known tile-parts, sorted by offset.
      * @type {Array<TilePart>}
      * @private
@@ -437,12 +456,14 @@ export default class CodestreamReader {
           offset,
           length: entry.length,
           tile: entry.tile === null ? index : entry.tile,
+          implied: entry.tile === null,
           header: null,
           headerPromise: null,
         });
         offset += entry.length;
       });
       this.indexed_ = true;
+      this.impliedTiles_ = tlm.some((entry) => entry.tile === null);
     }
 
     if (
@@ -567,7 +588,15 @@ export default class CodestreamReader {
         if (!(error instanceof IncompleteDataError)) {
           throw error;
         }
-        window = Math.max(error.required, window * 4);
+        if (bytes.length >= MAX_HEADER_LENGTH) {
+          throw new Error(
+            `The tile-part header at offset ${offset} exceeds ${MAX_HEADER_LENGTH} bytes`,
+          );
+        }
+        window = Math.min(
+          MAX_HEADER_LENGTH,
+          Math.max(error.required, window * 4),
+        );
         if (length) {
           if (error.required > length) {
             throw new Error(`Invalid tile-part header at offset ${offset}`);
@@ -886,7 +915,9 @@ export default class CodestreamReader {
       part.headerPromise = this.readTilePartHeader_(part.offset, part.length)
         .then((header) => {
           if (!header || header.tile !== part.tile) {
-            throw new Error(`Invalid tile-part at offset ${part.offset}`);
+            throw header
+              ? new TileMismatchError(part.offset)
+              : new Error(`Invalid tile-part at offset ${part.offset}`);
           }
           part.header = header;
         })
@@ -917,7 +948,20 @@ export default class CodestreamReader {
     if (!parts) {
       throw new Error(`Tile ${tile} not found`);
     }
-    await Promise.all(parts.map((part) => this.ensureHeader_(part, signal)));
+    try {
+      await Promise.all(parts.map((part) => this.ensureHeader_(part, signal)));
+    } catch (error) {
+      if (!(error instanceof TileMismatchError) || !parts[0].implied) {
+        throw error;
+      }
+      // TLM markers without tile indices may list the tile-parts in another order than the tiles
+      if (this.impliedTiles_) {
+        this.impliedTiles_ = false;
+        this.indexed_ = false;
+        this.tileParts_ = new Map();
+      }
+      return this.getTileParts(tile, signal);
+    }
     signal?.throwIfAborted();
     return parts;
   }
@@ -1137,6 +1181,18 @@ export default class CodestreamReader {
   async readTile(tile, reduce, options = {}) {
     const {signal, maxBytes = Infinity} = options;
     const parts = await this.getTileParts(tile, signal);
+    const first = parts[0].header;
+    const cod = first.cod || this.header_.cod;
+    const cocs = first.cod ? first.cocs : {...this.header_.cocs, ...first.cocs};
+    const levels = Math.min(
+      cod.levels,
+      ...Object.values(cocs).map((style) => style.levels),
+    );
+    if (reduce > levels) {
+      throw new Error(
+        `Tile ${tile} has ${levels} decomposition levels, fewer than the ${reduce} needed for this resolution`,
+      );
+    }
     const lengths = this.getRequiredLengths(tile, parts, reduce);
     const total = lengths.reduce((a, b) => a + b, 0);
     if (total > maxBytes) {

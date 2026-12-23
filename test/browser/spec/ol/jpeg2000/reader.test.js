@@ -207,6 +207,74 @@ describe('ol/jpeg2000/reader', () => {
     expect(found.map((part) => part.header.part)).toEqual([0, 1]);
   });
 
+  it('follows the chain if TLM markers without tile indices list the tiles in another order', async () => {
+    const {header, parts} = createFile();
+    const tileParts = [parts[1], parts[0], ...parts.slice(2)];
+    const codestream = [
+      ...header,
+      ...tlm(
+        0,
+        tileParts.map((part) => ({tile: null, length: part.length})),
+        {tileSize: 0},
+      ),
+      ...tileParts.flat(),
+      ...u16(0xffd9),
+    ];
+    const reader = new CodestreamReader({
+      read: createMemoryReader(new Uint8Array(codestream)),
+    });
+    await reader.open();
+    const [zero] = await reader.getTileParts(0);
+    expect(zero.header.tile).toBe(0);
+    const [one] = await reader.getTileParts(1);
+    expect(one.header.tile).toBe(1);
+  });
+
+  it('rejects tile-part headers that exceed the maximum header length', async () => {
+    const header = [
+      ...u16(0xff4f),
+      ...siz({width: 32, height: 32, tileWidth: 32, tileHeight: 32}),
+      ...cod({levels: 2}),
+      ...qcd(),
+    ];
+    // A tile-part of unknown length with comments and without SOD marker
+    const bytes = new Uint8Array(21 * 1024 * 1024);
+    bytes.set(header);
+    let p = header.length;
+    bytes.set([...u16(0xff90), ...u16(10), ...u16(0), 0, 0, 0, 0, 0, 1], p);
+    p += 12;
+    while (p + 65537 <= bytes.length) {
+      bytes.set([0xff, 0x64, 0xff, 0xff], p);
+      p += 65537;
+    }
+    const requests = [];
+    const reader = new CodestreamReader({
+      read: createMemoryReader(bytes, requests),
+    });
+    await reader.open();
+    await expect(reader.getTileParts(0)).rejects.toThrow('exceeds');
+    const end = Math.max(...requests.map(([, e]) => e));
+    expect(end).toBeLessThanOrEqual(header.length + 20 * 1024 * 1024);
+  });
+
+  it('rejects tiles with fewer decomposition levels than the main header', async () => {
+    const {header, parts} = createFile();
+    const tileParts = [
+      tilePart(0, [10], {markers: cod({levels: 0})}),
+      ...parts.slice(1),
+    ];
+    const bytes = new Uint8Array([
+      ...header,
+      ...tileParts.flat(),
+      ...u16(0xffd9),
+    ]);
+    const reader = new CodestreamReader({read: createMemoryReader(bytes)});
+    await reader.open();
+    await expect(reader.readTile(0, 2)).rejects.toThrow('decomposition levels');
+    await expect(reader.readTile(0, 0)).resolves.toBeInstanceOf(Uint8Array);
+    await expect(reader.readTile(1, 2)).resolves.toBeInstanceOf(Uint8Array);
+  });
+
   it('removes the abort listeners of combined reads', async () => {
     const {bytes} = createFile({withTLM: true, lastPacket: 20000});
     const reader = new CodestreamReader({read: createMemoryReader(bytes)});

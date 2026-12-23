@@ -215,7 +215,12 @@ function readNumbers(element) {
   if (!element) {
     return null;
   }
-  const numbers = element.textContent.trim().split(/\s+/).map(Number);
+  let text = element.textContent.trim();
+  if (element.localName === 'coordinates') {
+    // gml:coordinates separates the components of a tuple with `cs` (a comma by default)
+    text = text.split(element.getAttribute('cs') || ',').join(' ');
+  }
+  const numbers = text.split(/\s+/).map(Number);
   return numbers.length >= 2 && numbers.every(Number.isFinite) ? numbers : null;
 }
 
