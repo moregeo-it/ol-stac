@@ -64,7 +64,9 @@ describe('ol/featureloader/geopackage/reader', function () {
 
     it('reads features with properties and geometry', async function () {
       const table = await geopackage.getFeatureTable();
-      const [feature] = await table.getFeatures([22]);
+      const {
+        features: [feature],
+      } = await table.getFeatures([22]);
       expect(feature.id).to.equal(22);
       expect(feature.properties.name).to.equal('point 22 ü');
       expect(feature.properties.flag).to.equal(true);
@@ -122,7 +124,8 @@ describe('ol/featureloader/geopackage/reader', function () {
         maxEstimate: 1000,
       });
       expect(result.skipped).to.equal(false);
-      const features = await reader.read(result.hits, {});
+      const {features, truncated} = await reader.read(result.hits, {});
+      expect(truncated).to.equal(false);
       expect(features.map((f) => f.getId()).sort((a, b) => a - b)).to.eql([
         84, 85, 86,
       ]);
@@ -131,6 +134,32 @@ describe('ol/featureloader/geopackage/reader', function () {
       expect(feature.getGeometry().getCoordinates()).to.eql([4, 4]);
       const [polygon] = await reader.readIds([401], {});
       expect(polygon.getGeometry().getType()).to.equal('Polygon');
+    });
+
+    it('reads only the features that fit into maxBytes, but at least one', async function () {
+      const reader = await GeoPackageReader.open('sample.gpkg');
+      const {hits} = await reader.search([-1, -1, 40, 40], {
+        maxEstimate: 1000,
+      });
+      const one = await reader.read(hits, {maxBytes: 1});
+      expect(one.features).to.have.length(1);
+      expect(one.truncated).to.equal(true);
+      const all = await reader.read(hits, {});
+      expect(all.features).to.have.length(hits.length);
+      expect(all.truncated).to.equal(false);
+      const some = await reader.read(hits, {maxBytes: 2000});
+      expect(some.features.length).to.be.greaterThan(1);
+      expect(some.features.length).to.be.lessThan(hits.length);
+      expect(some.truncated).to.equal(true);
+    });
+
+    it('does not report missing features as truncated', async function () {
+      const reader = await GeoPackageReader.open('sample.gpkg');
+      const {features, truncated} = await reader.read([[84], [999999]], {
+        maxBytes: 1e6,
+      });
+      expect(features.map((f) => f.getId())).to.eql([84]);
+      expect(truncated).to.equal(false);
     });
 
     it('stops searching when the estimate exceeds the limit and returns cells', async function () {

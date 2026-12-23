@@ -581,15 +581,29 @@ class Database {
    * @return {Promise<Map<number, Array<Value>>>} The records by rowid, missing rows are omitted.
    */
   async getRows(rootPage, rowids, signal) {
+    return (await this.getRowsWithin(rootPage, rowids, Infinity, signal)).rows;
+  }
+
+  /**
+   * Reads rows of a table by rowid, like `getRows`, but only the first rows (by rowid) whose
+   * payloads fit into `maxBytes`, at least one.
+   * @param {number} rootPage The root page of the table.
+   * @param {Array<number>} rowids The rowids.
+   * @param {number} maxBytes The maximum size of the payloads in bytes.
+   * @param {AbortSignal} [signal] Aborts the requests.
+   * @return {Promise<{rows: Map<number, Array<Value>>, truncated: boolean}>} The records by rowid
+   * (missing rows are omitted) and whether rows were left out because of `maxBytes`.
+   */
+  async getRowsWithin(rootPage, rowids, maxBytes, signal) {
     const keys = Array.from(new Set(rowids)).sort((a, b) => a - b);
     /**
      * @type {Array<[number, Array<number>]>}
      */
     let groups = keys.length > 0 ? [[rootPage, keys]] : [];
     /**
-     * @type {Array<[number, Promise<Uint8Array>|Uint8Array]>}
+     * @type {Array<[number, number, function():(Promise<Uint8Array>|Uint8Array)]>}
      */
-    const payloads = [];
+    const cells = [];
     while (groups.length > 0) {
       const pages = await this.reader.getPages(
         groups.map((g) => g[0]),
@@ -629,30 +643,40 @@ class Database {
             add(page.right, list.slice(k));
           }
         } else if (page.type === LEAF_TABLE) {
-          this.collectLeafRows_(bytes, page.cells, list, payloads, signal);
+          this.collectLeafRows_(bytes, page.cells, list, cells, signal);
         } else {
           throw new Error(`Page ${pageNumber} is not a table B-tree page`);
         }
       });
       groups = Array.from(next);
     }
-    const result = new Map();
-    const resolved = await Promise.all(payloads.map((p) => p[1]));
-    payloads.forEach(([rowid], i) => {
-      result.set(rowid, decodeRecord(resolved[i], this.decoder_));
+    cells.sort((a, b) => a[0] - b[0]);
+    let count = 0;
+    for (let bytes = 0; count < cells.length; count++) {
+      bytes += cells[count][1];
+      if (bytes > maxBytes && count > 0) {
+        break;
+      }
+    }
+    const selected = cells.slice(0, count);
+    const resolved = await Promise.all(selected.map((cell) => cell[2]()));
+    const rows = new Map();
+    selected.forEach(([rowid], i) => {
+      rows.set(rowid, decodeRecord(resolved[i], this.decoder_));
     });
-    return result;
+    return {rows, truncated: count < cells.length};
   }
 
   /**
    * @param {Uint8Array} bytes The leaf page.
    * @param {Array<number>} cells The cell offsets.
    * @param {Array<number>} keys The sorted rowids to find.
-   * @param {Array<[number, Promise<Uint8Array>|Uint8Array]>} payloads Receives the payloads.
+   * @param {Array<[number, number, function():(Promise<Uint8Array>|Uint8Array)]>} found Receives
+   * the rowid, the payload size and a function that reads the payload of each row.
    * @param {AbortSignal} [signal] Aborts the requests.
    * @private
    */
-  collectLeafRows_(bytes, cells, keys, payloads, signal) {
+  collectLeafRows_(bytes, cells, keys, found, signal) {
     let low = 0;
     for (const key of keys) {
       let high = cells.length - 1;
@@ -667,9 +691,11 @@ class Database {
         } else if (rowid > key) {
           high = mid - 1;
         } else {
-          payloads.push([
+          const offset = pos + m;
+          found.push([
             rowid,
-            this.readPayload_(bytes, pos + m, size, true, signal),
+            size,
+            () => this.readPayload_(bytes, offset, size, true, signal),
           ]);
           low = mid + 1;
           break;

@@ -125,7 +125,10 @@ export default class GeoPackageReader {
       extent: /** @type {Extent|null} */ (extent),
       count: null,
       indexed: table.hasSpatialIndex(),
-      schema: columns.map((column) => ({name: column.name, type: column.type})),
+      schema: columns.map((column) => ({
+        name: column.name,
+        type: column.type,
+      })),
       table: table.name,
       tables: geopackage.getFeatureContents().map((content) => ({
         name: content.tableName,
@@ -182,14 +185,17 @@ export default class GeoPackageReader {
   /**
    * Reads the features of hits.
    * @param {Array<Array<number>>} hits The hits.
-   * @param {{signal?: AbortSignal}} options Options.
-   * @return {Promise<Array<Feature>>} The features.
+   * @param {{signal?: AbortSignal, maxBytes?: number}} options Options.
+   * @return {Promise<{features: Array<Feature>, truncated: boolean}>} The features, only of the
+   * first hits (by id) that fit into `maxBytes`, but at least one.
    */
-  read(hits, options) {
-    return this.readIds(
+  async read(hits, options) {
+    const {features, truncated} = await this.table_.getFeatures(
       hits.map((hit) => hit[0]),
-      options,
+      options.signal,
+      options.maxBytes,
     );
+    return {features: this.toFeatures_(features), truncated};
   }
 
   /**
@@ -199,7 +205,8 @@ export default class GeoPackageReader {
    * @return {Promise<Array<Feature>>} The features.
    */
   async readIds(ids, options) {
-    return this.toFeatures_(await this.table_.getFeatures(ids, options.signal));
+    const {features} = await this.table_.getFeatures(ids, options.signal);
+    return this.toFeatures_(features);
   }
 
   /**
