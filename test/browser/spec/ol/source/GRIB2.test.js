@@ -240,4 +240,108 @@ describe('ol/source/GRIB2', function () {
     expect(await waitForState(source)).to.equal('error');
     expect(source.getError().message).to.match(/limit is 50 bytes/);
   });
+
+  it('enforces the message size limit for cached messages', async function () {
+    serve({[URL]: bytes, [`${URL}.idx`]: IDX});
+    const first = new GRIB2({url: URL, message: {variable: 'VGRD'}});
+    expect(await waitForState(first), String(first.getError())).to.equal(
+      'ready',
+    );
+    first.dispose();
+    // The last message of the index file is read from the cache
+    const limit = messages[1].length - 1;
+    const second = new GRIB2({
+      url: URL,
+      message: {variable: 'VGRD'},
+      maxMessageBytes: limit,
+    });
+    expect(await waitForState(second)).to.equal('error');
+    expect(second.getError().message).to.match(
+      new RegExp(`limit is ${limit} bytes`),
+    );
+  });
+
+  it('reads the headers with a message size limit below the window size', async function () {
+    serve({[URL]: bytes});
+    expect(bytes.length).to.be.below(1024);
+    const source = new GRIB2({
+      url: URL,
+      message: {parameter: 1},
+      indexUrl: false,
+      maxMessageBytes: 1024,
+      worker: false,
+    });
+    expect(await waitForState(source), String(source.getError())).to.equal(
+      'ready',
+    );
+    expect(source.getField()).to.include({index: 1, parameter: 1});
+    source.dispose();
+  });
+
+  it('passes the properties of the index file and the headers to functions', async function () {
+    serve({[URL]: bytes, [`${URL}.idx`]: IDX});
+    const source = new GRIB2({
+      url: URL,
+      indexUrl: `${URL}.idx`,
+      message: (field) => field.variable === 'VGRD' && field.parameter === 2,
+      worker: false,
+    });
+    expect(await waitForState(source), String(source.getError())).to.equal(
+      'ready',
+    );
+    expect(source.getField()).to.include({
+      index: 2,
+      variable: 'VGRD',
+      parameter: 2,
+    });
+    source.dispose();
+  });
+
+  it('keeps loading a shared index file if another source is disposed', async function () {
+    serve({[URL]: bytes, [`${URL}.idx`]: IDX}, {[`${URL}.idx`]: 50});
+    const base = mock.fetch;
+    window.fetch = /** @type {*} */ (
+      (url, init = {}) =>
+        new Promise((resolve, reject) => {
+          init.signal?.addEventListener('abort', () =>
+            reject(init.signal.reason),
+          );
+          base(url, init).then(resolve, reject);
+        })
+    );
+    const options = {
+      url: URL,
+      indexUrl: `${URL}.idx`,
+      message: {variable: 'VGRD'},
+      worker: false,
+    };
+    const first = new GRIB2(options);
+    const second = new GRIB2(options);
+    first.dispose();
+    expect(await waitForState(second), String(second.getError())).to.equal(
+      'ready',
+    );
+    expect(second.getField()).to.include({index: 2, variable: 'VGRD'});
+    second.dispose();
+  });
+
+  it('uses the index options of each source', async function () {
+    serve({[URL]: bytes, [`${URL}.idx`]: IDX});
+    const first = new GRIB2({url: URL, indexUrl: false, worker: false});
+    expect(await waitForState(first), String(first.getError())).to.equal(
+      'ready',
+    );
+    first.dispose();
+    const second = new GRIB2({
+      url: URL,
+      indexUrl: `${URL}.idx`,
+      message: {variable: 'VGRD'},
+      worker: false,
+    });
+    expect(await waitForState(second), String(second.getError())).to.equal(
+      'ready',
+    );
+    expect(second.getField()).to.include({index: 2, variable: 'VGRD'});
+    second.dispose();
+  });
 });

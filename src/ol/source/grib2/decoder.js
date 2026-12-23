@@ -128,6 +128,8 @@ export async function decodeWithDefaultDecoder(bytes, layout, options = {}) {
     clearTimeout(idleTimer);
     const id = nextId++;
     try {
+      // The abort listener doesn't fire if the signal aborted while the worker was loading
+      options.signal?.throwIfAborted();
       return await new Promise((resolve, reject) => {
         pending.set(id, {resolve, reject});
         options.signal?.addEventListener('abort', () => {
