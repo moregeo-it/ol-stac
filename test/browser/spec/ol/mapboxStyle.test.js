@@ -199,6 +199,14 @@ describe('ol/mapboxStyle', function () {
         {source: 'data', layers: ['line']},
       ]);
     });
+
+    it('uses the source of the referenced layer for layers with ref', function () {
+      const style = createStyle();
+      style.layers[1] = {id: 'line', ref: 'fill'};
+      expect(getLayerGroups(style)).to.eql([
+        {source: 'data', layers: ['fill', 'line']},
+      ]);
+    });
   });
 
   describe('loadStyle', function () {

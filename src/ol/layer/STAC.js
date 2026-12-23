@@ -173,8 +173,8 @@ import LayerType from './type.js';
  * and the `data` of `geojson` sources.
  * Style assets with the role `default` are tried first, the first matching style is applied.
  * The style of the layer is kept if `getLayerOptions` sets one, or if the style can't be applied.
- * Style assets that are requested through `dataSources` are shown regardless of this option,
- * with the style sources that reference PMTiles or TileJSON links or GeoJSON assets of the same STAC entity.
+ * Style assets that are requested through `dataSources` are shown regardless of this option
+ * and of a style that `getLayerOptions` sets, with the style sources that reference PMTiles or TileJSON links or GeoJSON assets of the same STAC entity.
  * Other style sources are skipped.
  * @property {string|false} [styleWebfonts=false] Experimental: The URL template for loading the web fonts
  * that style assets use, see the `webfonts` option of
@@ -418,6 +418,12 @@ class STACLayer extends LayerGroup {
      * @private
      */
     this.abortController_ = new AbortController();
+
+    /**
+     * @type {globalThis.Map<string, Promise<Object>>}
+     * @private
+     */
+    this.styles_ = new Map();
 
     /**
      * @type {import("ol/layer/WebGLTile.js").Style|null}
@@ -1826,15 +1832,19 @@ class STACLayer extends LayerGroup {
       throw new Error(`Style asset ${asset.getKey()} has no absolute URL`);
     }
     const url = this.getRequestUrlFor_(styleUrl, asset);
-    if (this.httpRequestFn_) {
-      return await loadStyle(url, {
-        request: (u) => this.fetch_(u, 'text', asset),
-      });
+    let style = this.styles_.get(url);
+    if (!style) {
+      style = this.httpRequestFn_
+        ? loadStyle(url, {request: (u) => this.fetch_(u, 'text', asset)})
+        : loadStyle(url, {
+            headers: this.getRequestHeadersFor_(url, asset),
+            signal: this.abortController_.signal,
+          });
+      this.styles_.set(url, style);
+      style.catch(() => this.styles_.delete(url));
     }
-    return await loadStyle(url, {
-      headers: this.getRequestHeadersFor_(url, asset),
-      signal: this.abortController_.signal,
-    });
+    // Applying a style may change it
+    return structuredClone(await style);
   }
 
   /**

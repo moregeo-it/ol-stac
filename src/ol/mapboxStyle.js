@@ -232,19 +232,25 @@ export function findSource(glStyle, styleUrl, url, type) {
 /**
  * Groups consecutive style layers that use the same source, so that the
  * rendering order of the style is kept (like ol-mapbox-style's `apply` does).
- * Layers without source (e.g. `background`) are skipped.
+ * Layers without source (e.g. `background`) are skipped, layers with `ref` use the source of the referenced layer.
  * @param {Object} glStyle The style.
  * @return {Array<{source: string, layers: Array<string>}>} The groups.
  */
 export function getLayerGroups(glStyle) {
+  const byId = new Map(
+    glStyle.layers.filter(Boolean).map((glLayer) => [glLayer.id, glLayer]),
+  );
   const groups = [];
   let current = null;
   for (const glLayer of glStyle.layers) {
-    if (!glLayer || typeof glLayer.source !== 'string') {
+    const source = glLayer?.ref
+      ? byId.get(glLayer.ref)?.source
+      : glLayer?.source;
+    if (typeof source !== 'string') {
       continue;
     }
-    if (!current || current.source !== glLayer.source) {
-      current = {source: glLayer.source, layers: []};
+    if (!current || current.source !== source) {
+      current = {source, layers: []};
       groups.push(current);
     }
     current.layers.push(glLayer.id);

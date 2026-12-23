@@ -2539,6 +2539,22 @@ describe('ol/layer/STAC', function () {
       expect(captured[0]).to.eql({type: SourceType.PMTiles, url: PMTILES_URL});
     });
 
+    it('loads a style asset once for all layers', async function () {
+      const collection = createStyledCollection();
+      const group = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        dataSources: ['style', collection.links.at(-1)],
+      });
+      await waitFor(
+        () =>
+          group
+            .getLayersArray()
+            .filter((layer) => layer instanceof VectorTileLayer).length === 2,
+      );
+      expect(getStyleRequests()).to.have.length(1);
+    });
+
     async function getStyledLayers(group) {
       await waitFor(() =>
         group.getLayersArray().some((l) => l.get('mapbox-layers')),
