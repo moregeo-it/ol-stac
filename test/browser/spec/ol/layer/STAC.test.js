@@ -1,9 +1,12 @@
 import Map from 'ol/Map.js';
 import View from 'ol/View.js';
 import TileLayer from 'ol/layer/Tile.js';
+import VectorLayer from 'ol/layer/Vector.js';
 import VectorTileLayer from 'ol/layer/VectorTile.js';
-import {transformExtent} from 'ol/proj.js';
+import {get as getProjection, transformExtent} from 'ol/proj.js';
+import Cluster from 'ol/source/Cluster.js';
 import GeoTIFF from 'ol/source/GeoTIFF.js';
+import VectorSource from 'ol/source/Vector.js';
 import XYZ from 'ol/source/XYZ.js';
 import create from 'stac-js';
 import RangeLoader from '../../../../../src/ol/featureloader/RangeLoader.js';
@@ -2284,7 +2287,7 @@ describe('ol/layer/STAC', function () {
     });
   });
 
-  describe('FlatGeobuf loaders', function () {
+  describe('loaders of FlatGeobuf and GeoPackage assets', function () {
     let disposed;
 
     beforeEach(function () {
@@ -2295,14 +2298,20 @@ describe('ol/layer/STAC', function () {
       disposed.mockRestore();
     });
 
-    async function createGroup() {
+    const assets = {
+      FlatGeobuf: {
+        href: 'https://example.com/data.fgb',
+        type: 'application/vnd.fgb',
+      },
+      GeoPackage: {
+        href: 'https://example.com/data.gpkg',
+        type: 'application/geopackage+sqlite3',
+      },
+    };
+
+    async function createGroup(asset) {
       const group = new STAC({
-        data: createItem({
-          data: {
-            href: 'https://example.com/data.fgb',
-            type: 'application/vnd.fgb',
-          },
-        }),
+        data: createItem({data: asset}),
         dataSources: ['data'],
       });
       await waitFor(() =>
@@ -2311,26 +2320,27 @@ describe('ol/layer/STAC', function () {
       return group;
     }
 
-    it('are disposed with their layers', async function () {
-      const group = await createGroup();
-      expect(disposed).not.toHaveBeenCalled();
-      await group.setDataSources([]);
-      expect(disposed).toHaveBeenCalledTimes(1);
+    Object.entries(assets).forEach(([name, asset]) => {
+      it(`are disposed with their layers for ${name}`, async function () {
+        const group = await createGroup(asset);
+        expect(disposed).not.toHaveBeenCalled();
+        await group.setDataSources([]);
+        expect(disposed).toHaveBeenCalledTimes(1);
+      });
+
+      it(`are disposed with the STAC layer for ${name}`, async function () {
+        const group = await createGroup(asset);
+        group.dispose();
+        expect(disposed).toHaveBeenCalledTimes(1);
+      });
     });
 
     it('pass the options for vector files to children', async function () {
       const calls = [];
       const group = new STAC({
         data: createCollection(),
-        children: [
-          createItem({
-            data: {
-              href: 'https://example.com/data.fgb',
-              type: 'application/vnd.fgb',
-            },
-          }),
-        ],
-        flatGeobufMaxFeatures: 123,
+        children: [createItem({data: assets.FlatGeobuf})],
+        vectorMaxFeatures: 123,
         vectorOverview: 'none',
         getSourceOptions(type, options) {
           calls.push(options);
@@ -2369,11 +2379,141 @@ describe('ol/layer/STAC', function () {
       expect(overview.getMinZoom()).to.equal(3);
       expect(overview.getExtent()).to.eql([0, 0, 10, 10]);
     });
+  });
 
-    it('are disposed with the STAC layer', async function () {
-      const group = await createGroup();
-      group.dispose();
-      expect(disposed).toHaveBeenCalledTimes(1);
+  describe('GeoPackage assets', function () {
+    const GPKG = {
+      href: 'https://example.com/sample.gpkg',
+      type: 'application/geopackage+sqlite3',
+    };
+
+    const dataLayers = (group) =>
+      group.getLayersArray().filter((l) => !l.get('bounds'));
+
+    it('are only recognized by media type', async function () {
+      const group = new STAC({
+        data: createItem({
+          a: {
+            href: 'https://example.com/a.gpkg',
+            type: 'application/x-sqlite3',
+          },
+          b: {href: 'https://example.com/b.gpkg'},
+        }),
+        dataSources: ['a', 'b'],
+      });
+      await group.updateLayers();
+      expect(dataLayers(group)).to.have.length(0);
+    });
+
+    it('are not shown by default', async function () {
+      const group = new STAC({data: createItem({data: GPKG})});
+      await group.updateLayers();
+      expect(dataLayers(group)).to.have.length(0);
+    });
+
+    it('are shown if requested', async function () {
+      const calls = [];
+      const group = new STAC({
+        data: createItem({data: GPKG}),
+        dataSources: ['data'],
+        vectorOverview: 'none',
+        getSourceOptions(type, options) {
+          calls.push({type, options: Object.assign({}, options)});
+          return Object.assign(options, {table: 'points'});
+        },
+      });
+      await waitFor(() => dataLayers(group).length);
+      const layer = dataLayers(group)[0];
+      expect(layer).to.be.instanceOf(VectorLayer);
+      expect(layer.getSource()).to.be.instanceOf(VectorSource);
+      expect(layer.get('stac').getKey()).to.equal('data');
+      expect(calls).to.have.length(1);
+      expect(calls[0].type).to.equal(SourceType.GeoPackage);
+      expect(calls[0].options.url).to.equal(GPKG.href);
+    });
+
+    it('show clusters instead of samples', async function () {
+      const overviewLayers = async (vectorOverview) => {
+        const group = new STAC({
+          data: createItem({data: GPKG}),
+          dataSources: ['data'],
+          vectorOverview,
+        });
+        await waitFor(() => dataLayers(group).length);
+        return group.getLayersArray().filter((l) => l.get('overview'));
+      };
+      const layers = await overviewLayers(10);
+      expect(layers).to.have.length(1);
+      expect(layers[0].getSource()).to.be.instanceOf(Cluster);
+      expect(await overviewLayers(0)).to.have.length(0);
+    });
+  });
+
+  describe('requests for FlatGeobuf and GeoPackage assets', function () {
+    let fetchStub;
+
+    beforeEach(function () {
+      fetchStub = vi
+        .spyOn(window, 'fetch')
+        .mockImplementation(() =>
+          Promise.resolve(new Response('', {status: 401})),
+        );
+    });
+
+    afterEach(function () {
+      fetchStub.mockRestore();
+      fetchStub = null;
+    });
+
+    const assets = {
+      FlatGeobuf: {
+        href: 'https://example.com/data.fgb',
+        type: 'application/vnd.fgb',
+      },
+      GeoPackage: {
+        href: 'https://example.com/data.gpkg',
+        type: 'application/geopackage+sqlite3',
+      },
+    };
+
+    Object.entries(assets).forEach(([name, asset]) => {
+      it(`carry the request URL and headers for ${name}`, async function () {
+        const group = new STAC({
+          data: createItem({data: asset}),
+          dataSources: ['data'],
+          vectorOverview: 'none',
+          getRequestUrl: (ref, url) =>
+            url === asset.href ? `${url}?token=1` : null,
+          getRequestHeaders: (ref, url) =>
+            url === `${asset.href}?token=1` ? AUTH_HEADERS : null,
+          // The requests of a worker can't be observed
+          getSourceOptions: (type, options) =>
+            Object.assign(options, {worker: false, loadDelay: 0}),
+        });
+        group.on('error', () => {});
+        const dataLayers = () =>
+          group.getLayersArray().filter((l) => !l.get('bounds'));
+        await waitFor(() => dataLayers().length);
+        const source = dataLayers()[0].getSource();
+        let failed = false;
+        source.once('featuresloaderror', () => (failed = true));
+        source.loadFeatures(
+          [172, -42, 175, -39],
+          0.001,
+          getProjection('EPSG:4326'),
+        );
+        await waitFor(() => failed);
+        const requests = fetchStub.mock.calls.filter(([url]) =>
+          String(url).startsWith(asset.href),
+        );
+        expect(requests.length).to.be.greaterThan(0);
+        requests.forEach(([url, init]) => {
+          expect(url).to.equal(`${asset.href}?token=1`);
+          expect(init.headers.Authorization).to.equal(
+            AUTH_HEADERS.Authorization,
+          );
+        });
+      });
     });
   });
 });

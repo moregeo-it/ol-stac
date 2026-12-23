@@ -5,7 +5,7 @@ shortdesc: Rendering a STAC Item with FlatGeobuf assets
 docs: >
   Geometry and FlatGeobuf Assets from SpatioTemporal Asset Catalog (STAC) Items can be rendered as layer group.
   The features are loaded for the visible map extent only, through HTTP range requests in a web worker.
-  Views with more than twice the number of features set in `flatGeobufMaxFeatures` are not loaded, cluster markers
+  Views with more than twice the number of features set in `vectorMaxFeatures` are not loaded, cluster markers
   show where the features are instead (see `vectorOverview`). The `loadlimit` event reports why a view isn't
   loaded completely. Zoom in to see the features.
 tags: "stac, stac item, flatgeobuf, assets"

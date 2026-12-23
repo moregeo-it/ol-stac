@@ -38,6 +38,10 @@ import {
   flatGeobufMediaTypes,
 } from '../featureloader/flatgeobuf.js';
 import {
+  createGeoPackageLoader,
+  geoPackageMediaTypes,
+} from '../featureloader/geopackage.js';
+import {
   createImageLoadFunction,
   createTileLoadFunction,
   createVectorTileLoadFunction,
@@ -118,13 +122,16 @@ import LayerType from './type.js';
  * @property {Options} [childrenOptions={}] The the given children, apply the given options.
  * By default, the children inherit the following options from this layer: `crossOrigin`, `collectionStyle` (as `boundsStyle`),
  * `displayGeoTiffByDefault`, `displayOverview`, `displayPreview`, `displayFootprint`, `useTileLayerAsFallback`,
- * `buildTileUrlTemplate`, `maxDisplayPixels`, `flatGeobufMaxFeatures`, `vectorOverview`, `getSourceOptions`,
+ * `buildTileUrlTemplate`, `maxDisplayPixels`, `vectorMaxFeatures`, `vectorOverview`, `getSourceOptions`,
  * `getLayerOptions`, `getRequestHeaders`, `getRequestUrl` and `httpRequestFn`.
  * @property {Array<string|Asset|Link|Object>|null} [dataSources=null] The assets and web map links to be rendered.
  * This can be an array of Asset objects, Link objects, or strings corresponding to asset keys.
  * Plain objects are converted to Links (if they have a `rel`) or Assets.
  * The data sources are rendered in the given order, i.e. the last one is rendered on top.
  * null shows the default visualization, an empty array shows no data source.
+ * GeoPackage assets (experimental, vector features only) are never part of the default
+ * visualization and are only shown if they are listed here; their loader is configured
+ * with `SourceType.GeoPackage` in `getSourceOptions`, e.g. to choose the `table`.
  * @property {Array<string|Asset>|null} [assets=null] Deprecated, use `dataSources` instead.
  * @property {Array<number|string>} [bands] The bands to show. One-based index of the band, or the name of the band.
  * @property {function(SourceType, SourceOptions, (Asset|Link)):(SourceOptions|Promise<SourceOptions>)} [getSourceOptions]
@@ -158,8 +165,8 @@ import LayerType from './type.js';
  * Larger assets are not chosen for the default visualization, and selecting one explicitly through `dataSources`
  * reports an error through the `error` event (or renders through the tile server if `buildTileUrlTemplate`
  * and `useTileLayerAsFallback` are set). Set to `Infinity` to display assets of any size.
- * @property {number} [flatGeobufMaxFeatures=10000] The maximum number of features to load from a
- * FlatGeobuf asset for the current map view. Features are loaded per map view (extent) through the
+ * @property {number} [vectorMaxFeatures=10000] The maximum number of features to load from a
+ * FlatGeobuf or GeoPackage asset for the current map view. Features are loaded per map view (extent) through the
  * spatial index of the file. Views with far more features are not loaded (see `vectorOverview`),
  * and loading stops once the limit is reached. Loading resumes when the map view changes, e.g. when
  * zooming in. A `loadlimit` event reports the limit that was hit.
@@ -167,7 +174,9 @@ import LayerType from './type.js';
  * @property {import("./overview.js").OverviewMode} [vectorOverview='clusters'] How vector files without
  * overviews (e.g. FlatGeobuf) are shown in views with too many features to load: as markers with the
  * number of features (`clusters`), as a heatmap (`heatmap`) or not at all (`none` or `0`). A number shows
- * up to this number of the features as samples, which needs about one request per feature.
+ * up to this number of the features as samples, at most 50 for FlatGeobuf (100 requests per view).
+ * GeoPackage provides no samples, as they cost too much for what they show (see `RangeLoader#getSamples`),
+ * so it shows the default (`clusters`) instead. For GeoPackage, the numbers are estimated.
  * The overview uses the opacity, extent and zoom and resolution limits of the layer from `getLayerOptions`.
  * @property {string|boolean|Array<Link|string>} [displayWebMapLink=false] Allow to display a layer
  * based on the information provided through the web map links extension.
@@ -395,7 +404,7 @@ class STACLayer extends LayerGroup {
      * @type {number}
      * @private
      */
-    this.flatGeobufMaxFeatures_ = options.flatGeobufMaxFeatures;
+    this.vectorMaxFeatures_ = options.vectorMaxFeatures;
 
     /**
      * @type {import("./overview.js").OverviewMode}
@@ -842,7 +851,7 @@ class STACLayer extends LayerGroup {
         useTileLayerAsFallback: this.useTileLayerAsFallback_,
         buildTileUrlTemplate: this.buildTileUrlTemplate_,
         maxDisplayPixels: this.maxDisplayPixels_,
-        flatGeobufMaxFeatures: this.flatGeobufMaxFeatures_,
+        vectorMaxFeatures: this.vectorMaxFeatures_,
         vectorOverview: this.vectorOverview_,
         getSourceOptions: this.getSourceOptions_,
         getLayerOptions: this.getLayerOptions_,
@@ -1541,27 +1550,55 @@ class STACLayer extends LayerGroup {
    * @private
    */
   async addFlatGeobuf_(asset) {
+    return await this.addRangeVector_(
+      asset,
+      SourceType.FlatGeobuf,
+      createFlatGeobufLoader,
+      50,
+    );
+  }
+
+  /**
+   * @param {Asset} [asset] A STAC Asset
+   * @return {Promise<Layer|undefined>} Resolves with a Layer or undefined when complete.
+   * @private
+   */
+  async addGeoPackage_(asset) {
+    return await this.addRangeVector_(
+      asset,
+      SourceType.GeoPackage,
+      createGeoPackageLoader,
+      0,
+    );
+  }
+
+  /**
+   * Adds a vector layer for a file that is read through HTTP range requests.
+   * @param {Asset} asset A STAC Asset
+   * @param {SourceType} sourceType The source type for `getSourceOptions`.
+   * @param {function(Object):import('../featureloader/RangeLoader.js').default} createLoader Creates the loader.
+   * @param {number} maxSamples The maximum number of samples, for about 100 requests per view (0 for none).
+   * @return {Promise<Layer|undefined>} Resolves with a Layer or undefined when complete.
+   * @private
+   */
+  async addRangeVector_(asset, sourceType, createLoader, maxSamples) {
     try {
       const url = this.getRequestUrlFor_(asset.getAbsoluteUrl(), asset);
       /**
-       * @type {import('../source/type.js').FlatGeobufOptions}
+       * @type {import('../source/type.js').FlatGeobufOptions|import('../source/type.js').GeoPackageOptions}
        */
       let options = {
         url,
         headers: this.getRequestHeadersFor_(url, asset) || undefined,
-        maxFeatures: this.flatGeobufMaxFeatures_,
         projection: await getProjection(asset),
         attributions: this.getAttributionFor_(asset),
+        maxFeatures: this.vectorMaxFeatures_,
       };
       if (this.getSourceOptions_) {
         // @ts-ignore
-        options = await this.getSourceOptions_(
-          SourceType.FlatGeobuf,
-          options,
-          asset,
-        );
+        options = await this.getSourceOptions_(sourceType, options, asset);
       }
-      const loader = createFlatGeobufLoader(options);
+      const loader = createLoader(options);
       const source = new VectorSource({
         loader: loader.loader,
         strategy: loader.strategy,
@@ -1593,9 +1630,13 @@ class STACLayer extends LayerGroup {
         ),
       );
       this.addLayer_(layer, asset);
-      if (this.vectorOverview_ !== 'none' && this.vectorOverview_ !== 0) {
+      let mode = this.vectorOverview_;
+      if (typeof mode === 'number' && mode > 0) {
+        mode = maxSamples > 0 ? Math.min(mode, maxSamples) : 'clusters';
+      }
+      if (mode !== 'none' && mode !== 0) {
         const overview = createOverviewLayer(loader, {
-          mode: this.vectorOverview_,
+          mode,
           style: this.collectionStyle_,
         });
         overview.setOpacity(overview.getOpacity() * layer.getOpacity());
@@ -1919,6 +1960,9 @@ class STACLayer extends LayerGroup {
         }
         if (ref.isType(flatGeobufMediaTypes)) {
           return await this.addFlatGeobuf_(ref);
+        }
+        if (ref.isType(geoPackageMediaTypes)) {
+          return await this.addGeoPackage_(ref);
         }
         if (ref.isType(geotiffMediaTypes)) {
           return await this.addGeoTiff_(ref);

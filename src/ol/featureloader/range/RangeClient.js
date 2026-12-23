@@ -104,9 +104,10 @@ export default class RangeClient {
    * @param {number} offset The offset.
    * @param {number} length The number of bytes.
    * @param {number} [minLength] The minimum number of bytes to request.
+   * @param {AbortSignal} [signal] Aborts the request, defaults to `signal`.
    * @return {Promise<Uint8Array>} The bytes, fewer at the end of the file.
    */
-  async read(offset, length, minLength = length) {
+  async read(offset, length, minLength = length, signal = this.signal) {
     const available = Math.min(length, this.size - offset);
     const cached = this.fromCache_(offset, Math.max(0, available));
     if (cached) {
@@ -120,7 +121,7 @@ export default class RangeClient {
     // Chromium's HTTP cache serializes parallel range requests to the same URL
     const response = await fetch(this.url, {
       headers,
-      signal: this.signal,
+      signal,
       cache: 'no-store',
     });
     let bytes;
