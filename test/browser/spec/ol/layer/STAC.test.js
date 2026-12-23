@@ -3094,7 +3094,6 @@ describe('ol/layer/STAC', function () {
       expect(overview.getMinZoom()).to.equal(3);
       expect(overview.getExtent()).to.eql([0, 0, 10, 10]);
     });
-
   });
 
   describe('GeoPackage assets', function () {
