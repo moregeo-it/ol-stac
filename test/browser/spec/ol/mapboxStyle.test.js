@@ -360,6 +360,35 @@ describe('ol/mapboxStyle', function () {
       expect(layers[0].getSource()).to.be.instanceOf(VectorTileSource);
     });
 
+    it('applies the style to groups that start with a layer with ref', async function () {
+      const style = createStyle();
+      style.sources.other = {type: 'vector', url: 'pmtiles://../other.pmtiles'};
+      style.layers[1] = {
+        id: 'other',
+        type: 'line',
+        source: 'other',
+        'source-layer': 'other',
+      };
+      style.layers.push({
+        id: 'outline',
+        ref: 'fill',
+        paint: {'fill-outline-color': '#000000'},
+      });
+      const errors = [];
+      const layers = await createLayers(style, {
+        styleUrl: STYLE_URL,
+        createSource: (url, id) =>
+          id === 'data' ? createVectorTileSource() : null,
+        onError: (error) => errors.push(error),
+      });
+      expect(errors).to.have.length(0);
+      expect(layers.map((layer) => layer.get('mapbox-layers'))).to.eql([
+        ['fill'],
+        ['outline'],
+      ]);
+      expect(layers[1].getStyle()).not.to.equal(createDefaultStyle);
+    });
+
     it('creates vector layers for GeoJSON sources', async function () {
       const style = createStyle();
       style.sources.data = {type: 'geojson', data: '../data.geojson'};

@@ -229,6 +229,40 @@ export function findSource(glStyle, styleUrl, url, type) {
   return null;
 }
 
+const REF_PROPERTIES = [
+  'type',
+  'source',
+  'source-layer',
+  'minzoom',
+  'maxzoom',
+  'filter',
+  'layout',
+];
+
+/**
+ * Copies the properties that layers with `ref` inherit from the referenced layer.
+ * @param {Array<Object>} layers The style layers.
+ * @return {Array<Object>} The layers.
+ */
+function derefLayers(layers) {
+  const byId = new Map(
+    layers.filter(Boolean).map((glLayer) => [glLayer.id, glLayer]),
+  );
+  return layers.map((glLayer) => {
+    const ref = glLayer?.ref && byId.get(glLayer.ref);
+    if (!ref) {
+      return glLayer;
+    }
+    const resolved = Object.assign({}, glLayer);
+    for (const key of REF_PROPERTIES) {
+      if (!(key in resolved) && key in ref) {
+        resolved[key] = ref[key];
+      }
+    }
+    return resolved;
+  });
+}
+
 /**
  * Groups consecutive style layers that use the same source, so that the
  * rendering order of the style is kept (like ol-mapbox-style's `apply` does).
@@ -237,15 +271,10 @@ export function findSource(glStyle, styleUrl, url, type) {
  * @return {Array<{source: string, layers: Array<string>}>} The groups.
  */
 export function getLayerGroups(glStyle) {
-  const byId = new Map(
-    glStyle.layers.filter(Boolean).map((glLayer) => [glLayer.id, glLayer]),
-  );
   const groups = [];
   let current = null;
-  for (const glLayer of glStyle.layers) {
-    const source = glLayer?.ref
-      ? byId.get(glLayer.ref)?.source
-      : glLayer?.source;
+  for (const glLayer of derefLayers(glStyle.layers)) {
+    const source = glLayer?.source;
     if (typeof source !== 'string') {
       continue;
     }
@@ -259,18 +288,23 @@ export function getLayerGroups(glStyle) {
 }
 
 /**
- * Removes the web fonts location from the style metadata unless web fonts are enabled.
+ * Resolves layers with `ref` and removes the web fonts location from the style metadata
+ * unless web fonts are enabled.
  * @param {Object} glStyle The style.
  * @param {string|false} webfonts The `webfonts` option.
  * @return {Object} The style to apply.
  */
 function prepareStyle(glStyle, webfonts) {
-  if (webfonts !== false || !glStyle.metadata?.['ol:webfonts']) {
-    return glStyle;
+  const style = Object.assign({}, glStyle);
+  if (Array.isArray(glStyle.layers)) {
+    // ol-mapbox-style reads the source of the first layer that is applied, which may have `ref`
+    style.layers = derefLayers(glStyle.layers);
   }
-  const metadata = Object.assign({}, glStyle.metadata);
-  delete metadata['ol:webfonts'];
-  return Object.assign({}, glStyle, {metadata});
+  if (webfonts === false && glStyle.metadata?.['ol:webfonts']) {
+    style.metadata = Object.assign({}, glStyle.metadata);
+    delete style.metadata['ol:webfonts'];
+  }
+  return style;
 }
 
 /**
