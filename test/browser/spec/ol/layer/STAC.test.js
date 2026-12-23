@@ -6,6 +6,7 @@ import {transformExtent} from 'ol/proj.js';
 import GeoTIFF from 'ol/source/GeoTIFF.js';
 import XYZ from 'ol/source/XYZ.js';
 import create from 'stac-js';
+import RangeLoader from '../../../../../src/ol/featureloader/RangeLoader.js';
 import STAC from '../../../../../src/ol/layer/STAC.js';
 import LayerType from '../../../../../src/ol/layer/type.js';
 import SourceType from '../../../../../src/ol/source/type.js';
@@ -2280,6 +2281,99 @@ describe('ol/layer/STAC', function () {
       await waitFor(() => errors.length > 0);
       expect(errors[0].name).to.equal('DisplayLimitError');
       expect(errors[0].asset).to.equal(group.getDataSources()[0]);
+    });
+  });
+
+  describe('FlatGeobuf loaders', function () {
+    let disposed;
+
+    beforeEach(function () {
+      disposed = vi.spyOn(RangeLoader.prototype, 'disposeInternal');
+    });
+
+    afterEach(function () {
+      disposed.mockRestore();
+    });
+
+    async function createGroup() {
+      const group = new STAC({
+        data: createItem({
+          data: {
+            href: 'https://example.com/data.fgb',
+            type: 'application/vnd.fgb',
+          },
+        }),
+        dataSources: ['data'],
+      });
+      await waitFor(() =>
+        group.getLayersArray().some((l) => l.get('overview')),
+      );
+      return group;
+    }
+
+    it('are disposed with their layers', async function () {
+      const group = await createGroup();
+      expect(disposed).not.toHaveBeenCalled();
+      await group.setDataSources([]);
+      expect(disposed).toHaveBeenCalledTimes(1);
+    });
+
+    it('pass the options for vector files to children', async function () {
+      const calls = [];
+      const group = new STAC({
+        data: createCollection(),
+        children: [
+          createItem({
+            data: {
+              href: 'https://example.com/data.fgb',
+              type: 'application/vnd.fgb',
+            },
+          }),
+        ],
+        flatGeobufMaxFeatures: 123,
+        vectorOverview: 'none',
+        getSourceOptions(type, options) {
+          calls.push(options);
+          return options;
+        },
+      });
+      await waitFor(() => calls.length);
+      expect(calls[0].maxFeatures).to.equal(123);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(group.getLayersArray().some((l) => l.get('overview'))).to.equal(
+        false,
+      );
+    });
+
+    it('apply the layer options to the overview', async function () {
+      const group = new STAC({
+        data: createItem({
+          data: {
+            href: 'https://example.com/data.fgb',
+            type: 'application/vnd.fgb',
+          },
+        }),
+        dataSources: ['data'],
+        getLayerOptions: (type, options) =>
+          Object.assign(options, {
+            opacity: 0.5,
+            minZoom: 3,
+            extent: [0, 0, 10, 10],
+          }),
+      });
+      await waitFor(() =>
+        group.getLayersArray().some((l) => l.get('overview')),
+      );
+      const overview = group.getLayersArray().find((l) => l.get('overview'));
+      expect(overview.getOpacity()).to.be.closeTo(0.425, 1e-9);
+      expect(overview.getMinZoom()).to.equal(3);
+      expect(overview.getExtent()).to.eql([0, 0, 10, 10]);
+    });
+
+    it('are disposed with the STAC layer', async function () {
+      const group = await createGroup();
+      group.dispose();
+      expect(disposed).toHaveBeenCalledTimes(1);
     });
   });
 });

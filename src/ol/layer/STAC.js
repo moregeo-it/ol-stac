@@ -32,6 +32,11 @@ import {
 } from 'stac-js/src/mediatypes.js';
 import {URI, isObject} from 'stac-js/src/utils.js';
 import ErrorEvent from '../events/ErrorEvent.js';
+import LoadLimitEvent from '../events/LoadLimitEvent.js';
+import {
+  createFlatGeobufLoader,
+  flatGeobufMediaTypes,
+} from '../featureloader/flatgeobuf.js';
 import {
   createImageLoadFunction,
   createTileLoadFunction,
@@ -58,6 +63,7 @@ import {
   toContinuousBBox,
   toOlExtent,
 } from '../util.js';
+import {createOverviewLayer} from './overview.js';
 import LayerType from './type.js';
 /**
  * @typedef {import("ol/extent.js").Extent} Extent
@@ -112,8 +118,8 @@ import LayerType from './type.js';
  * @property {Options} [childrenOptions={}] The the given children, apply the given options.
  * By default, the children inherit the following options from this layer: `crossOrigin`, `collectionStyle` (as `boundsStyle`),
  * `displayGeoTiffByDefault`, `displayOverview`, `displayPreview`, `displayFootprint`, `useTileLayerAsFallback`,
- * `buildTileUrlTemplate`, `maxDisplayPixels`, `getSourceOptions`, `getLayerOptions`, `getRequestHeaders`,
- * `getRequestUrl` and `httpRequestFn`.
+ * `buildTileUrlTemplate`, `maxDisplayPixels`, `flatGeobufMaxFeatures`, `vectorOverview`, `getSourceOptions`,
+ * `getLayerOptions`, `getRequestHeaders`, `getRequestUrl` and `httpRequestFn`.
  * @property {Array<string|Asset|Link|Object>|null} [dataSources=null] The assets and web map links to be rendered.
  * This can be an array of Asset objects, Link objects, or strings corresponding to asset keys.
  * Plain objects are converted to Links (if they have a `rel`) or Assets.
@@ -152,6 +158,17 @@ import LayerType from './type.js';
  * Larger assets are not chosen for the default visualization, and selecting one explicitly through `dataSources`
  * reports an error through the `error` event (or renders through the tile server if `buildTileUrlTemplate`
  * and `useTileLayerAsFallback` are set). Set to `Infinity` to display assets of any size.
+ * @property {number} [flatGeobufMaxFeatures=10000] The maximum number of features to load from a
+ * FlatGeobuf asset for the current map view. Features are loaded per map view (extent) through the
+ * spatial index of the file. Views with far more features are not loaded (see `vectorOverview`),
+ * and loading stops once the limit is reached. Loading resumes when the map view changes, e.g. when
+ * zooming in. A `loadlimit` event reports the limit that was hit.
+ * Set to `Infinity` to always load all features, which may crash the browser for large files.
+ * @property {import("./overview.js").OverviewMode} [vectorOverview='clusters'] How vector files without
+ * overviews (e.g. FlatGeobuf) are shown in views with too many features to load: as markers with the
+ * number of features (`clusters`), as a heatmap (`heatmap`) or not at all (`none` or `0`). A number shows
+ * up to this number of the features as samples, which needs about one request per feature.
+ * The overview uses the opacity, extent and zoom and resolution limits of the layer from `getLayerOptions`.
  * @property {string|boolean|Array<Link|string>} [displayWebMapLink=false] Allow to display a layer
  * based on the information provided through the web map links extension.
  * If an array of links or link ids (property `id` in a Link Object) is provided, all corresponding layers will be shown.
@@ -232,6 +249,26 @@ function isVectorTileJSON(tileJSON) {
 }
 
 /**
+ * The loaders of the layers for vector files read through HTTP range requests,
+ * as disposing a layer doesn't dispose its source.
+ * @type {WeakMap<import("ol/layer/Base.js").default, import("../featureloader/RangeLoader.js").default>}
+ */
+const rangeLoaders = new WeakMap();
+
+/**
+ * Disposes a layer and its loader, and for groups the layers in them.
+ * @param {import("ol/layer/Base.js").default} layer The layer.
+ */
+function disposeLayer(layer) {
+  // Releases the WebGL contexts, browsers only allow a few of them
+  const layers = layer instanceof LayerGroup ? layer.getLayersArray() : [];
+  for (const l of [...layers, layer]) {
+    rangeLoaders.get(l)?.dispose();
+    l.dispose();
+  }
+}
+
+/**
  * @classdesc
  * Renders STAC entities such as STAC Items, Collections, Catalogs or lists of them as returned by APIs.
  * Catalogs have no spatial extent, so only their web map links and children can be shown.
@@ -241,6 +278,7 @@ function isVectorTileJSON(tileJSON) {
  * @fires sourceready
  * @fires layersready
  * @fires ErorEvent#event:error
+ * @fires LoadLimitEvent
  * @api
  */
 class STACLayer extends LayerGroup {
@@ -352,6 +390,18 @@ class STACLayer extends LayerGroup {
      * @private
      */
     this.displayOverview_ = options.displayOverview === false ? false : true;
+
+    /**
+     * @type {number}
+     * @private
+     */
+    this.flatGeobufMaxFeatures_ = options.flatGeobufMaxFeatures;
+
+    /**
+     * @type {import("./overview.js").OverviewMode}
+     * @private
+     */
+    this.vectorOverview_ = options.vectorOverview ?? 'clusters';
 
     /**
      * @type {string|boolean|Array<Link|string>}
@@ -792,6 +842,8 @@ class STACLayer extends LayerGroup {
         useTileLayerAsFallback: this.useTileLayerAsFallback_,
         buildTileUrlTemplate: this.buildTileUrlTemplate_,
         maxDisplayPixels: this.maxDisplayPixels_,
+        flatGeobufMaxFeatures: this.flatGeobufMaxFeatures_,
+        vectorOverview: this.vectorOverview_,
         getSourceOptions: this.getSourceOptions_,
         getLayerOptions: this.getLayerOptions_,
         getRequestHeaders: this.getRequestHeaders_,
@@ -1346,7 +1398,7 @@ class STACLayer extends LayerGroup {
   addLayer_(layer, data = null, zIndex = 0) {
     if (this.disposed) {
       // A removed group may still finish loading, don't keep its layers
-      layer.dispose();
+      disposeLayer(layer);
       return;
     }
     if (data) {
@@ -1416,11 +1468,7 @@ class STACLayer extends LayerGroup {
       const layer = layers.item(i);
       if (filter(layer)) {
         layers.removeAt(i);
-        // Releases the WebGL contexts, browsers only allow a few of them
-        if (layer instanceof LayerGroup) {
-          layer.getLayersArray().forEach((l) => l.dispose());
-        }
-        layer.dispose();
+        disposeLayer(layer);
       }
     }
   }
@@ -1481,6 +1529,84 @@ class STACLayer extends LayerGroup {
       );
       const layer = new VectorLayer(layerOptions);
       this.addLayer_(layer, asset);
+      return layer;
+    } catch (error) {
+      this.handleError_(error);
+    }
+  }
+
+  /**
+   * @param {Asset} [asset] A STAC Asset
+   * @return {Promise<Layer|undefined>} Resolves with a Layer or undefined when complete.
+   * @private
+   */
+  async addFlatGeobuf_(asset) {
+    try {
+      const url = this.getRequestUrlFor_(asset.getAbsoluteUrl(), asset);
+      /**
+       * @type {import('../source/type.js').FlatGeobufOptions}
+       */
+      let options = {
+        url,
+        headers: this.getRequestHeadersFor_(url, asset) || undefined,
+        maxFeatures: this.flatGeobufMaxFeatures_,
+        projection: await getProjection(asset),
+        attributions: this.getAttributionFor_(asset),
+      };
+      if (this.getSourceOptions_) {
+        // @ts-ignore
+        options = await this.getSourceOptions_(
+          SourceType.FlatGeobuf,
+          options,
+          asset,
+        );
+      }
+      const loader = createFlatGeobufLoader(options);
+      const source = new VectorSource({
+        loader: loader.loader,
+        strategy: loader.strategy,
+        attributions: options.attributions,
+      });
+      const layerOptions = await this.updateLayerOptions_(
+        LayerType.Vector,
+        {source, style: this.collectionStyle_},
+        asset,
+      );
+      const layer = new VectorLayer(layerOptions);
+      rangeLoaders.set(layer, loader);
+      loader.addEventListener('error', (event) =>
+        this.handleError_(
+          /** @type {import('../featureloader/RangeLoader.js').RangeLoaderEvent} */ (
+            event
+          ).error,
+        ),
+      );
+      loader.addEventListener('loadlimit', (event) =>
+        this.dispatchEvent(
+          new LoadLimitEvent(
+            /** @type {import('../featureloader/RangeLoader.js').RangeLoaderEvent} */ (
+              event
+            ).limit,
+            asset,
+            layer,
+          ),
+        ),
+      );
+      this.addLayer_(layer, asset);
+      if (this.vectorOverview_ !== 'none' && this.vectorOverview_ !== 0) {
+        const overview = createOverviewLayer(loader, {
+          mode: this.vectorOverview_,
+          style: this.collectionStyle_,
+        });
+        overview.setOpacity(overview.getOpacity() * layer.getOpacity());
+        overview.setExtent(layer.getExtent());
+        overview.setMinZoom(layer.getMinZoom());
+        overview.setMaxZoom(layer.getMaxZoom());
+        overview.setMinResolution(layer.getMinResolution());
+        overview.setMaxResolution(layer.getMaxResolution());
+        rangeLoaders.set(overview, loader);
+        this.addLayer_(overview, asset);
+      }
       return layer;
     } catch (error) {
       this.handleError_(error);
@@ -1791,6 +1917,9 @@ class STACLayer extends LayerGroup {
         if (ref.isType(geojsonMediaType)) {
           return await this.addGeoJson_(ref);
         }
+        if (ref.isType(flatGeobufMediaTypes)) {
+          return await this.addFlatGeobuf_(ref);
+        }
         if (ref.isType(geotiffMediaTypes)) {
           return await this.addGeoTiff_(ref);
         }
@@ -1840,6 +1969,15 @@ class STACLayer extends LayerGroup {
           const geozarr = data.getDefaultGeoFile('geozarr', true, false);
           if (geozarr) {
             layer = await this.addGeoZarr_(geozarr, true);
+          }
+        }
+        // Try to visualize the first FlatGeobuf
+        if (!layer) {
+          const fgb = data
+            .getAssets()
+            .find((asset) => asset.isType(flatGeobufMediaTypes));
+          if (fgb) {
+            layer = await this.addFlatGeobuf_(fgb);
           }
         }
         // Show web map links if available
@@ -2195,6 +2333,16 @@ class STACLayer extends LayerGroup {
     } catch (_) {
       return null;
     }
+  }
+
+  /**
+   * @override
+   */
+  disposeInternal() {
+    this.getLayersArray().forEach((layer) =>
+      rangeLoaders.get(layer)?.dispose(),
+    );
+    super.disposeInternal();
   }
 }
 
