@@ -4,8 +4,10 @@ import {
   getGeoTiffStyleFromAsset,
   getGeoZarrSourceOptionsFromAsset,
   getGeoZarrStyleFromAsset,
+  getGrib2StyleFromAsset,
   getSpecificWebMapUrl,
   isClassifiedGeoTiff,
+  isGrib2,
   olVersionAtLeast,
 } from '../../../../src/ol/util.js';
 
@@ -553,6 +555,38 @@ describe('ol/util', function () {
       expect(olVersionAtLeast('10.11.1', '10.11.1-dev')).toBe(true);
       expect(olVersionAtLeast('10.9.0', '10.8.1-dev')).toBe(false);
       expect(olVersionAtLeast('10.11.1', 'latest')).toBe(true);
+    });
+  });
+
+  describe('isGrib2', function () {
+    it('detects GRIB2 by media type', function () {
+      expect(isGrib2(getAsset({type: 'application/grib; edition=2'}))).toBe(
+        true,
+      );
+      expect(isGrib2(getAsset({type: 'application/wmo-GRIB2'}))).toBe(true);
+      expect(isGrib2(getAsset({type: 'application/grib; edition=1'}))).toBe(
+        false,
+      );
+      expect(isGrib2(getAsset({type: 'application/grib'}))).toBe(false);
+    });
+  });
+
+  describe('getGrib2StyleFromAsset', function () {
+    it('uses the render rescale of the field without band metadata', function () {
+      const asset = getAsset({
+        type: 'application/grib; edition=2',
+        renders: {
+          default: {
+            assets: ['data'],
+            rescale: [
+              [0, 1],
+              [0, 100],
+            ],
+          },
+        },
+      });
+      const style = JSON.stringify(getGrib2StyleFromAsset(asset, 1, [0, 50]));
+      expect(style).toContain('100');
     });
   });
 
