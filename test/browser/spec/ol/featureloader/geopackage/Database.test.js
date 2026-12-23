@@ -132,6 +132,41 @@ describe('ol/featureloader/geopackage/Database', function () {
       expect(columns[0].primaryKey).to.equal(true);
       expect(columns[2].virtual).to.equal(true);
     });
+
+    it('finds the columns of tables with parentheses in the name', function () {
+      const {columns} = parseCreateTable(
+        'CREATE TABLE "roads (2024)" (fid INTEGER PRIMARY KEY, geom LINESTRING)',
+      );
+      expect(columns.map((c) => c.name)).to.deep.equal(['fid', 'geom']);
+    });
+
+    it('reads literal default values', function () {
+      const {columns} = parseCreateTable(
+        "CREATE TABLE t (fid INTEGER PRIMARY KEY, a TEXT DEFAULT 'it''s', b INTEGER DEFAULT -5, c REAL DEFAULT 1.5e2, d BLOB DEFAULT X'CAFE', e BOOLEAN DEFAULT TRUE, f INTEGER DEFAULT 0x10, g TEXT DEFAULT NULL, h TEXT DEFAULT (lower('X')), i TEXT)",
+      );
+      const defaults = columns.map((c) => c.defaultValue);
+      expect(defaults.slice(0, 4)).to.deep.equal([null, "it's", -5, 150]);
+      expect(Array.from(defaults[4])).to.deep.equal([0xca, 0xfe]);
+      expect(defaults.slice(5)).to.deep.equal([1, 16, null, null, null]);
+    });
+  });
+
+  describe('toObject', function () {
+    it('fills in the defaults of columns that are missing in the record', function () {
+      const {columns} = parseCreateTable(
+        "CREATE TABLE t (fid INTEGER PRIMARY KEY, a TEXT DEFAULT 'x', b TEXT DEFAULT 'unknown', c INTEGER)",
+      );
+      const table = {
+        name: 't',
+        rootPage: 2,
+        columns,
+        rowidColumn: 0,
+        withoutRowid: false,
+      };
+      // A stored NULL keeps its value, b and c were added later
+      const object = Database.prototype.toObject(table, 7, [null, null]);
+      expect(object).to.deep.equal({fid: 7, a: null, b: 'unknown', c: null});
+    });
   });
 
   describe('reading a database', function () {
