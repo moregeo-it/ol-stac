@@ -405,13 +405,14 @@ export default class FlatGeobufReader {
    * Reads the features of hits.
    * @param {Array<Array<number>>} hits The hits: id, offset, length.
    * @param {{signal?: AbortSignal, maxBytes?: number}} options Options.
-   * @return {Promise<Array<Feature>>} The features in the coordinate reference system of the data,
-   * only of the first hits (in file order) that fit into `maxBytes`, but at least one.
+   * @return {Promise<{features: Array<Feature>, truncated: boolean}>} The features in the coordinate
+   * reference system of the data, only of the first hits (in file order) that fit into `maxBytes`, but at least one.
    */
   read(hits, options) {
-    return this.run_(options.signal, () =>
-      this.readHits_(hits, undefined, options.maxBytes),
-    );
+    return this.run_(options.signal, async () => {
+      const features = await this.readHits_(hits, undefined, options.maxBytes);
+      return {features, truncated: features.length < hits.length};
+    });
   }
 
   /**

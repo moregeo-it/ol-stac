@@ -42,7 +42,8 @@ describe('ol/featureloader/flatgeobuf/reader', function () {
     expect(result.skipped).to.equal(false);
     const ids = result.hits.map((hit) => hit[0]).sort((a, b) => a - b);
     expect(ids).to.eql([63, 64]);
-    const features = await reader.read(result.hits, {});
+    const {features, truncated} = await reader.read(result.hits, {});
+    expect(truncated).to.equal(false);
     expect(features.map((f) => f.get('name')).sort()).to.eql(['p63', 'p64']);
     expect(features.map((f) => f.getId()).sort()).to.eql([63, 64]);
   });
@@ -202,12 +203,17 @@ describe('ol/featureloader/flatgeobuf/reader', function () {
   it('reads only the features that fit into maxBytes, but at least one', async function () {
     serve(buildFlatGeobuf(createGrid(20, 20), 4));
     const reader = await FlatGeobufReader.open(URL);
-    const {hits} = await reader.search([-1, -1, 20, 20], {maxEstimate: 1000});
-    expect(await reader.read(hits, {maxBytes: 1})).to.have.length(1);
+    const {hits} = await reader.search([-1, -1, 20, 20], {
+      maxEstimate: 1000,
+    });
+    const one = await reader.read(hits, {maxBytes: 1});
+    expect(one.features).to.have.length(1);
+    expect(one.truncated).to.equal(true);
     const all = await reader.read(hits, {});
-    expect(all).to.have.length(400);
+    expect(all.features).to.have.length(400);
+    expect(all.truncated).to.equal(false);
     const some = await reader.read(hits, {maxBytes: 2000});
-    expect(some.length).to.be.greaterThan(1);
-    expect(some.length).to.be.lessThan(400);
+    expect(some.features.length).to.be.greaterThan(1);
+    expect(some.features.length).to.be.lessThan(400);
   });
 });

@@ -374,15 +374,22 @@ export class FeatureTable {
   /**
    * @param {Array<number>} ids The feature ids.
    * @param {AbortSignal} [signal] Aborts the requests.
-   * @return {Promise<Array<Feature>>} The features, sorted by id.
+   * @param {number} [maxBytes] Reads only the first features (by id) that fit, at least one.
+   * @return {Promise<{features: Array<Feature>, truncated: boolean}>} The features, sorted by id,
+   * and whether features were left out because of `maxBytes`.
    */
-  async getFeatures(ids, signal) {
-    const rows = await this.db_.getRows(this.table.rootPage, ids, signal);
+  async getFeatures(ids, signal, maxBytes = Infinity) {
+    const {rows, truncated} = await this.db_.getRowsWithin(
+      this.table.rootPage,
+      ids,
+      maxBytes,
+      signal,
+    );
     const features = [];
     for (const [id, record] of rows) {
       features.push(this.toFeature_(id, record));
     }
-    return features;
+    return {features, truncated};
   }
 
   /**
