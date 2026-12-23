@@ -557,6 +557,12 @@ class GeoPackage {
       `rtree_${table.name}_${column}_node`,
       signal,
     );
+    if (rtreeNodes && table.rowidColumn < 0) {
+      // The spatial index refers to the primary key, but rows can only be read by rowid
+      throw new Error(
+        `Table ${table.name} has a spatial index, but its primary key is no INTEGER PRIMARY KEY (rowid alias), which is not supported`,
+      );
+    }
     return new FeatureTable(this.db, table, column, content, info, rtreeNodes);
   }
 }

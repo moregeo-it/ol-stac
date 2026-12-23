@@ -30,6 +30,7 @@
  * @property {string} name The name.
  * @property {string} type The declared type (upper case).
  * @property {boolean} primaryKey Whether the column is the primary key.
+ * @property {boolean} descending Whether the column is declared as `PRIMARY KEY DESC`.
  * @property {boolean} virtual Whether the column is a virtual generated column (not stored).
  * @property {Value} defaultValue The literal default value, `null` for other defaults.
  */
@@ -275,13 +276,46 @@ function findOpeningParenthesis(sql) {
 }
 
 /**
+ * Replaces the text in quotes with spaces, so that keywords are only found outside of
+ * string literals and quoted names.
+ * @param {string} text The text.
+ * @return {string} The text, with the same length.
+ */
+function maskQuoted(text) {
+  let result = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c !== '"' && c !== "'" && c !== '`' && c !== '[') {
+      result += c;
+      continue;
+    }
+    const end = c === '[' ? ']' : c;
+    let j = i + 1;
+    while (j < text.length) {
+      if (text[j] === end) {
+        if (end !== ']' && text[j + 1] === end) {
+          j += 2;
+          continue;
+        }
+        break;
+      }
+      j++;
+    }
+    j = Math.min(j, text.length);
+    result += c + ' '.repeat(j - i - 1) + (j < text.length ? end : '');
+    i = j;
+  }
+  return result;
+}
+
+/**
  * Parses a literal default value, the only kind of default that columns added through
  * `ALTER TABLE ... ADD COLUMN` (and thus missing in older records) can have.
  * @param {string} rest The column definition after the name.
  * @return {Value} The value, `null` for `NULL` and other defaults.
  */
 function parseDefaultValue(rest) {
-  const match = /\bDEFAULT\b\s*/i.exec(rest);
+  const match = /\bDEFAULT\b\s*/i.exec(maskQuoted(rest));
   if (!match) {
     return null;
   }
@@ -341,6 +375,7 @@ export function parseCreateTable(sql) {
       continue;
     }
     const [name, rest] = readIdentifier(definition);
+    const bare = maskQuoted(rest);
     const typeMatch =
       /^(.*?)(?=\b(CONSTRAINT|PRIMARY|NOT|NULL|UNIQUE|CHECK|DEFAULT|COLLATE|REFERENCES|GENERATED|AS)\b|$)/i.exec(
         rest,
@@ -352,8 +387,10 @@ export function parseCreateTable(sql) {
     columns.push({
       name,
       type,
-      primaryKey: /\bPRIMARY\s+KEY\b/i.test(rest),
-      virtual: /\bAS\s*\(/i.test(rest) && !/\bSTORED\b/i.test(rest),
+      primaryKey: /\bPRIMARY\s+KEY\b/i.test(bare),
+      // `INTEGER PRIMARY KEY DESC` is no alias for the rowid in SQLite
+      descending: /\bPRIMARY\s+KEY\s+DESC\b/i.test(bare),
+      virtual: /\bAS\s*\(/i.test(bare) && !/\bSTORED\b/i.test(bare),
       defaultValue: parseDefaultValue(rest),
     });
   }
@@ -506,7 +543,10 @@ class Database {
     const {columns, withoutRowid} = parseCreateTable(entry.sql);
     const pks = columns.filter((c) => c.primaryKey);
     const rowidColumn =
-      pks.length === 1 && pks[0].type === 'INTEGER' && !withoutRowid
+      pks.length === 1 &&
+      pks[0].type === 'INTEGER' &&
+      !pks[0].descending &&
+      !withoutRowid
         ? columns.indexOf(pks[0])
         : -1;
     return {

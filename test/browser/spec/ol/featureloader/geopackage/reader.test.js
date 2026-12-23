@@ -79,6 +79,22 @@ describe('ol/featureloader/geopackage/reader', function () {
     it('rejects invalid geometry blobs', function () {
       expect(() => parseGeometry(new Uint8Array(10))).to.throw();
     });
+
+    it('rejects spatial indexes of tables whose primary key is no rowid alias', async function () {
+      const db = geopackage.db;
+      const getTable = db.getTable.bind(db);
+      db.getTable = async (name, signal) => {
+        const table = await getTable(name, signal);
+        return name === 'points' ? {...table, rowidColumn: -1} : table;
+      };
+      let error;
+      try {
+        await geopackage.getFeatureTable('points');
+      } catch (e) {
+        error = e;
+      }
+      expect(error?.message).to.match(/no INTEGER PRIMARY KEY/);
+    });
   });
 
   describe('GeoPackageReader', function () {

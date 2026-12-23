@@ -417,12 +417,23 @@ class HttpReader {
    */
   async acquire_(signal) {
     while (this.active_ >= this.maxConcurrency_) {
-      await new Promise((resolve) => this.waiting_.push(() => resolve()));
-      if (signal && signal.aborted) {
-        // Pass the free slot on
-        this.waiting_.shift()?.();
-        throwIfAborted(signal);
-      }
+      throwIfAborted(signal);
+      await new Promise((resolve, reject) => {
+        const cleanup = new AbortController();
+        const waiter = () => {
+          cleanup.abort();
+          resolve();
+        };
+        signal?.addEventListener(
+          'abort',
+          () => {
+            this.waiting_.splice(this.waiting_.indexOf(waiter), 1);
+            reject(signal.reason ?? new DOMException('Aborted', 'AbortError'));
+          },
+          {once: true, signal: cleanup.signal},
+        );
+        this.waiting_.push(waiter);
+      });
     }
     this.active_++;
   }
