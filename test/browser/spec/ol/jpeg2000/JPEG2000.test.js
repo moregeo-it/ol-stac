@@ -109,6 +109,29 @@ describe('ol/source/JPEG2000', () => {
     );
   });
 
+  it('uses the projection of the file with a given extent', async () => {
+    const xml = gml(
+      'urn:ogc:def:crs:EPSG::3857',
+      [400005, 5399995],
+      [
+        [10, 0],
+        [0, -10],
+      ],
+    );
+    source = new JPEG2000({
+      sources: [
+        {
+          url: 'memory.jp2',
+          loader: createLoader(jp2(codestream, [gmlBox(xml)])),
+        },
+      ],
+      extent: [0, 0, 640, 480],
+    });
+    await whenReady(source);
+    expect(source.getProjection().getCode()).toBe('EPSG:3857');
+    expect(source.getTileGrid().getExtent()).toEqual([0, 0, 640, 480]);
+  });
+
   it('decodes the tiles at full resolution', async () => {
     source = new JPEG2000({
       sources: [{url: 'memory.j2k', loader: createLoader(codestream)}],

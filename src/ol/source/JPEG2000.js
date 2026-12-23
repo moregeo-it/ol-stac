@@ -342,7 +342,8 @@ class JPEG2000Source extends DataTileSource {
    * Returns the number of pixels whose data is read to display the full extent:
    * the pixels of the coarsest resolution level, or of the full resolution if the
    * files don't allow to read the lower resolution levels separately (e.g. without
-   * PLT markers). Available once the source is ready.
+   * PLT markers). Available once the source is ready. Only the first tile is checked, so files
+   * whose other tiles are encoded differently may read more data than reported.
    * @return {number} The number of pixels.
    * @api
    */
@@ -482,20 +483,30 @@ class JPEG2000Source extends DataTileSource {
 
     let extent = this.extent_;
     let projection = this.getProjection();
-    if (!extent) {
-      const georeference = await this.getGeoreference_(infos[0].georeference);
-      if (georeference) {
-        const [x, y] = georeference.origin;
-        const [rx, ry] = georeference.resolution;
-        if (!(rx > 0 && ry < 0)) {
-          throw new Error('Only north-up images are supported');
+    if (needsGeoreference) {
+      let georeference = null;
+      try {
+        georeference = await this.getGeoreference_(infos[0].georeference);
+      } catch (error) {
+        // Only the projection is needed if the extent is given
+        if (!extent) {
+          throw error;
         }
-        extent = [x, y + ry * siz.height, x + rx * siz.width, y];
-        if (!projection && georeference.code) {
-          projection = await this.loadProjection_(georeference.code);
+      }
+      if (!extent) {
+        if (georeference) {
+          const [x, y] = georeference.origin;
+          const [rx, ry] = georeference.resolution;
+          if (!(rx > 0 && ry < 0)) {
+            throw new Error('Only north-up images are supported');
+          }
+          extent = [x, y + ry * siz.height, x + rx * siz.width, y];
+        } else {
+          extent = [0, 0, siz.width, siz.height];
         }
-      } else {
-        extent = [0, 0, siz.width, siz.height];
+      }
+      if (!projection && georeference?.code) {
+        projection = await this.loadProjection_(georeference.code);
       }
     }
     if (projection && projection !== this.getProjection()) {

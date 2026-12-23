@@ -137,7 +137,9 @@ export class DecoderPool {
       codestream.byteLength === codestream.buffer.byteLength
         ? codestream.buffer
         : codestream.slice().buffer;
-    return new Promise((resolve, reject) => {
+    /** @type {function(): void} */
+    let onAbort;
+    const promise = new Promise((resolve, reject) => {
       const job = {
         id: this.nextId_++,
         codestream: /** @type {ArrayBuffer} */ (buffer),
@@ -146,20 +148,23 @@ export class DecoderPool {
         reject,
         signal,
       };
-      signal?.addEventListener(
-        'abort',
-        () => {
-          const index = this.queue_.indexOf(job);
-          if (index >= 0) {
-            this.queue_.splice(index, 1);
-          }
-          reject(signal.reason);
-        },
-        {once: true},
-      );
+      onAbort = () => {
+        const index = this.queue_.indexOf(job);
+        if (index >= 0) {
+          this.queue_.splice(index, 1);
+        }
+        reject(signal.reason);
+      };
+      signal?.addEventListener('abort', onAbort, {once: true});
       this.queue_.push(job);
       this.next_();
     });
+    if (signal) {
+      // Long-lived signals would otherwise keep the decoded images alive
+      const unlisten = () => signal.removeEventListener('abort', onAbort);
+      promise.then(unlisten, unlisten);
+    }
+    return promise;
   }
 }
 
