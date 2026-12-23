@@ -31,6 +31,7 @@
  * @property {string} type The declared type (upper case).
  * @property {boolean} primaryKey Whether the column is the primary key.
  * @property {boolean} virtual Whether the column is a virtual generated column (not stored).
+ * @property {Value} defaultValue The literal default value, `null` for other defaults.
  */
 
 /**
@@ -255,12 +256,69 @@ function readIdentifier(text) {
 }
 
 /**
+ * @param {string} sql The SQL.
+ * @return {number} The index of the first opening parenthesis outside of quotes, -1 if none.
+ */
+function findOpeningParenthesis(sql) {
+  for (let i = 0; i < sql.length; i++) {
+    const c = sql[i];
+    if (c === '"' || c === "'" || c === '`' || c === '[') {
+      i = sql.indexOf(c === '[' ? ']' : c, i + 1);
+      if (i < 0) {
+        return -1;
+      }
+    } else if (c === '(') {
+      return i;
+    }
+  }
+  return -1;
+}
+
+/**
+ * Parses a literal default value, the only kind of default that columns added through
+ * `ALTER TABLE ... ADD COLUMN` (and thus missing in older records) can have.
+ * @param {string} rest The column definition after the name.
+ * @return {Value} The value, `null` for `NULL` and other defaults.
+ */
+function parseDefaultValue(rest) {
+  const match = /\bDEFAULT\b\s*/i.exec(rest);
+  if (!match) {
+    return null;
+  }
+  const text = rest.slice(match.index + match[0].length);
+  if (text[0] === "'") {
+    return readIdentifier(text)[0];
+  }
+  const blob = /^X'([0-9a-f]*)'/i.exec(text);
+  if (blob) {
+    return Uint8Array.from(blob[1].match(/../g) || [], (h) => parseInt(h, 16));
+  }
+  const number =
+    /^([+-]?)\s*(0x[0-9a-f]+|(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)/i.exec(
+      text,
+    );
+  if (number) {
+    const value = /^0x/i.test(number[2])
+      ? parseInt(number[2], 16)
+      : Number(number[2]);
+    return number[1] === '-' ? -value : value;
+  }
+  if (/^TRUE\b/i.test(text)) {
+    return 1;
+  }
+  if (/^FALSE\b/i.test(text)) {
+    return 0;
+  }
+  return null;
+}
+
+/**
  * Parses the column definitions of a `CREATE TABLE` statement.
  * @param {string} sql The SQL statement.
  * @return {{columns: Array<Column>, withoutRowid: boolean}} The columns.
  */
 export function parseCreateTable(sql) {
-  const open = sql.indexOf('(');
+  const open = findOpeningParenthesis(sql);
   const close = sql.lastIndexOf(')');
   if (open < 0 || close < open) {
     throw new Error('Unsupported CREATE TABLE statement');
@@ -296,6 +354,7 @@ export function parseCreateTable(sql) {
       type,
       primaryKey: /\bPRIMARY\s+KEY\b/i.test(rest),
       virtual: /\bAS\s*\(/i.test(rest) && !/\bSTORED\b/i.test(rest),
+      defaultValue: parseDefaultValue(rest),
     });
   }
   if (tablePrimaryKey !== null) {
@@ -475,7 +534,11 @@ class Database {
         return;
       }
       object[column.name] =
-        index === table.rowidColumn ? rowid : (record[i] ?? null);
+        index === table.rowidColumn
+          ? rowid
+          : i < record.length
+            ? record[i]
+            : column.defaultValue;
       i++;
     });
     return object;

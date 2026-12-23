@@ -100,6 +100,23 @@ describe('ol/featureloader/geopackage/reader', function () {
       expect(reader.stats.requests).to.be.greaterThan(0);
     });
 
+    it('leaves undefined geographic coordinates (srs_id 0) to the projection option', async function () {
+      const getFeatureTable = GeoPackage.prototype.getFeatureTable;
+      const spy = vi
+        .spyOn(GeoPackage.prototype, 'getFeatureTable')
+        .mockImplementation(async function (...args) {
+          const table = await getFeatureTable.apply(this, args);
+          table.srsId = 0;
+          return table;
+        });
+      try {
+        const reader = await GeoPackageReader.open('sample.gpkg');
+        expect(reader.info.crs).to.equal(null);
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
     it('opens the given table', async function () {
       const reader = await GeoPackageReader.open('sample.gpkg', {
         table: 'no_index',

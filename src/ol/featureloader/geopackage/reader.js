@@ -36,7 +36,8 @@ function toCrsInfo(srs) {
     return null;
   }
   if (srs.srsId === 0) {
-    return {code: 'EPSG:4326'};
+    // Undefined geographic coordinates: the `projection` option, or EPSG:4326
+    return null;
   }
   if (srs.srsId === -1) {
     // Undefined Cartesian coordinates

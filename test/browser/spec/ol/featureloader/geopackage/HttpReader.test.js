@@ -103,6 +103,31 @@ describe('ol/featureloader/geopackage/HttpReader', function () {
     expect(page[0]).to.equal(9);
   });
 
+  it('rejects the callers of a shared request on their own signal', async function () {
+    let release;
+    const released = new Promise((resolve) => (release = resolve));
+    const fetchRange = createRangeFetch(bytes);
+    stubFetch(async (url, init) => {
+      await released;
+      return fetchRange(url, init);
+    });
+    const reader = createPageReader('file.bin');
+    reader.setPageSize(512);
+    const first = reader.getPage(10);
+    const controller = new AbortController();
+    const second = reader.getPage(10, controller.signal);
+    controller.abort();
+    let error;
+    try {
+      await second;
+    } catch (e) {
+      error = e;
+    }
+    expect(error?.name).to.equal('AbortError');
+    release();
+    expect((await first)[0]).to.equal(9);
+  });
+
   it('fails if the server ignores range requests', async function () {
     let cancelled = false;
     stubFetch(

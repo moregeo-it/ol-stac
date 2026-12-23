@@ -39,6 +39,24 @@ function throwIfAborted(signal) {
 }
 
 /**
+ * Rejects once the signal aborts, without aborting the promise that other callers share.
+ * @param {Promise<Uint8Array>} promise The shared promise.
+ * @param {AbortSignal} signal The signal of this caller.
+ * @return {Promise<Uint8Array>} The promise of this caller.
+ */
+function abortable(promise, signal) {
+  return new Promise((resolve, reject) => {
+    throwIfAborted(signal);
+    const onAbort = () =>
+      reject(signal.reason ?? new DOMException('Aborted', 'AbortError'));
+    signal.addEventListener('abort', onAbort, {once: true});
+    promise
+      .finally(() => signal.removeEventListener('abort', onAbort))
+      .then(resolve, reject);
+  });
+}
+
+/**
  * @classdesc
  * Reads fixed-size pages of a remote file through HTTP range requests.
  * Pages are cached (least recently used pages are evicted first), concurrent
@@ -224,12 +242,13 @@ class HttpReader {
     const inflight = this.inflight_.get(page);
     if (inflight) {
       // Another (possibly aborted) caller requested the page already
-      return inflight.catch((error) => {
+      const shared = inflight.catch((error) => {
         if (isAbortError(error) && !(signal && signal.aborted)) {
           return this.getPage(page, signal, cache);
         }
         throw error;
       });
+      return signal ? abortable(shared, signal) : shared;
     }
     const promise = new Promise((resolve, reject) => {
       throwIfAborted(signal);
