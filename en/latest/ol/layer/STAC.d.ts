@@ -34,8 +34,8 @@ export type Options = {
      * The the given children, apply the given options.
      * By default, the children inherit the following options from this layer: `crossOrigin`, `collectionStyle` (as `boundsStyle`),
      * `displayGeoTiffByDefault`, `displayOverview`, `displayPreview`, `displayFootprint`, `useTileLayerAsFallback`,
-     * `buildTileUrlTemplate`, `maxDisplayPixels`, `getSourceOptions`, `getLayerOptions`, `getRequestHeaders`,
-     * `getRequestUrl` and `httpRequestFn`.
+     * `buildTileUrlTemplate`, `maxDisplayPixels`, `applyStyles`, `styleWebfonts`, `getSourceOptions`, `getLayerOptions`,
+     * `getRequestHeaders`, `getRequestUrl` and `httpRequestFn`.
      */
     childrenOptions?: Options | undefined;
     /**
@@ -113,6 +113,26 @@ export type Options = {
      * To disable the functionality set this to `false`.
      */
     displayWebMapLink?: string | boolean | any[] | undefined;
+    /**
+     * Applies Mapbox/MapLibre GL style assets (`application/vnd.mapbox.style+json`)
+     * to the PMTiles and TileJSON web map links and GeoJSON assets that are shown, if a style source references
+     * their URL (`url` of `vector` sources, also relative and with `pmtiles://`, or `data` of `geojson` sources).
+     * Style assets with the role `default` are tried first. A style that `getLayerOptions` sets is kept.
+     * Style assets in `dataSources` replace the style of the data that they reference (the last one wins),
+     * also if this option is disabled or `getLayerOptions` sets a style, and show the data if needed.
+     * Each style source gets its own layer, and of several sources that reference the same data only the first one is used.
+     * The applied and the automatic style asset are available through `layer.get('stacStyle')` and `layer.get('stacDefaultStyle')`.
+     */
+    applyStyles?: boolean | undefined;
+    /**
+     * The URL template for the web fonts of style assets, see the `webfonts` option of
+     * [ol-mapbox-style](https://github.com/openlayers/ol-mapbox-style#font-handling),
+     * e.g. `https://cdn.jsdelivr.net/npm/@fontsource/{font-family}/{fontweight}{-fontstyle}.css`.
+     * By default, no web fonts are loaded and only the fonts that the browser provides are used.
+     * If set, styles that specify their own font location (`ol:webfonts` metadata) load their fonts from there,
+     * which adds stylesheets from servers of their choice to the page.
+     */
+    styleWebfonts?: string | false | undefined;
     /**
      * The style for GeoTIFF and GeoZarr layers (WebGLTileLayer style).
      */
@@ -225,16 +245,13 @@ export type Options = {
     /**
      * Rewrites a URL before a request is made or a source is created, e.g. to append query
      * parameters for authentication (signed URLs, API keys). The function is called with the
-     * STAC Asset or Link that is shown (if available), the URL, and whether the URL is a
-     * tile URL template. It returns the new URL or `null` to keep the URL unchanged.
-     * The rewrite is applied to the initial source URL before `getSourceOptions` is called;
-     * templates discovered in fetched documents (TileJSON manifests, WMTS capabilities) are
-     * rewritten afterwards and are not passed to `getSourceOptions`.
-     * For tiled sources the tile URL template is rewritten, not the individual tile URLs.
-     * URL templates originate from XYZ web map links, TileJSON manifests, WMTS links
-     * (`uriTemplate`) and capabilities, and `buildTileUrlTemplate`. The returned URL must keep
-     * the template placeholders such as `{z}` unchanged, i.e. they must not be percent-encoded
-     * (e.g. through URL normalization).
+     * STAC Asset or Link that is shown (if available) and the URL. It returns the new URL or
+     * `null` to keep the URL unchanged.
+     * The rewrite is applied to the initial source URL before `getSourceOptions` is called.
+     * Tile URL templates (XYZ web map links, TileJSON manifests, WMTS links and capabilities,
+     * `buildTileUrlTemplate`) are not rewritten, instead each tile URL is rewritten once the
+     * placeholders are filled.
+     * The third argument `isTemplate` is deprecated and always `false`.
      */
     getRequestUrl?: ((arg0: (Asset | Link | STACObject | null), arg1: string, arg2: boolean) => (string | null)) | undefined;
 };
@@ -243,6 +260,9 @@ export type Options = {
  * Renders STAC entities such as STAC Items, Collections, Catalogs or lists of them as returned by APIs.
  * Catalogs have no spatial extent, so only their web map links and children can be shown.
  * The layers created by this LayerGroup all have a 'stac' value that can be retrieved using `layer.get('stac')`.
+ * Layers that are drawn with a style asset also have a 'stacStyle' value with the style asset,
+ * and a 'stacDefaultStyle' value with the style asset that is applied if no style is requested
+ * (see the `applyStyles` option).
  *
  * @extends LayerGroup
  * @fires sourceready
@@ -351,6 +371,33 @@ declare class STACLayer extends LayerGroup {
      */
     private useTileLayerAsFallback_;
     /**
+     * @type {boolean}
+     * @private
+     */
+    private applyStyles_;
+    /**
+     * @type {string|false}
+     * @private
+     */
+    private styleWebfonts_;
+    /**
+     * Aborts pending requests once the layer is disposed.
+     * @type {AbortController}
+     * @private
+     */
+    private abortController_;
+    /**
+     * @type {globalThis.Map<string, Promise<Object>>}
+     * @private
+     */
+    private styles_;
+    /**
+     * The layers whose style asset is requested through the data sources.
+     * @type {WeakSet<import("ol/layer/Base.js").default>}
+     * @private
+     */
+    private selectedStyleLayers_;
+    /**
      * @type {import("ol/layer/WebGLTile.js").Style|null}
      * @private
      */
@@ -430,10 +477,18 @@ declare class STACLayer extends LayerGroup {
      *
      * @param {string} url The URL that is requested.
      * @param {Asset|Link|STACObject|null} [ref] The STAC Asset or Link that is shown, if available.
-     * @param {boolean} [isTemplate] Whether the URL is a tile URL template with placeholders such as `{z}`.
      * @return {string} The rewritten URL, or the given URL if it is not rewritten.
      */
-    getRequestUrlFor_(url: string, ref?: Asset | Link | STACObject | null, isTemplate?: boolean): string;
+    getRequestUrlFor_(url: string, ref?: Asset | Link | STACObject | null): string;
+    /**
+     * Rewrites each tile URL of the given source based on the `getRequestUrl` option,
+     * once the placeholders are filled.
+     *
+     * @param {import("ol/source/UrlTile.js").default} source The tile source.
+     * @param {Asset|Link|STACObject|null} ref The STAC Asset or Link that is shown, if available.
+     * @param {string|null} [baseUrl] The URL to resolve relative tile URLs against.
+     */
+    rewriteTileUrls_(source: import("ol/source/UrlTile.js").default, ref: Asset | Link | STACObject | null, baseUrl?: string | null): void;
     /**
      * Returns the HTTP headers to send for the given URL, based on the
      * `getRequestHeaders` option.
@@ -531,6 +586,14 @@ declare class STACLayer extends LayerGroup {
      */
     addLayerForLink(link: Link): Promise<Array<Layer> | undefined>;
     /**
+     * Creates the sources for a web map link.
+     * @param {Link} link A web map link
+     * @return {Promise<{sources: Array<import("ol/source/Source.js").default>, sourceBounds: globalThis.Map<import("ol/source/Source.js").default, Array<number>>}|undefined>}
+     * The sources and the bounding boxes (WGS84) that they declare, or undefined if the link can't be shown.
+     * @private
+     */
+    private createSourcesForLink_;
+    /**
      * @param {Asset} [asset] A STAC Asset
      * @param {boolean} [autoDisplay] Whether the asset was chosen automatically
      * (not explicitly requested): skip it silently instead of reporting an
@@ -577,6 +640,13 @@ declare class STACLayer extends LayerGroup {
      */
     private getDataSourcePosition_;
     /**
+     * @param {import("ol/layer/Base.js").default} layer The layer.
+     * @return {number} The position of the layer's data in the requested data sources,
+     * otherwise of its style asset (for data that is only shown for a requested style), or -1.
+     * @private
+     */
+    private getLayerPosition_;
+    /**
      * Removes (and disposes) the layers that match the filter.
      * @param {function(import("ol/layer/Base.js").default):boolean} filter The filter.
      * @private
@@ -593,6 +663,13 @@ declare class STACLayer extends LayerGroup {
      * @private
      */
     private addGeoJson_;
+    /**
+     * Loads a GeoJSON asset and creates the options for a vector layer.
+     * @param {Asset} asset The GeoJSON asset.
+     * @return {Promise<import("ol/layer/Vector.js").Options>} The vector layer options.
+     * @private
+     */
+    private getGeoJsonAssetLayerOptions_;
     /**
      * Creates the options for a GeoJSON vector layer from the given GeoJSON object.
      *
@@ -633,6 +710,121 @@ declare class STACLayer extends LayerGroup {
      * @private
      */
     private addGeoZarr_;
+    /**
+     * Returns the Mapbox/MapLibre GL style assets of the given STAC entity,
+     * the ones with the role `default` first.
+     * @param {*} data The STAC entity.
+     * @return {Array<Asset>} The style assets.
+     * @private
+     */
+    private getStyleAssets_;
+    /**
+     * Loads the style document of a style asset through the request options of this layer.
+     * @param {Asset} asset The style asset.
+     * @return {Promise<Object>} The style.
+     * @private
+     */
+    private loadStyle_;
+    /**
+     * Creates the `transformRequest` function for ol-mapbox-style (e.g. for sprites),
+     * which applies the `getRequestUrl` and `getRequestHeaders` options.
+     * @param {Asset} asset The style asset.
+     * @return {function(string):(Request|undefined)} The function.
+     * @private
+     */
+    private createStyleTransformRequest_;
+    /**
+     * Returns the absolute URL of the data of a web map link or asset.
+     * @param {Link|Asset|Object} ref The web map link or asset.
+     * @return {string|null} The URL.
+     * @private
+     */
+    private getDataUrl_;
+    /**
+     * Finds the web map link or asset of the STAC entity that a style source references:
+     * PMTiles and TileJSON links for `vector` sources, GeoJSON assets for `geojson` sources.
+     * @param {*} data The STAC entity.
+     * @param {string} url The absolute URL that the style source references.
+     * @param {string} type The type of the style source.
+     * @return {Link|Asset|null} The link or asset.
+     * @private
+     */
+    private findStyleDataSource_;
+    /**
+     * Loads a style asset and finds its source for the data at the given URL.
+     * Errors are reported through the `error` event.
+     * @param {Asset} asset The style asset.
+     * @param {string} url The absolute URL of the data.
+     * @param {string} type The type of the style source (`vector` or `geojson`).
+     * @return {Promise<{asset: Asset, glStyle: Object, source: string}|null>} The style and its source, or `null`.
+     * @private
+     */
+    private matchStyle_;
+    /**
+     * Finds the last style asset in the requested data sources that references the data at the given URL.
+     * @param {string} url The absolute URL of the data.
+     * @param {string} type The type of the style source (`vector` or `geojson`).
+     * @return {Promise<{asset: Asset, glStyle: Object, source: string}|null>} The style and its source, or `null`.
+     * @private
+     */
+    private findSelectedStyle_;
+    /**
+     * Applies a style to the layer and stores the style asset in the layer.
+     * Errors are reported through the `error` event.
+     * @param {VectorTileLayer|VectorLayer} layer The layer.
+     * @param {{asset: Asset, glStyle: Object, source: string}} match The style and its source.
+     * @return {Promise<boolean>} Whether the style was applied.
+     * @private
+     */
+    private applyStyleAsset_;
+    /**
+     * Applies the requested style asset that references the data of the given web map link
+     * or asset to the layer, otherwise the first style asset of the STAC entity, see the `applyStyles` option.
+     * @param {VectorTileLayer|VectorLayer} layer The layer that shows the data.
+     * @param {Link|Asset|Object} ref The web map link or asset.
+     * @param {string} type The type of the style source (`vector` or `geojson`).
+     * @param {boolean} automatic Whether a style asset that isn't requested may be applied.
+     * @return {Promise<void>} Resolves once the style is applied or no style applies.
+     * @private
+     */
+    private applyStyleAssets_;
+    /**
+     * @param {import("ol/layer/Base.js").default} layer The layer.
+     * @return {string|null} The type of the style sources for the data of the layer
+     * (`vector` or `geojson`), or `null` if style assets don't apply to the layer.
+     * @private
+     */
+    private getStyleSourceType_;
+    /**
+     * Finds the layers whose style no longer matches the style assets in the requested data sources.
+     * @param {function(import("ol/layer/Base.js").default):boolean} filter Selects the layers to check.
+     * @return {Promise<Set<import("ol/layer/Base.js").default>>} The layers.
+     * @private
+     */
+    private getOutdatedStyleLayers_;
+    /**
+     * @param {Link|Asset|Object} ref A web map link or asset.
+     * @return {boolean} Whether a layer shows the data of the web map link or asset.
+     * @private
+     */
+    private hasLayerForData_;
+    /**
+     * @param {import("ol/layer/Base.js").default} layer The layer.
+     * @param {Link|Asset|Object} ref A web map link or asset.
+     * @return {boolean} Whether the layer shows the data of the web map link or asset.
+     * @private
+     */
+    private isLayerForData_;
+    /**
+     * Shows the data that a Mapbox/MapLibre GL style asset references, drawn with the style.
+     * Only the style sources that reference PMTiles or TileJSON links (`vector` sources)
+     * or GeoJSON assets (`geojson` sources) of the same STAC entity are shown.
+     * Data that is already shown gets the style through `applyStyleAssets_` instead.
+     * @param {Asset} asset The style asset.
+     * @return {Promise<Array<import("ol/layer/Base.js").default>|undefined>} The layers that were added.
+     * @private
+     */
+    private addStyle_;
     /**
      * Update the layers shown manually based on the current configuration.
      * Usually this doesn't need to be called manually.

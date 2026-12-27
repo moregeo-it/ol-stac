@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8">
-    <title>OL STAC v1.9.1 API - Module: ol/layer/STAC</title>
+    <title>OL STAC v1.10.0 API - Module: ol/layer/STAC</title>
     <script src="scripts/prettify/prettify.js"></script>
     <script src="scripts/prettify/lang-css.js"></script>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js" crossorigin="anonymous"></script>
@@ -93,7 +93,7 @@
           <h1 class="page-title" data-filename="module-ol_layer_STAC.html">Module: ol/layer/STAC</h1>
           <div id="latest-check" class="alert alert-warning alert-dismissible" role="alert" style="display:none">
             <button id="latest-dismiss" type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            This documentation is for OL STAC v<span id="package-version">1.9.1</span>. The <a id="latest-link" href="#" class="alert-link">latest</a> is v<span id="latest-version"></span>.
+            This documentation is for OL STAC v<span id="package-version">1.10.0</span>. The <a id="latest-link" href="#" class="alert-link">latest</a> is v<span id="latest-version"></span>.
           </div>
           
 
@@ -468,8 +468,8 @@
         </h4>
         
         <div class="tag-source">
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js">layer/STAC.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L97">line 97</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/layer/STAC.js">layer/STAC.js</a>,
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/layer/STAC.js#L107">line 107</a>
         </div>
         
     </div>
@@ -774,8 +774,8 @@ to show. Can be STAC ItemCollections (as ItemCollection or GeoJSON FeatureCollec
                 <p>The the given children, apply the given options.
 By default, the children inherit the following options from this layer: <code>crossOrigin</code>, <code>collectionStyle</code> (as <code>boundsStyle</code>),
 <code>displayGeoTiffByDefault</code>, <code>displayOverview</code>, <code>displayPreview</code>, <code>displayFootprint</code>, <code>useTileLayerAsFallback</code>,
-<code>buildTileUrlTemplate</code>, <code>maxDisplayPixels</code>, <code>getSourceOptions</code>, <code>getLayerOptions</code>, <code>getRequestHeaders</code>,
-<code>getRequestUrl</code> and <code>httpRequestFn</code>.</p>
+<code>buildTileUrlTemplate</code>, <code>maxDisplayPixels</code>, <code>applyStyles</code>, <code>styleWebfonts</code>, <code>getSourceOptions</code>, <code>getLayerOptions</code>,
+<code>getRequestHeaders</code>, <code>getRequestUrl</code> and <code>httpRequestFn</code>.</p>
                 
             </td>
         </tr>
@@ -1088,6 +1088,71 @@ If an array of links or link ids (property <code>id</code> in a Link Object) is 
 If set to true or to a specific type of web map link (<code>pmtiles</code>, <code>tilejson</code>, <code>wms</code>, <code>wmts</code>, <code>xyz</code>),
 it lets this library choose a web map link to show, but only if no other data is shown.
 To disable the functionality set this to <code>false</code>.</p>
+                
+            </td>
+        </tr>
+
+	
+
+        <tr>
+            
+                <td class="name"><code>applyStyles</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+                
+                    <br>(defaults to true)
+                
+            
+            </td>
+
+            <td class="description last">
+                <p>Applies Mapbox/MapLibre GL style assets (<code>application/vnd.mapbox.style+json</code>)
+to the PMTiles and TileJSON web map links and GeoJSON assets that are shown, if a style source references
+their URL (<code>url</code> of <code>vector</code> sources, also relative and with <code>pmtiles://</code>, or <code>data</code> of <code>geojson</code> sources).
+Style assets with the role <code>default</code> are tried first. A style that <code>getLayerOptions</code> sets is kept.
+Style assets in <code>dataSources</code> replace the style of the data that they reference (the last one wins),
+also if this option is disabled or <code>getLayerOptions</code> sets a style, and show the data if needed.
+Each style source gets its own layer, and of several sources that reference the same data only the first one is used.
+The applied and the automatic style asset are available through <code>layer.get('stacStyle')</code> and <code>layer.get('stacDefaultStyle')</code>.</p>
+                
+            </td>
+        </tr>
+
+	
+
+        <tr>
+            
+                <td class="name"><code>styleWebfonts</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+|
+
+<span class="param-type">false</span>
+
+
+                
+                    <br>(defaults to false)
+                
+            
+            </td>
+
+            <td class="description last">
+                <p>The URL template for the web fonts of style assets, see the <code>webfonts</code> option of
+<a href="https://github.com/openlayers/ol-mapbox-style#font-handling">ol-mapbox-style</a>,
+e.g. <code>https://cdn.jsdelivr.net/npm/@fontsource/{font-family}/{fontweight}{-fontstyle}.css</code>.
+By default, no web fonts are loaded and only the fonts that the browser provides are used.
+If set, styles that specify their own font location (<code>ol:webfonts</code> metadata) load their fonts from there,
+which adds stylesheets from servers of their choice to the page.</p>
                 
             </td>
         </tr>
@@ -1608,16 +1673,13 @@ to preview images and XYZ, TileJSON, WMS and WMTS tiles.</p>
             <td class="description last">
                 <p>Rewrites a URL before a request is made or a source is created, e.g. to append query
 parameters for authentication (signed URLs, API keys). The function is called with the
-STAC Asset or Link that is shown (if available), the URL, and whether the URL is a
-tile URL template. It returns the new URL or <code>null</code> to keep the URL unchanged.
-The rewrite is applied to the initial source URL before <code>getSourceOptions</code> is called;
-templates discovered in fetched documents (TileJSON manifests, WMTS capabilities) are
-rewritten afterwards and are not passed to <code>getSourceOptions</code>.
-For tiled sources the tile URL template is rewritten, not the individual tile URLs.
-URL templates originate from XYZ web map links, TileJSON manifests, WMTS links
-(<code>uriTemplate</code>) and capabilities, and <code>buildTileUrlTemplate</code>. The returned URL must keep
-the template placeholders such as <code>{z}</code> unchanged, i.e. they must not be percent-encoded
-(e.g. through URL normalization).</p>
+STAC Asset or Link that is shown (if available) and the URL. It returns the new URL or
+<code>null</code> to keep the URL unchanged.
+The rewrite is applied to the initial source URL before <code>getSourceOptions</code> is called.
+Tile URL templates (XYZ web map links, TileJSON manifests, WMTS links and capabilities,
+<code>buildTileUrlTemplate</code>) are not rewritten, instead each tile URL is rewritten once the
+placeholders are filled.
+The third argument <code>isTemplate</code> is deprecated and always <code>false</code>.</p>
                 
             </td>
         </tr>
