@@ -130,7 +130,7 @@ import LayerType from './type.js';
  * Plain objects are converted to Links (if they have a `rel`) or Assets.
  * The data sources are rendered in the given order, i.e. the last one is rendered on top.
  * null shows the default visualization, an empty array shows no data source.
- * JPEG 2000 assets (experimental, media type `image/jp2`) are only shown if they are requested here, they are never chosen
+ * JPEG 2000 assets (media type `image/jp2`) are only shown if they are requested here, they are never chosen
  * for the default visualization. Their georeferencing is taken from the projection extension (`proj:code` with
  * `proj:transform` and `proj:shape`, or `proj:bbox`) if available, otherwise from the file.
  * @property {Array<string|Asset>|null} [assets=null] Deprecated, use `dataSources` instead.

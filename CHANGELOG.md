@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Support for JPEG 2000 (JP2) assets, which are only shown if they are requested through `dataSources`
+- `JPEG2000` source to show JPEG 2000 files without STAC metadata
+
 ## [1.10.0] - 2026-12-27
 
 ### Added
@@ -15,8 +20,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Styles that reference a shown PMTiles or TileJSON web map link or GeoJSON asset are applied automatically
   (option `applyStyles`), and style assets requested through `dataSources` replace the style of the data they reference
 - Option `styleWebfonts` to load the web fonts that style assets use
-- Experimental support for JPEG 2000 (JP2) assets, which are only shown if they are requested through `dataSources`
-- Experimental `JPEG2000` source to show JPEG 2000 files without STAC metadata
 
 ### Changed
 

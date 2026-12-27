@@ -203,7 +203,6 @@ function getComponentValue(value, index) {
  * The tiles are decoded with OpenJPEG (WebAssembly) in web workers.
  * The resolution levels are taken from the main header: tiles with fewer decomposition levels
  * fail to load at the coarser levels.
- * **Experimental**, the API may change.
  *
  * @api
  */

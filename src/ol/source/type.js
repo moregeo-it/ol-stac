@@ -61,7 +61,7 @@ class SourceType {
    */
   static ImageStatic = new SourceType('ImageStatic');
   /**
-   * JPEG 2000 (experimental)
+   * JPEG 2000
    * @see {@link module:ol/source/JPEG2000}
    * @api
    */
