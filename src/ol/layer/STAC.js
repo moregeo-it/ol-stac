@@ -2770,6 +2770,9 @@ class STACLayer extends LayerGroup {
    */
   disposeInternal() {
     this.abortController_.abort();
+    this.getLayersArray().forEach((layer) =>
+      rangeLoaders.get(layer)?.dispose(),
+    );
     super.disposeInternal();
   }
 
@@ -2821,16 +2824,6 @@ class STACLayer extends LayerGroup {
     } catch (_) {
       return null;
     }
-  }
-
-  /**
-   * @override
-   */
-  disposeInternal() {
-    this.getLayersArray().forEach((layer) =>
-      rangeLoaders.get(layer)?.dispose(),
-    );
-    super.disposeInternal();
   }
 }
 
