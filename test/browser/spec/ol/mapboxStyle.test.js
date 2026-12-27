@@ -6,9 +6,7 @@ import VectorTileSource from 'ol/source/VectorTile.js';
 import Style, {createDefaultStyle} from 'ol/style/Style.js';
 import {
   applyStyle,
-  createLayers,
   findSource,
-  getLayerGroups,
   getSourceUrl,
   isSameUrl,
   loadStyle,
@@ -188,27 +186,6 @@ describe('ol/mapboxStyle', function () {
     });
   });
 
-  describe('getLayerGroups', function () {
-    it('groups consecutive layers of the same source', function () {
-      const style = createStyle();
-      style.layers.unshift({id: 'background', type: 'background'});
-      style.layers.splice(2, 0, {id: 'raster', type: 'raster', source: 'r'});
-      expect(getLayerGroups(style)).to.eql([
-        {source: 'data', layers: ['fill']},
-        {source: 'r', layers: ['raster']},
-        {source: 'data', layers: ['line']},
-      ]);
-    });
-
-    it('uses the source of the referenced layer for layers with ref', function () {
-      const style = createStyle();
-      style.layers[1] = {id: 'line', ref: 'fill'};
-      expect(getLayerGroups(style)).to.eql([
-        {source: 'data', layers: ['fill', 'line']},
-      ]);
-    });
-  });
-
   describe('loadStyle', function () {
     let fetchStub;
 
@@ -304,156 +281,27 @@ describe('ol/mapboxStyle', function () {
       expect(error).to.be.instanceOf(Error);
       expect(layer.getStyle()).to.equal(previous);
     });
-  });
 
-  describe('createLayers', function () {
-    it('creates a layer per group of layers and skips sources without data', async function () {
+    it('applies style layers with ref', async function () {
+      const layer = new VectorTileLayer({source: createVectorTileSource()});
       const style = createStyle();
-      style.sources.other = {type: 'geojson', data: 'https://example.com/x'};
-      style.sources.inline = {
-        type: 'geojson',
-        data: {type: 'FeatureCollection', features: []},
-      };
-      style.layers.splice(
-        1,
-        0,
-        {id: 'points', type: 'circle', source: 'other'},
-        {id: 'inline', type: 'circle', source: 'inline'},
-      );
-      const created = [];
-      const errors = [];
-      const layers = await createLayers(style, {
-        styleUrl: STYLE_URL,
-        createSource: (url, id, glSource) => {
-          created.push([url, id, glSource.type]);
-          return id === 'data' ? createVectorTileSource() : null;
-        },
-        onError: (error) => errors.push(error),
-      });
-      expect(created).to.eql([
-        ['https://example.com/collection/data.pmtiles', 'data', 'vector'],
-        ['https://example.com/x', 'other', 'geojson'],
-      ]);
-      expect(layers).to.have.length(2);
-      expect(layers[0]).to.be.instanceOf(VectorTileLayer);
-      expect(layers[0].get('mapbox-layers')).to.eql(['fill']);
-      expect(layers[1].get('mapbox-layers')).to.eql(['line']);
-      expect(layers[0].getSource()).to.equal(layers[1].getSource());
-      expect(errors).to.have.length(0);
-    });
-
-    it('supports source ids that are names of object properties', async function () {
-      const style = createStyle();
-      style.sources.constructor = style.sources.data;
-      delete style.sources.data;
-      style.layers.forEach((layer) => (layer.source = 'constructor'));
-      const ids = [];
-      const layers = await createLayers(style, {
-        styleUrl: STYLE_URL,
-        createSource: (url, id) => {
-          ids.push(id);
-          return createVectorTileSource();
-        },
-      });
-      expect(ids).to.eql(['constructor']);
-      expect(layers).to.have.length(1);
-      expect(layers[0].getSource()).to.be.instanceOf(VectorTileSource);
-    });
-
-    it('applies the style to groups that start with a layer with ref', async function () {
-      const style = createStyle();
-      style.sources.other = {type: 'vector', url: 'pmtiles://../other.pmtiles'};
       style.layers[1] = {
-        id: 'other',
-        type: 'line',
-        source: 'other',
-        'source-layer': 'other',
-      };
-      style.layers.push({
         id: 'outline',
         ref: 'fill',
         paint: {'fill-outline-color': '#000000'},
-      });
-      const errors = [];
-      const layers = await createLayers(style, {
-        styleUrl: STYLE_URL,
-        createSource: (url, id) =>
-          id === 'data' ? createVectorTileSource() : null,
-        onError: (error) => errors.push(error),
-      });
-      expect(errors).to.have.length(0);
-      expect(layers.map((layer) => layer.get('mapbox-layers'))).to.eql([
-        ['fill'],
-        ['outline'],
-      ]);
-      expect(layers[1].getStyle()).not.to.equal(createDefaultStyle);
+      };
+      await applyStyle(layer, style, {styleUrl: STYLE_URL, source: 'data'});
+      expect(layer.get('mapbox-layers')).to.eql(['fill', 'outline']);
     });
 
-    it('creates vector layers for GeoJSON sources', async function () {
+    it('applies GeoJSON sources to vector layers', async function () {
+      const layer = new VectorLayer({source: new VectorSource()});
       const style = createStyle();
       style.sources.data = {type: 'geojson', data: '../data.geojson'};
       delete style.layers[0]['source-layer'];
       delete style.layers[1]['source-layer'];
-      const layers = await createLayers(style, {
-        styleUrl: STYLE_URL,
-        createSource: () => new VectorSource(),
-      });
-      expect(layers).to.have.length(1);
-      expect(layers[0]).to.be.instanceOf(VectorLayer);
-      expect(layers[0].get('mapbox-layers')).to.eql(['fill', 'line']);
-    });
-
-    it('creates PMTiles sources only for pmtiles:// URLs by default', async function () {
-      const style = createStyle();
-      style.sources.plain = {type: 'vector', url: '../plain.pmtiles'};
-      style.layers.push({
-        id: 'plain',
-        type: 'line',
-        source: 'plain',
-        'source-layer': 'plain',
-      });
-      // The PMTiles source must not send requests
-      const fetchStub = vi
-        .spyOn(window, 'fetch')
-        .mockImplementation(() => new Promise(() => {}));
-      try {
-        const layers = await createLayers(style, {styleUrl: STYLE_URL});
-        expect(layers).to.have.length(1);
-        expect(layers[0].get('mapbox-layers')).to.eql(['fill', 'line']);
-      } finally {
-        fetchStub.mockRestore();
-      }
-    });
-
-    it('reports sources that can not be created once', async function () {
-      const errors = [];
-      const style = createStyle();
-      style.layers.splice(1, 0, {id: 'other', type: 'fill', source: 'data'});
-      const layers = await createLayers(style, {
-        styleUrl: STYLE_URL,
-        createSource: () => {
-          throw new Error('Failed');
-        },
-        onError: (error) => errors.push(error),
-      });
-      expect(layers).to.have.length(0);
-      expect(errors.map((e) => e.message)).to.eql(['Failed']);
-    });
-
-    it('keeps the layers with the default style if the style fails', async function () {
-      const layer = new VectorTileLayer({source: createVectorTileSource()});
-      const style = createStyle();
-      style.version = 7;
-      const errors = [];
-      const layers = await createLayers(style, {
-        styleUrl: STYLE_URL,
-        createLayer: () => layer,
-        createSource: () => createVectorTileSource(),
-        onError: (error) => errors.push(error),
-      });
-      expect(layers).to.eql([layer]);
-      expect(layer.getStyle()).to.equal(createDefaultStyle);
-      expect(errors).to.have.length(1);
+      await applyStyle(layer, style, {styleUrl: STYLE_URL, source: 'data'});
+      expect(layer.get('mapbox-layers')).to.eql(['fill', 'line']);
     });
   });
 });

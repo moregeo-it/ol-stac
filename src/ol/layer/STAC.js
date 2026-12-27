@@ -39,8 +39,8 @@ import {
 } from '../http.js';
 import {
   applyStyle,
-  createLayers,
   findSource,
+  getSourceUrl,
   isSameUrl,
   loadStyle,
   mapboxStyleMediaType,
@@ -173,9 +173,14 @@ import LayerType from './type.js';
  * and the `data` of `geojson` sources.
  * Style assets with the role `default` are tried first, the first matching style is applied.
  * The style of the layer is kept if `getLayerOptions` sets one, or if the style can't be applied.
- * Style assets that are requested through `dataSources` are shown regardless of this option
- * and of a style that `getLayerOptions` sets, with the style sources that reference PMTiles or TileJSON links or GeoJSON assets of the same STAC entity.
- * Other style sources are skipped.
+ * Style assets that are requested through `dataSources` replace the style of the layers for the data
+ * that they reference, regardless of this option and of a style that `getLayerOptions` sets.
+ * If several requested style assets reference the same data, the last one is applied.
+ * The data is shown even if it isn't requested itself, for the style sources that reference
+ * PMTiles or TileJSON links or GeoJSON assets of the same STAC entity. Other style sources are skipped.
+ * Each layer shows the data of one style source, so the style layers of different sources aren't interleaved.
+ * The style asset that is applied to a layer is available through `layer.get('stacStyle')`,
+ * the one that would be applied without a requested style through `layer.get('stacDefaultStyle')`.
  * @property {string|false} [styleWebfonts=false] Experimental: The URL template for loading the web fonts
  * that style assets use, see the `webfonts` option of
  * [ol-mapbox-style](https://github.com/openlayers/ol-mapbox-style#font-handling),
@@ -260,6 +265,9 @@ function isVectorTileJSON(tileJSON) {
  * Renders STAC entities such as STAC Items, Collections, Catalogs or lists of them as returned by APIs.
  * Catalogs have no spatial extent, so only their web map links and children can be shown.
  * The layers created by this LayerGroup all have a 'stac' value that can be retrieved using `layer.get('stac')`.
+ * Layers that are drawn with a style asset also have a 'stacStyle' value with the style asset,
+ * and a 'stacDefaultStyle' value with the style asset that is applied if no style is requested
+ * (see the `applyStyles` option).
  *
  * @extends LayerGroup
  * @fires sourceready
@@ -424,6 +432,13 @@ class STACLayer extends LayerGroup {
      * @private
      */
     this.styles_ = new Map();
+
+    /**
+     * The layers whose style asset is requested through the data sources.
+     * @type {WeakSet<import("ol/layer/Base.js").default>}
+     * @private
+     */
+    this.selectedStyleLayers_ = new WeakSet();
 
     /**
      * @type {import("ol/layer/WebGLTile.js").Style|null}
@@ -944,9 +959,12 @@ class STACLayer extends LayerGroup {
             link,
           );
           layer = new VectorTileLayer(layerOptions);
-          if (layerOptions.style === undefined) {
-            await this.applyStyleAssets_(layer, link, 'vector');
-          }
+          await this.applyStyleAssets_(
+            layer,
+            link,
+            'vector',
+            layerOptions.style === undefined,
+          );
         } else if (source instanceof PMTilesRasterSource) {
           const layerOptions = await this.updateLayerOptions_(
             LayerType.WebGLTile,
@@ -1447,10 +1465,10 @@ class STACLayer extends LayerGroup {
    */
   insertLayer_(layer) {
     const layers = this.getLayers();
-    const position = this.getDataSourcePosition_(layer.get('stac'));
+    const position = this.getLayerPosition_(layer);
     // Other layers (e.g. web map links from `displayWebMapLink`) are kept below the data sources
     const next = layers.getArray().findIndex((l) => {
-      const pos = this.getDataSourcePosition_(l.get('stac'));
+      const pos = this.getLayerPosition_(l);
       return position >= 0 ? pos > position : pos >= 0;
     });
     if (next >= 0) {
@@ -1473,6 +1491,19 @@ class STACLayer extends LayerGroup {
     return this.dataSources_.indexOf(
       this.convertedDataSources_.get(data) || data,
     );
+  }
+
+  /**
+   * @param {import("ol/layer/Base.js").default} layer The layer.
+   * @return {number} The position of the layer's data in the requested data sources,
+   * otherwise of its style asset (for data that is only shown for a requested style), or -1.
+   * @private
+   */
+  getLayerPosition_(layer) {
+    const position = this.getDataSourcePosition_(layer.get('stac'));
+    return position >= 0
+      ? position
+      : this.getDataSourcePosition_(layer.get('stacStyle'));
   }
 
   /**
@@ -1546,9 +1577,12 @@ class STACLayer extends LayerGroup {
         asset,
       );
       const layer = new VectorLayer(layerOptions);
-      if (layerOptions.style === defaultStyle) {
-        await this.applyStyleAssets_(layer, asset, 'geojson');
-      }
+      await this.applyStyleAssets_(
+        layer,
+        asset,
+        'geojson',
+        layerOptions.style === defaultStyle,
+      );
       this.addLayer_(layer, asset);
       return layer;
     } catch (error) {
@@ -1898,76 +1932,191 @@ class STACLayer extends LayerGroup {
   }
 
   /**
-   * Creates the source for the data that a style source references,
-   * if it is a vector source that the STAC entity describes.
-   * @param {Link|Asset} ref The web map link or asset.
-   * @param {globalThis.Map<import("ol/source/Source.js").default, Array<number>>} bounds Receives the bounding boxes (WGS84) of the sources.
-   * @return {Promise<VectorTileSource|VectorSource|null>} The source.
+   * Loads a style asset and finds its source for the data at the given URL.
+   * Errors are reported through the `error` event.
+   * @param {Asset} asset The style asset.
+   * @param {string} url The absolute URL of the data.
+   * @param {string} type The type of the style source (`vector` or `geojson`).
+   * @return {Promise<{asset: Asset, glStyle: Object, source: string}|null>} The style and its source, or `null`.
    * @private
    */
-  async createStyleSource_(ref, bounds) {
-    if (!ref.isLink) {
-      return (await this.getGeoJsonAssetLayerOptions_(ref)).source;
-    }
-    const result = await this.createSourcesForLink_(ref);
-    const source = result?.sources.find((s) => s instanceof VectorTileSource);
-    if (!source) {
+  async matchStyle_(asset, url, type) {
+    try {
+      const glStyle = await this.loadStyle_(asset);
+      const source = findSource(glStyle, asset.getAbsoluteUrl(), url, type);
+      return source ? {asset, glStyle, source} : null;
+    } catch (error) {
+      if (!this.disposed) {
+        this.handleError_(error);
+      }
       return null;
     }
-    if (result.sourceBounds.has(source)) {
-      bounds.set(source, result.sourceBounds.get(source));
-    }
-    return /** @type {VectorTileSource} */ (source);
   }
 
   /**
-   * Applies the first style asset that references the data of the given web map link
-   * or asset to the layer, see the `applyStyles` option.
+   * Finds the last style asset in the requested data sources that references the data at the given URL.
+   * @param {string} url The absolute URL of the data.
+   * @param {string} type The type of the style source (`vector` or `geojson`).
+   * @return {Promise<{asset: Asset, glStyle: Object, source: string}|null>} The style and its source, or `null`.
+   * @private
+   */
+  async findSelectedStyle_(url, type) {
+    const assets = (this.getDataSources() || []).filter(
+      (ref) => ref?.isAsset && ref.isType(mapboxStyleMediaType),
+    );
+    for (let i = assets.length - 1; i >= 0; i--) {
+      const match = await this.matchStyle_(assets[i], url, type);
+      if (match) {
+        return match;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Applies a style to the layer and stores the style asset in the layer.
+   * Errors are reported through the `error` event.
+   * @param {VectorTileLayer|VectorLayer} layer The layer.
+   * @param {{asset: Asset, glStyle: Object, source: string}} match The style and its source.
+   * @return {Promise<boolean>} Whether the style was applied.
+   * @private
+   */
+  async applyStyleAsset_(layer, match) {
+    const {asset, glStyle, source} = match;
+    try {
+      await applyStyle(layer, glStyle, {
+        styleUrl: asset.getAbsoluteUrl(),
+        source,
+        webfonts: this.styleWebfonts_,
+        transformRequest: this.createStyleTransformRequest_(asset),
+      });
+    } catch (error) {
+      if (!this.disposed) {
+        this.handleError_(error);
+      }
+      return false;
+    }
+    layer.set('stacStyle', asset);
+    return true;
+  }
+
+  /**
+   * Applies the requested style asset that references the data of the given web map link
+   * or asset to the layer, otherwise the first style asset of the STAC entity, see the `applyStyles` option.
    * @param {VectorTileLayer|VectorLayer} layer The layer that shows the data.
    * @param {Link|Asset|Object} ref The web map link or asset.
    * @param {string} type The type of the style source (`vector` or `geojson`).
+   * @param {boolean} automatic Whether a style asset that isn't requested may be applied.
    * @return {Promise<void>} Resolves once the style is applied or no style applies.
    * @private
    */
-  async applyStyleAssets_(layer, ref, type) {
-    if (!this.applyStyles_) {
-      return;
-    }
+  async applyStyleAssets_(layer, ref, type, automatic) {
     const url = this.getDataUrl_(ref);
     if (!url) {
       return;
     }
-    const assets = this.getStyleAssets_(ref.getContext?.() || this.getData());
-    for (const asset of assets) {
-      try {
-        const glStyle = await this.loadStyle_(asset);
-        const styleUrl = asset.getAbsoluteUrl();
-        const source = findSource(glStyle, styleUrl, url, type);
-        if (!source) {
-          continue;
+    let fallback = null;
+    if (automatic && this.applyStyles_) {
+      const assets = this.getStyleAssets_(ref.getContext?.() || this.getData());
+      for (const asset of assets) {
+        fallback = await this.matchStyle_(asset, url, type);
+        if (fallback || this.disposed) {
+          break;
         }
-        await applyStyle(layer, glStyle, {
-          styleUrl,
-          source,
-          webfonts: this.styleWebfonts_,
-          transformRequest: this.createStyleTransformRequest_(asset),
-        });
-        return;
-      } catch (error) {
-        if (this.disposed) {
-          return;
-        }
-        this.handleError_(error);
       }
+    }
+    if (fallback) {
+      layer.set('stacDefaultStyle', fallback.asset);
+    }
+    const selected = await this.findSelectedStyle_(url, type);
+    const match = selected || fallback;
+    if (match && (await this.applyStyleAsset_(layer, match)) && selected) {
+      this.selectedStyleLayers_.add(layer);
     }
   }
 
   /**
-   * Adds the layers for a Mapbox/MapLibre GL style asset.
+   * @param {import("ol/layer/Base.js").default} layer The layer.
+   * @return {string|null} The type of the style sources for the data of the layer
+   * (`vector` or `geojson`), or `null` if style assets don't apply to the layer.
+   * @private
+   */
+  getStyleSourceType_(layer) {
+    if (layer instanceof VectorTileLayer) {
+      return 'vector';
+    }
+    const stac = layer.get('stac');
+    if (layer instanceof VectorLayer && stac?.isAsset) {
+      return stac.isType(geojsonMediaType) ? 'geojson' : null;
+    }
+    return null;
+  }
+
+  /**
+   * Finds the layers whose style no longer matches the style assets in the requested data sources.
+   * @param {function(import("ol/layer/Base.js").default):boolean} filter Selects the layers to check.
+   * @return {Promise<Set<import("ol/layer/Base.js").default>>} The layers.
+   * @private
+   */
+  async getOutdatedStyleLayers_(filter) {
+    const outdated = new Set();
+    const layers = this.getLayers().getArray().filter(filter);
+    for (const layer of layers) {
+      const type = this.getStyleSourceType_(layer);
+      const url = type && this.getDataUrl_(layer.get('stac'));
+      if (!url) {
+        continue;
+      }
+      const selected = await this.findSelectedStyle_(url, type);
+      const applied = layer.get('stacStyle');
+      if (selected) {
+        if (
+          !applied ||
+          !isSameUrl(selected.asset.getAbsoluteUrl(), applied.getAbsoluteUrl())
+        ) {
+          outdated.add(layer);
+        } else {
+          layer.set('stacStyle', selected.asset);
+          this.selectedStyleLayers_.add(layer);
+        }
+      } else if (this.selectedStyleLayers_.has(layer)) {
+        outdated.add(layer);
+      }
+    }
+    return outdated;
+  }
+
+  /**
+   * @param {Link|Asset|Object} ref A web map link or asset.
+   * @return {boolean} Whether a layer shows the data of the web map link or asset.
+   * @private
+   */
+  hasLayerForData_(ref) {
+    const url = this.getDataUrl_(ref);
+    return this.getLayers()
+      .getArray()
+      .some((layer) => {
+        const stac = layer.get('stac');
+        if (!stac || layer.get('bounds')) {
+          return false;
+        }
+        if (stac === ref) {
+          return true;
+        }
+        if (!url || !(stac.isLink || stac.rel || stac.isAsset)) {
+          return false;
+        }
+        return isSameUrl(this.getDataUrl_(stac), url);
+      });
+  }
+
+  /**
+   * Shows the data that a Mapbox/MapLibre GL style asset references, drawn with the style.
    * Only the style sources that reference PMTiles or TileJSON links (`vector` sources)
    * or GeoJSON assets (`geojson` sources) of the same STAC entity are shown.
+   * Data that is already shown gets the style through `applyStyleAssets_` instead.
    * @param {Asset} asset The style asset.
-   * @return {Promise<Array<VectorTileLayer|VectorLayer>|undefined>} The layers that were added.
+   * @return {Promise<Array<import("ol/layer/Base.js").default>|undefined>} The layers that were added.
    * @private
    */
   async addStyle_(asset) {
@@ -1981,40 +2130,29 @@ class STACLayer extends LayerGroup {
       return;
     }
     const data = asset.getContext?.() || this.getData();
-    const bounds = new Map();
-    const layers = await createLayers(glStyle, {
-      styleUrl: asset.getAbsoluteUrl(),
-      webfonts: this.styleWebfonts_,
-      transformRequest: this.createStyleTransformRequest_(asset),
-      createSource: async (url, id, glSource) => {
-        const ref = this.findStyleDataSource_(data, url, glSource.type);
-        return ref ? await this.createStyleSource_(ref, bounds) : null;
-      },
-      createLayer: async (source) => {
-        const layer =
-          source instanceof VectorTileSource
-            ? new VectorTileLayer(
-                await this.updateLayerOptions_(
-                  LayerType.VectorTile,
-                  {source, declutter: true},
-                  asset,
-                ),
-              )
-            : new VectorLayer(
-                await this.updateLayerOptions_(
-                  LayerType.Vector,
-                  {source},
-                  asset,
-                ),
-              );
-        if (bounds.has(source)) {
-          this.layerBounds_.set(layer, bounds.get(source));
-        }
-        return layer;
-      },
-      onError: (error) => this.handleError_(error),
-    });
-    layers.forEach((layer) => this.addLayer_(layer, asset));
+    const styleUrl = asset.getAbsoluteUrl();
+    const refs = [];
+    for (const glSource of Object.values(glStyle.sources || {})) {
+      const url = getSourceUrl(glSource, styleUrl);
+      const ref = url && this.findStyleDataSource_(data, url, glSource.type);
+      if (ref && !refs.includes(ref)) {
+        refs.push(ref);
+      }
+    }
+    const layers = [];
+    for (const ref of refs) {
+      if (this.disposed || this.hasLayerForData_(ref)) {
+        continue;
+      }
+      try {
+        const added = ref.isLink
+          ? await this.addLayerForLink(ref)
+          : await this.addGeoJson_(ref);
+        layers.push(...[added].flat().filter(Boolean));
+      } catch (error) {
+        this.handleError_(error);
+      }
+    }
     return layers;
   }
 
@@ -2045,13 +2183,20 @@ class STACLayer extends LayerGroup {
     }
     // Remove old layers, but keep the layers of the requested data sources to avoid reloading them
     const isOldLayer = (layer) => layer.get('stac') && !layer.get('bounds');
+    const isKept = (layer) => this.getLayerPosition_(layer) >= 0;
+    // Layers whose requested style asset changed are created again with the new style
+    const outdated = await this.getOutdatedStyleLayers_(
+      (layer) => isOldLayer(layer) && isKept(layer),
+    );
+    if (this.disposed) {
+      return;
+    }
     this.removeLayers_(
-      (layer) =>
-        isOldLayer(layer) && this.getDataSourcePosition_(layer.get('stac')) < 0,
+      (layer) => isOldLayer(layer) && (!isKept(layer) || outdated.has(layer)),
     );
     const keptLayers = this.getLayers().getArray().filter(isOldLayer);
     const keptPositions = keptLayers.map((layer) =>
-      this.getDataSourcePosition_(layer.get('stac')),
+      this.getLayerPosition_(layer),
     );
     if (keptPositions.some((pos, i) => i > 0 && pos < keptPositions[i - 1])) {
       // The order of the data sources changed
@@ -2078,8 +2223,13 @@ class STACLayer extends LayerGroup {
     // Show the assets and web map links provided by the user
     const dataSources = this.getDataSources();
     if (dataSources) {
+      const isStyle = (ref) => ref?.isAsset && ref.isType(mapboxStyleMediaType);
       const promises = dataSources.map(async (ref) => {
-        if (!ref || keptPositions.includes(this.getDataSourcePosition_(ref))) {
+        if (
+          !ref ||
+          isStyle(ref) ||
+          keptPositions.includes(this.getDataSourcePosition_(ref))
+        ) {
           return;
         }
         if (ref.isLink) {
@@ -2099,14 +2249,18 @@ class STACLayer extends LayerGroup {
         if (ref.isType(zarrMediaTypes)) {
           return await this.addGeoZarr_(ref);
         }
-        if (ref.isType(mapboxStyleMediaType)) {
-          return await this.addStyle_(ref);
-        }
         if (ref.canBrowserDisplayImage()) {
           return await this.addPreviewImage_(ref);
         }
       });
       await Promise.all(promises);
+      // After the other data sources, so that a style is applied to the layer of its data
+      // instead of showing the data twice
+      for (const ref of dataSources.filter(isStyle)) {
+        if (!keptPositions.includes(this.getDataSourcePosition_(ref))) {
+          await this.addStyle_(ref);
+        }
+      }
     }
 
     // If the user didn't provide any specific asset/map link/children to show,

@@ -1,17 +1,8 @@
 /**
  * @module ol/mapboxStyle
  */
-import {PMTilesVectorSource} from 'ol-pmtiles';
-import VectorLayer from 'ol/layer/Vector.js';
-import VectorTileLayer from 'ol/layer/VectorTile.js';
-import VectorTileSource from 'ol/source/VectorTile.js';
-
 /**
- * @typedef {import("ol/source/VectorTile.js").default|import("ol/source/Vector.js").default} Source
- */
-
-/**
- * @typedef {VectorTileLayer|VectorLayer} Layer
+ * @typedef {import("ol/layer/VectorTile.js").default|import("ol/layer/Vector.js").default} Layer
  */
 
 /**
@@ -35,30 +26,13 @@ const PMTILES_PROTOCOL = 'pmtiles://';
  * @typedef {Object} ApplyOptions
  * @property {string} styleUrl The absolute URL of the style document,
  * which relative URLs in the style (e.g. `pmtiles://../data.pmtiles` or the sprite) are resolved against.
- * @property {string} [source] The id of the style source whose layers are applied.
- * @property {Array<string>} [layers] The ids of the style layers that are applied (all from the same source).
+ * @property {string} source The id of the style source whose layers are applied.
  * @property {string|false} [webfonts=false] The URL template for loading web fonts, see the
  * `webfonts` option of ol-mapbox-style. `false` doesn't load any fonts, which also ignores
  * the `ol:webfonts` metadata of the style.
  * @property {function(string, string):(Request|string|Response|Promise<Request|string|Response>|void)} [transformRequest]
  * Changes the requests made by ol-mapbox-style (e.g. for sprites), see the `transformRequest`
  * option of ol-mapbox-style.
- */
-
-/**
- * @typedef {Object} CreateLayersOptions
- * @property {string} styleUrl The absolute URL of the style document.
- * @property {string|false} [webfonts=false] See {@link module:ol/mapboxStyle~ApplyOptions}.
- * @property {function(string, string):(Request|string|Response|Promise<Request|string|Response>|void)} [transformRequest]
- * See {@link module:ol/mapboxStyle~ApplyOptions}.
- * @property {function(string, string, Object):(Source|null|Promise<Source|null>)} [createSource]
- * Creates the source for the absolute URL of the data (see {@link getSourceUrl}), the id of the style source
- * and the style source. Style sources for which `null` is returned are skipped.
- * Defaults to a `PMTilesVectorSource` for `vector` sources with `pmtiles://` URLs.
- * @property {function(Source, string):(Layer|Promise<Layer>)} [createLayer]
- * Creates the layer for the given source and the id of the style source.
- * Defaults to a decluttered `VectorTileLayer` for vector tile sources and a `VectorLayer` otherwise.
- * @property {function(Error):void} [onError] Called for the sources and styles that can't be created or applied.
  */
 
 /**
@@ -264,30 +238,6 @@ function derefLayers(layers) {
 }
 
 /**
- * Groups consecutive style layers that use the same source, so that the
- * rendering order of the style is kept (like ol-mapbox-style's `apply` does).
- * Layers without source (e.g. `background`) are skipped, layers with `ref` use the source of the referenced layer.
- * @param {Object} glStyle The style.
- * @return {Array<{source: string, layers: Array<string>}>} The groups.
- */
-export function getLayerGroups(glStyle) {
-  const groups = [];
-  let current = null;
-  for (const glLayer of derefLayers(glStyle.layers)) {
-    const source = glLayer?.source;
-    if (typeof source !== 'string') {
-      continue;
-    }
-    if (!current || current.source !== source) {
-      current = {source, layers: []};
-      groups.push(current);
-    }
-    current.layers.push(glLayer.id);
-  }
-  return groups;
-}
-
-/**
  * Resolves layers with `ref` and removes the web fonts location from the style metadata
  * unless web fonts are enabled.
  * @param {Object} glStyle The style.
@@ -308,30 +258,6 @@ function prepareStyle(glStyle, webfonts) {
 }
 
 /**
- * @param {Layer} layer The layer.
- * @param {Object} glStyle The prepared style.
- * @param {ApplyOptions} options Options.
- * @return {Promise<void>} Resolves once the style is applied.
- */
-async function applyPreparedStyle(layer, glStyle, options) {
-  const olms = await import('ol-mapbox-style');
-  const previous = layer.getStyle();
-  try {
-    await olms.applyStyle(layer, glStyle, {
-      source: options.layers ? undefined : options.source,
-      layers: options.layers,
-      updateSource: false,
-      styleUrl: options.styleUrl,
-      webfonts: options.webfonts ?? false,
-      transformRequest: options.transformRequest,
-    });
-  } catch (error) {
-    layer.setStyle(previous);
-    throw error;
-  }
-}
-
-/**
  * Applies the layers of a Mapbox/MapLibre GL style to an existing vector tile layer,
  * without changing the source of the layer. ol-mapbox-style is loaded on demand.
  * If the style can't be applied, the previous style of the layer is restored.
@@ -341,83 +267,19 @@ async function applyPreparedStyle(layer, glStyle, options) {
  * @return {Promise<void>} Resolves once the style is applied.
  */
 export async function applyStyle(layer, glStyle, options) {
-  await applyPreparedStyle(
-    layer,
-    prepareStyle(glStyle, options.webfonts ?? false),
-    options,
-  );
-}
-
-/**
- * Creates the layers for a Mapbox/MapLibre GL style, one layer for each group of consecutive
- * style layers with the same source. The sources are created through `createSource`,
- * sources that it doesn't create are skipped. If the style can't be applied to a layer,
- * the layer is kept with its default style and the error is reported through `onError`.
- * @param {Object} glStyle The style.
- * @param {CreateLayersOptions} options Options.
- * @return {Promise<Array<Layer>>} The layers, in rendering order.
- */
-export async function createLayers(glStyle, options) {
-  const onError = options.onError || (() => {});
   const webfonts = options.webfonts ?? false;
-  const style = prepareStyle(glStyle, webfonts);
-  const createSource =
-    options.createSource ||
-    ((url, id, glSource) =>
-      isPMTilesUrl(glSource.url) ? new PMTilesVectorSource({url}) : null);
-  const createLayer =
-    options.createLayer ||
-    ((source) =>
-      source instanceof VectorTileSource
-        ? new VectorTileLayer({source, declutter: true})
-        : new VectorLayer({source}));
-
-  /** @type {Map<string, Promise<Source|null>>} */
-  const sources = new Map();
-  const getSource = (id) => {
-    if (!sources.has(id)) {
-      const glSource = glStyle.sources[id];
-      const url = getSourceUrl(glSource, options.styleUrl);
-      sources.set(
-        id,
-        url
-          ? Promise.resolve()
-              .then(() => createSource(url, id, glSource))
-              .catch((error) => {
-                onError(error);
-                return null;
-              })
-          : Promise.resolve(null),
-      );
-    }
-    return sources.get(id);
-  };
-
-  const layers = await Promise.all(
-    getLayerGroups(glStyle).map(async (group) => {
-      const source = await getSource(group.source);
-      if (!source) {
-        return null;
-      }
-      let layer;
-      try {
-        layer = await createLayer(source, group.source);
-      } catch (error) {
-        onError(error);
-        return null;
-      }
-      try {
-        await applyPreparedStyle(layer, style, {
-          styleUrl: options.styleUrl,
-          layers: group.layers,
-          webfonts,
-          transformRequest: options.transformRequest,
-        });
-      } catch (error) {
-        onError(error);
-      }
-      return layer;
-    }),
-  );
-  return layers.filter((layer) => layer !== null);
+  const olms = await import('ol-mapbox-style');
+  const previous = layer.getStyle();
+  try {
+    await olms.applyStyle(layer, prepareStyle(glStyle, webfonts), {
+      source: options.source,
+      updateSource: false,
+      styleUrl: options.styleUrl,
+      webfonts,
+      transformRequest: options.transformRequest,
+    });
+  } catch (error) {
+    layer.setStyle(previous);
+    throw error;
+  }
 }
