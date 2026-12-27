@@ -13,8 +13,11 @@ import Stroke from 'ol/style/Stroke.js';
 import Style from 'ol/style/Style.js';
 import Text from 'ol/style/Text.js';
 
+const MIN_HEATMAP_WEIGHT = 0.3;
+const MAX_HEATMAP_WEIGHT = 0.8;
+
 /**
- * How views with too many features to load are shown:
+ * How views with too many features or too much data to load are shown:
  * `clusters` as markers with the number of features, `heatmap` as a heatmap of the
  * number of features, `none` (or `0`) not at all. A number shows up to this number of the
  * features as samples (one per cell of the spatial index, needs about one request per feature).
@@ -157,8 +160,8 @@ export function createOverviewLayer(loader, options = {}) {
       source: target,
       weight: 'weight',
       // Follows the size of the cells, so that the heatmap adapts to the view
-      radius: ['clamp', ['/', ['get', 'radius'], ['resolution']], 8, 48],
-      blur: 16,
+      radius: ['clamp', ['/', ['get', 'radius'], ['resolution']], 6, 24],
+      blur: 12,
     });
   } else if (samples > 0) {
     layer = new VectorLayer({
@@ -180,11 +183,7 @@ export function createOverviewLayer(loader, options = {}) {
   let controller = null;
   const update = () => {
     const limit = loader.getLimit();
-    const visible =
-      mode !== 'none' &&
-      mode !== 0 &&
-      !!limit &&
-      (limit.reason === 'estimate' || limit.reason === 'nospatialindex');
+    const visible = mode !== 'none' && mode !== 0 && !!limit;
     layer.setVisible(visible);
     const projection = loader.getViewProjection();
     if (!visible || !projection || revision === loader.getOverviewRevision()) {
@@ -210,10 +209,18 @@ export function createOverviewLayer(loader, options = {}) {
             const area = Math.max((maxX - minX) * (maxY - minY), 1e-9);
             return f.get('count') / area;
           });
-          const max = Math.max(...densities);
-          list.forEach((f, i) =>
-            f.set('weight', 0.6 * Math.sqrt(densities[i] / max)),
-          );
+          // Ranks instead of the densities, which differ by orders of magnitude,
+          // so that all cells with features stay visible
+          const levels = Array.from(new Set(densities)).sort((a, b) => a - b);
+          const steps = Math.max(1, levels.length - 1);
+          list.forEach((f, i) => {
+            const rank = levels.indexOf(densities[i]) / steps;
+            f.set(
+              'weight',
+              MIN_HEATMAP_WEIGHT +
+                (MAX_HEATMAP_WEIGHT - MIN_HEATMAP_WEIGHT) * rank,
+            );
+          });
         }
         target.clear(true);
         target.addFeatures(list);

@@ -105,6 +105,22 @@ function overlap(node, extent) {
 }
 
 /**
+ * Only used to decide how features are read, the end of the file is detected while reading,
+ * so that a wrong size in the metadata can't cut off features.
+ * @param {number|undefined} size The size of the file.
+ * @param {number} offset The offset of the first feature.
+ * @return {number|null} The number of bytes of the features, if known.
+ */
+function getFeatureBytes(size, offset) {
+  return typeof size === 'number' && Number.isFinite(size) && size > offset
+    ? size - offset
+    : null;
+}
+
+const MIN_SCAN_READ = 256 * 1024;
+const MAX_SCAN_READ = 4 * 1024 * 1024;
+
+/**
  * Reads FlatGeobuf files through HTTP range requests, see `VectorReader` in
  * `../range/reader.js`.
  */
@@ -112,8 +128,9 @@ export default class FlatGeobufReader {
   /**
    * @param {RangeClient} client The client.
    * @param {HttpReader} reader The FlatGeobuf reader.
+   * @param {number} [size] The size of the file, if the server doesn't tell it.
    */
-  constructor(client, reader) {
+  constructor(client, reader, size) {
     /**
      * @type {RangeClient}
      * @private
@@ -161,6 +178,10 @@ export default class FlatGeobufReader {
           : null,
       count: header.featuresCount > 0 ? header.featuresCount : null,
       indexed: this.levels_.length > 0,
+      featureBytes: getFeatureBytes(
+        Number.isFinite(client.size) ? client.size : size,
+        reader.lengthBeforeFeatures(),
+      ),
       schema: (header.columns || []).map((column) => ({
         name: column.name,
         type: ColumnType[column.type] || String(column.type),
@@ -205,7 +226,7 @@ export default class FlatGeobufReader {
       false,
     );
     client.signal = undefined;
-    return new FlatGeobufReader(client, reader);
+    return new FlatGeobufReader(client, reader, options.size);
   }
 
   /**
@@ -514,7 +535,11 @@ export default class FlatGeobufReader {
   scan(options) {
     return this.run_(options.signal, async () => {
       const count = this.reader_.header.featuresCount;
-      if (count > options.maxFeatures) {
+      const featureBytes = this.info.featureBytes;
+      if (
+        count > options.maxFeatures ||
+        (featureBytes !== null && featureBytes > options.maxBytes)
+      ) {
         return null;
       }
       const features = [];
@@ -523,6 +548,11 @@ export default class FlatGeobufReader {
       let offset = this.reader_.lengthBeforeFeatures();
       const header = this.reader_.header;
       const client = this.reader_.buildFeatureClient(false);
+      // Larger requests if the size is known, as the features are read one after another
+      const readAhead =
+        featureBytes !== null
+          ? Math.min(Math.max(featureBytes, MIN_SCAN_READ), MAX_SCAN_READ)
+          : MIN_SCAN_READ;
       for (let id = 0; offset < this.client_.size; id++) {
         if (
           features.length >= options.maxFeatures ||
@@ -534,11 +564,7 @@ export default class FlatGeobufReader {
         const relative = offset - this.reader_.lengthBeforeFeatures();
         let feature;
         try {
-          feature = await this.reader_.readFeature(
-            client,
-            relative,
-            256 * 1024,
-          );
+          feature = await this.reader_.readFeature(client, relative, readAhead);
         } catch (error) {
           if (
             count === 0 &&

@@ -20,9 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   amount of data transferred per view. Handles very large files (verified with 12 GB /
   11 million features) by estimating the number of features in the view from the spatial index and deferring
   loading until sufficiently zoomed in, and never loads the same area twice
-- Views with too many features to load show where the data is, as cluster markers with the number of features,
+- Views with too many features or too much data to load show where the data is, as cluster markers with the number of features,
   as a heatmap or as samples of the features (new option `vectorOverview`)
-- Event `loadlimit` reports why the data of a view isn't loaded completely
+- Event `loadlimit` reports why the data of a view isn't loaded
 - Loaders `createFlatGeobufLoader` and `RangeLoader` (for vector files that are read through HTTP range requests) to use them without STAC with a vector source
 
 ### Changed

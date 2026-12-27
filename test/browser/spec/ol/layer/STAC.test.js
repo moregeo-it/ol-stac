@@ -3033,6 +3033,34 @@ describe('ol/layer/STAC', function () {
       );
     });
 
+    it('pass file:size as the size of the file', async function () {
+      const calls = [];
+      new STAC({
+        data: createItem({
+          data: {
+            href: 'https://example.com/data.fgb',
+            type: 'application/vnd.fgb',
+            'file:size': 1234,
+          },
+          other: {
+            href: 'https://example.com/other.fgb',
+            type: 'application/vnd.fgb',
+          },
+        }),
+        dataSources: ['data', 'other'],
+        getSourceOptions(type, options) {
+          calls.push(options);
+          return options;
+        },
+      });
+      await waitFor(() => calls.length === 2);
+      const sizes = Object.fromEntries(calls.map((o) => [o.url, o.size]));
+      expect(sizes).to.eql({
+        'https://example.com/data.fgb': 1234,
+        'https://example.com/other.fgb': undefined,
+      });
+    });
+
     it('apply the layer options to the overview', async function () {
       const group = new STAC({
         data: createItem({

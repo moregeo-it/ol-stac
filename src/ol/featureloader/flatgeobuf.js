@@ -22,6 +22,9 @@ export const flatGeobufMediaTypes = [
  * @property {Object<string, string>} [headers] The HTTP headers to send with the requests.
  * @property {import("ol/proj.js").ProjectionLike} [projection] The projection of the data,
  * only used if the file doesn't provide a coordinate reference system that can be resolved.
+ * @property {number} [size] The size of the file in bytes (e.g. from `file:size` in STAC), used if the server
+ * doesn't tell it (e.g. as it doesn't expose `Content-Range` to the browser). Small files are read completely
+ * with the first view if their size is known.
  * @property {number} [maxFeatures=10000] The maximum number of features to load per view.
  * Views with an estimated number of features above twice this value are not loaded at all.
  * @property {number} [maxBytes=20971520] The maximum number of bytes to request per view.

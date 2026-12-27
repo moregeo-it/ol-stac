@@ -40,7 +40,7 @@ import {deserializeFeature} from './range/geometry.js';
  * @typedef {Object} Limit
  * @property {LimitReason} reason Why loading was limited:
  * `estimate` if the estimated number of features in the view exceeds the limit by far so that nothing is loaded,
- * `features`, `bytes`, `requests` or `time` if the corresponding limit was reached,
+ * `features`, `bytes`, `requests` or `time` if the corresponding limit was reached, so that the view is not loaded,
  * `nospatialindex` if the data has no spatial index and is too large to be loaded completely.
  * @property {number|undefined} estimate The (estimated) number of features in the view, if known.
  */
@@ -53,8 +53,11 @@ import {deserializeFeature} from './range/geometry.js';
  * @property {import("ol/proj.js").ProjectionLike} [projection] The projection of the data,
  * only used if the file doesn't provide a coordinate reference system that can be resolved.
  * Coordinate reference systems other than EPSG:4326 and EPSG:3857 require proj4 to be registered.
+ * @property {number} [size] The size of the file in bytes (e.g. from `file:size` in STAC), used if the server
+ * doesn't tell it (e.g. as it doesn't expose `Content-Range` to the browser). Small files are read completely
+ * with the first view if their size is known.
  * @property {number} [maxFeatures=10000] The maximum number of features to load per view.
- * Views with an estimated number of features above twice this value are not loaded at all.
+ * Views with an estimated number of features above twice this value are not read at all.
  * @property {number} [maxBytes=20971520] The maximum number of bytes to request per view.
  * @property {number} [maxRequests=500] The maximum number of requests per view.
  * @property {number} [maxDuration=20000] The maximum duration of loading a view in milliseconds.
@@ -71,6 +74,7 @@ import {deserializeFeature} from './range/geometry.js';
  * @property {function(Array<Feature>):void} success Success callback.
  * @property {function():void} failure Failure callback.
  * @property {number} frame The render frame of the call.
+ * @property {Array<Feature>} [added] The features that the call added to the source so far.
  */
 
 /**
@@ -238,13 +242,17 @@ async function resolveProjection(crs, fallback) {
  * ```
  *
  * To keep the browser responsive for very large files, the features, bytes, requests and time
- * per view are limited. When a limit is reached, loading stops and resumes once the view changes,
- * and a `loadlimit` event is dispatched (see `getLimit`). Views with far too many features
- * (estimated from the spatial index) are not loaded at all, `getOverview` then tells where the
- * data is. Files without spatial index are only shown if they can be loaded completely within
- * the limits. The limits are checked between reads, so the last read of a view can exceed them slightly.
+ * per view are limited. Views that hit a limit are not loaded, as only some parts of them would
+ * show data, a `loadlimit` event is dispatched (see `getLimit`) and `getOverviewFeatures` tells
+ * where the features of the view are. Views with far too many features (estimated from the
+ * spatial index) are not read at all. A view is loaded again once the view changes. Files without
+ * spatial index are only shown if they can be loaded completely within the limits. Files with
+ * spatial index that fit into the limits of a view are read completely with the first view.
+ * The limits are checked between reads, so the last read of a view can exceed them slightly.
  *
- * A `change` event is dispatched whenever loading a view finished (see `getLimit`).
+ * A `change` event is dispatched whenever loading a view finished or starts to read features (see `getLimit`).
+ * The overview and the features are never shown together: features of other views are removed
+ * when a view hits a limit.
  *
  * @fires RangeLoaderEvent
  * @api
@@ -285,6 +293,12 @@ class RangeLoader extends Observable {
      * @private
      */
     this.headers_ = options.headers;
+
+    /**
+     * @type {number|undefined}
+     * @private
+     */
+    this.size_ = options.size;
 
     /**
      * @type {import("../worker/client.js").WorkerClient}
@@ -431,6 +445,13 @@ class RangeLoader extends Observable {
     this.complete_ = false;
 
     /**
+     * Whether reading a small file with spatial index completely was tried, see `loadCall_`.
+     * @type {boolean}
+     * @private
+     */
+    this.triedComplete_ = false;
+
+    /**
      * @type {Limit|null}
      * @private
      */
@@ -494,6 +515,7 @@ class RangeLoader extends Observable {
           this.loaded_ = [];
           this.paused_ = [];
           this.complete_ = false;
+          this.triedComplete_ = false;
         }
       });
     }
@@ -510,6 +532,7 @@ class RangeLoader extends Observable {
         const result = await this.client_.call('open', {
           url: this.fileUrl_,
           headers: this.headers_,
+          size: this.size_,
         });
         this.updateStats_(result.stats);
         const dataProjection = await resolveProjection(
@@ -881,6 +904,8 @@ class RangeLoader extends Observable {
     const covered = [];
     /** @type {Array<OverviewCell>} */
     const viewCells = [];
+    /** @type {Array<LoadCall>} */
+    const loadedCalls = [];
     // Also aborts the requests once the time limit is reached
     const timeout = new AbortController();
     const abort = () => timeout.abort(signal.reason);
@@ -911,6 +936,7 @@ class RangeLoader extends Observable {
         if (result.covered) {
           covered.push(result.covered);
           this.loaded_.push(call.extent);
+          loadedCalls.push(call);
         }
         if (result.cells) {
           viewCells.push(...result.cells);
@@ -926,7 +952,8 @@ class RangeLoader extends Observable {
           continue;
         }
         if (isAbortError(error)) {
-          // Keeps the features loaded so far
+          // Like for the other limits, only some parts of the view would show data
+          this.removeAdded_(call);
           limit = {reason: 'time', estimate: undefined};
           this.pause_(call.extent, call.resolution, limit);
           call.success([]);
@@ -949,12 +976,13 @@ class RangeLoader extends Observable {
           call.resolution === p.resolution && equals(call.extent, p.extent),
       ),
     );
-    if (
-      this.source_.getFeaturesCollection() === null &&
-      this.source_.getFeatures().length > this.maxFeatures_ * 2 &&
-      !this.complete_
-    ) {
-      this.evict_(calls, covered);
+    if (this.source_.getFeaturesCollection() === null && !this.complete_) {
+      if (limit) {
+        // The overview replaces the features in the view, also the ones of earlier views
+        this.evict_(loadedCalls, covered);
+      } else if (this.source_.getFeatures().length > this.maxFeatures_ * 2) {
+        this.evict_(calls, covered);
+      }
     }
     this.limit_ = limit;
     this.viewCells_ = viewCells.length > 0 ? viewCells : null;
@@ -968,8 +996,8 @@ class RangeLoader extends Observable {
   }
 
   /**
-   * Removes the features outside of the current view to bound the memory use.
-   * @param {Array<LoadCall>} calls The calls of the current view.
+   * Removes the features outside of the given calls, e.g. to bound the memory use.
+   * @param {Array<LoadCall>} calls The calls whose features are kept.
    * @param {Array<Extent>} covered The completely loaded extents of the current view.
    * @private
    */
@@ -1022,6 +1050,23 @@ class RangeLoader extends Observable {
     }
     if (!info.indexed) {
       return await this.loadAll_(call, opened, signal);
+    }
+    if (this.complete_) {
+      return {features: [], limit: null, covered: null};
+    }
+    // Files that fit into the limits of a view are read once, so that panning and zooming need no requests
+    if (
+      !this.triedComplete_ &&
+      info.count !== null &&
+      info.count <= this.maxFeatures_ &&
+      typeof info.featureBytes === 'number' &&
+      info.featureBytes <= this.maxBytes_
+    ) {
+      this.triedComplete_ = true;
+      const result = await this.loadAll_(call, opened, signal);
+      if (this.complete_) {
+        return result;
+      }
     }
 
     let viewExtent = extent;
@@ -1079,7 +1124,7 @@ class RangeLoader extends Observable {
     /** @type {Limit|null} */
     let limit = null;
     const seen = new Set();
-    let missing = hits.filter((hit) => {
+    const missing = hits.filter((hit) => {
       if (seen.has(hit[0]) || this.source_.getFeatureById(hit[0])) {
         return false;
       }
@@ -1088,12 +1133,29 @@ class RangeLoader extends Observable {
     });
     const maxFeatures = Math.max(0, remaining().features);
     if (missing.length > maxFeatures) {
-      // The spatial index is ordered spatially, so the loaded features are clustered
-      limit = {reason: 'features', estimate: seen.size};
-      missing = missing.slice(0, maxFeatures);
+      return await this.limitView_(
+        call,
+        {reason: 'features', estimate: seen.size},
+        parts,
+        opened,
+        signal,
+      );
+    }
+    // Sizes that are unknown (e.g. of the last feature in the file) are not counted
+    const needed = missing.reduce((sum, hit) => sum + (hit[2] || 0), 0);
+    if (needed > remaining().bytes) {
+      return await this.limitView_(
+        call,
+        {reason: 'bytes', estimate: seen.size},
+        parts,
+        opened,
+        signal,
+      );
     }
     missing.sort((a, b) => a[0] - b[0]);
+    this.hideOverview_();
     const features = [];
+    call.added = features;
     // Large batches need fewer requests, as nearby features are read with one
     // request, so the batch size is adapted to the remaining limits per view.
     let size = MIN_BATCH_SIZE;
@@ -1136,15 +1198,79 @@ class RangeLoader extends Observable {
       size = Math.max(MIN_BATCH_SIZE, size);
     }
     if (limit) {
-      this.pause_(extent, resolution, limit);
-      return {features, limit, covered: null};
+      return await this.limitView_(call, limit, parts, opened, signal);
     }
     this.addCovered_(query);
     return {features, limit: null, covered: query};
   }
 
   /**
-   * Loads all features of a file without spatial index, if within the limits.
+   * Shows where the features of a view are instead of the features that fit into the limits,
+   * as only some parts of the view would show data otherwise.
+   * @param {LoadCall} call The call.
+   * @param {Limit} limit The limit that was hit.
+   * @param {Array<Extent>} parts The parts of the view that are not loaded yet, in the data projection.
+   * @param {Opened} opened The opened file.
+   * @param {AbortSignal} signal Aborted when the view changes or takes too long.
+   * @return {Promise<CallResult>} The result.
+   * @private
+   */
+  async limitView_(call, limit, parts, opened, signal) {
+    this.removeAdded_(call);
+    /** @type {Array<OverviewCell>} */
+    const cells = [];
+    for (const part of parts) {
+      const result = await this.client_.call(
+        'search',
+        {
+          handle: opened.handle,
+          extent: part,
+          maxEstimate: 0,
+          maxCells: this.maxOverviewCells_,
+        },
+        {signal},
+      );
+      this.updateStats_(result.stats);
+      cells.push(...(result.cells || []));
+    }
+    const viewCells = transformCells(
+      cells,
+      opened.dataProjection,
+      call.projection,
+    );
+    this.pause_(call.extent, call.resolution, limit, viewCells);
+    return {features: [], limit, covered: null, cells: viewCells};
+  }
+
+  /**
+   * Hides the overview of an earlier view once the features of the current view are read,
+   * so that the overview and the features are not shown together.
+   * @private
+   */
+  hideOverview_() {
+    if (this.limit_ || this.viewCells_) {
+      this.limit_ = null;
+      this.viewCells_ = null;
+      this.overviewRevision_++;
+      this.changed();
+    }
+  }
+
+  /**
+   * Removes the features that a call added before it hit a limit.
+   * @param {LoadCall} call The call.
+   * @private
+   */
+  removeAdded_(call) {
+    for (const feature of call.added || []) {
+      this.source_.removeFeature(feature);
+    }
+    call.added = [];
+  }
+
+  /**
+   * Loads all features of a file, if within the limits: files without spatial index
+   * and small files with spatial index.
    * @param {LoadCall} call The call.
    * @param {Opened} opened The opened file.
    * @param {AbortSignal} signal Aborted when the view changes.
@@ -1166,6 +1292,10 @@ class RangeLoader extends Observable {
       {signal},
     );
     this.updateStats_(result.stats);
+    if (!result.features && opened.info.indexed) {
+      // Read per view instead
+      return {features: [], limit: null, covered: null};
+    }
     if (!result.features) {
       // Partial data in arbitrary order would be misleading, so show nothing
       this.noIndexLimit_ = {

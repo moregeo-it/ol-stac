@@ -27,12 +27,15 @@ import {serializeFeature} from './geometry.js';
  * @property {Extent|null} extent The extent of the data in its coordinate reference system.
  * @property {number|null} count The number of features, if known.
  * @property {boolean} indexed Whether the data has a spatial index.
+ * @property {number|null} [featureBytes] The number of bytes of all features (without header and index), if known.
  * @property {Array<Column>} schema The properties of the features.
  */
 
 /**
  * The features of a search: the first number of a hit is the feature id,
  * the others are specific to the reader (e.g. the position in the file).
+ * If known, the third number is the size of the feature in bytes, so that views that need more
+ * bytes than allowed are not read at all.
  * @typedef {Object} SearchResult
  * @property {Array<Array<number>>} hits The features found.
  * @property {number} estimate The (estimated) number of features in the extent.
@@ -86,6 +89,7 @@ import {serializeFeature} from './geometry.js';
 /**
  * @typedef {Object} OpenOptions
  * @property {Object<string, string>} [headers] The HTTP headers to send.
+ * @property {number} [size] The size of the file in bytes, if the server may not tell it.
  * @property {AbortSignal} [signal] Aborts opening.
  */
 
@@ -123,8 +127,8 @@ export function createReaderHandlers(open) {
   });
 
   return {
-    async open({url, headers}, signal) {
-      const reader = await open(url, {headers, signal});
+    async open({url, headers, size}, signal) {
+      const reader = await open(url, {headers, size, signal});
       const handle = nextHandle++;
       readers.set(handle, reader);
       return {handle, info: reader.info, stats: stats(reader)};

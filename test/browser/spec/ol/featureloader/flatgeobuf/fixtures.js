@@ -161,9 +161,11 @@ export function createGrid(columns, rows) {
 /**
  * Serves files with HTTP range requests through a fetch mock.
  * @param {Object<string, Uint8Array>} files The files.
+ * @param {{hideSize?: boolean}} [options] `hideSize` omits the `Content-Range` header,
+ * like servers that don't expose it to the browser.
  * @return {{fetch: function(*, *):Promise<Response>, requests: Array<{url: string, range: string}>}} The mock.
  */
-export function createRangeFetch(files) {
+export function createRangeFetch(files, options = {}) {
   const requests = [];
   const fetch = async (input, init = {}) => {
     const url = String(input);
@@ -180,7 +182,9 @@ export function createRangeFetch(files) {
     const last = Math.min(end, file.length - 1);
     return new Response(file.slice(start, last + 1), {
       status: 206,
-      headers: {'Content-Range': `bytes ${start}-${last}/${file.length}`},
+      headers: options.hideSize
+        ? {}
+        : {'Content-Range': `bytes ${start}-${last}/${file.length}`},
     });
   };
   return {fetch, requests};

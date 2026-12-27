@@ -169,9 +169,9 @@ import LayerType from './type.js';
  * and `useTileLayerAsFallback` are set). Set to `Infinity` to display assets of any size.
  * @property {number} [flatGeobufMaxFeatures=10000] The maximum number of features to load from a
  * FlatGeobuf asset for the current map view. Features are loaded per map view (extent) through the
- * spatial index of the file. Views with far more features are not loaded (see `vectorOverview`),
- * and loading stops once the limit is reached. Loading resumes when the map view changes, e.g. when
- * zooming in. A `loadlimit` event reports the limit that was hit.
+ * spatial index of the file. Views with more features, or that need more data or time than allowed,
+ * are not loaded and `vectorOverview` shows where their features are instead. They are loaded once
+ * the map view is small enough, e.g. after zooming in. A `loadlimit` event reports the limit that was hit.
  * Set to `Infinity` to always load all features, which may crash the browser for large files.
  * @property {import("./overview.js").OverviewMode} [vectorOverview='clusters'] How vector files without
  * overviews (e.g. FlatGeobuf) are shown in views with too many features to load: as markers with the
@@ -1657,12 +1657,15 @@ class STACLayer extends LayerGroup {
   async addFlatGeobuf_(asset) {
     try {
       const url = this.getRequestUrlFor_(asset.getAbsoluteUrl(), asset);
+      // Servers don't always expose the size to the browser (`Content-Range`)
+      const size = asset.getMetadata('file:size');
       /**
        * @type {import('../source/type.js').FlatGeobufOptions}
        */
       let options = {
         url,
         headers: this.getRequestHeadersFor_(url, asset) || undefined,
+        size: typeof size === 'number' && size > 0 ? size : undefined,
         maxFeatures: this.flatGeobufMaxFeatures_,
         projection: await getProjection(asset),
         attributions: this.getAttributionFor_(asset),

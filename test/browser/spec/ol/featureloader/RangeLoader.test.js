@@ -59,12 +59,43 @@ describe('ol/featureloader/RangeLoader', function () {
 
   it('loads the features of a view', async function () {
     serve(buildFlatGeobuf(createGrid(20, 20), 4));
-    const target = create({});
+    const target = create({maxFeatures: 100});
     const {features, limit} = await load(target, [2.5, 2.5, 4.5, 3.5]);
     expect(limit).to.equal(undefined);
     expect(features.map((f) => f.get('name')).sort()).to.eql(['p63', 'p64']);
     expect(target.loader.getStats().requests).to.be.greaterThan(0);
     expect((await target.loader.getInfo()).count).to.equal(400);
+  });
+
+  it('reads small files with spatial index completely with the first view', async function () {
+    serve(buildFlatGeobuf(createGrid(20, 20), 4));
+    const target = create({});
+    const {features, limit} = await load(target, [2.5, 2.5, 4.5, 3.5]);
+    expect(limit).to.equal(undefined);
+    expect(features).to.have.length(400);
+    const requests = target.loader.getStats().requests;
+    expect(
+      (await load(target, [10.5, 10.5, 12.5, 12.5])).features,
+    ).to.have.length(0);
+    expect(target.loader.getStats().requests).to.equal(requests);
+    expect(target.source.getFeatures()).to.have.length(400);
+  });
+
+  it('reads small files completely if the size is only known from the metadata', async function () {
+    const file = buildFlatGeobuf(createGrid(20, 20), 4);
+    const view = [2.5, 2.5, 4.5, 3.5];
+    window.fetch = /** @type {*} */ (
+      createRangeFetch({[URL]: file}, {hideSize: true}).fetch
+    );
+    // Without size, the views are read one by one
+    expect((await load(create({}), view)).features).to.have.length(2);
+    expect(
+      (await load(create({size: file.length}), view)).features,
+    ).to.have.length(400);
+    // A size that is too small doesn't cut off features
+    expect(
+      (await load(create({size: file.length / 2}), view)).features,
+    ).to.have.length(400);
   });
 
   it('skips views with far too many features and provides an overview', async function () {
@@ -79,6 +110,18 @@ describe('ol/featureloader/RangeLoader', function () {
     const overview = await target.loader.getOverviewFeatures('EPSG:4326');
     expect(overview.reduce((sum, f) => sum + f.get('count'), 0)).to.equal(400);
     expect(target.loader.getOverviewRevision()).to.be.greaterThan(0);
+  });
+
+  it('shows the overview instead of the features of a view that hits the feature limit', async function () {
+    serve(buildFlatGeobuf(createGrid(20, 20), 4));
+    const target = create({maxFeatures: 8});
+    // 9 features, more than the limit, but not enough to skip the view
+    const {features, limit} = await load(target, [0.5, 0.5, 3.5, 3.5]);
+    expect(limit).to.eql({reason: 'features', estimate: 9});
+    expect(features).to.have.length(0);
+    expect(target.source.getFeatures()).to.have.length(0);
+    const cells = await target.loader.getOverviewFeatures('EPSG:4326');
+    expect(cells.reduce((sum, f) => sum + f.get('count'), 0)).to.be.at.least(9);
   });
 
   it('provides the cells and samples of the current view', async function () {
@@ -128,23 +171,48 @@ describe('ol/featureloader/RangeLoader', function () {
     expect(features).to.have.length(4);
   });
 
-  it('reports the byte limit if the last batch does not fit', async function () {
+  it('shows the overview instead of the features of a view that hits the byte limit', async function () {
     const file = buildFlatGeobuf(createGrid(20, 20), 4);
     const view = [-0.5, -0.5, 9.5, 4.5];
     serve(file);
-    const unlimited = create({});
+    const unlimited = create({maxFeatures: 100});
     await unlimited.loader.getInfo();
     const opened = unlimited.loader.getStats().bytes;
     expect((await load(unlimited, view)).features).to.have.length(50);
     const needed = unlimited.loader.getStats().bytes - opened;
 
     serve(file);
-    const target = create({maxBytes: needed - 1});
+    const target = create({maxFeatures: 100, maxBytes: needed - 1});
     await target.loader.getInfo();
     const {features, limit} = await load(target, view);
     expect(limit.reason).to.equal('bytes');
-    expect(features.length).to.be.greaterThan(0);
-    expect(features.length).to.be.lessThan(50);
+    // Only some parts of the view would show data
+    expect(features).to.have.length(0);
+    expect(target.source.getFeatures()).to.have.length(0);
+    const cells = await target.loader.getOverviewFeatures('EPSG:4326');
+    expect(
+      cells.reduce((sum, cell) => sum + cell.get('count'), 0),
+    ).to.be.at.least(50);
+  });
+
+  it('does not read the features of a view that needs more bytes than allowed', async function () {
+    const file = buildFlatGeobuf(createGrid(100, 100), 16);
+    const view = [-0.5, -0.5, 39.5, 9.5];
+    serve(file);
+    const unlimited = create({maxFeatures: 1000});
+    await unlimited.loader.getInfo();
+    const opened = unlimited.loader.getStats().bytes;
+    await load(unlimited, view);
+    const needed = unlimited.loader.getStats().bytes - opened;
+
+    serve(file);
+    const target = create({maxFeatures: 1000, maxBytes: needed / 2});
+    await target.loader.getInfo();
+    const calls = vi.spyOn(target.loader.client_, 'call');
+    const {limit} = await load(target, view);
+    expect(limit.reason).to.equal('bytes');
+    // The sizes of the features are known from the spatial index
+    expect(calls.mock.calls.map(([method]) => method)).not.to.include('read');
   });
 
   it('shares the feature limit between the extents of a frame', async function () {
@@ -162,8 +230,50 @@ describe('ol/featureloader/RangeLoader', function () {
     target.source.loadFeatures([8.5, 0.5, 10.5, 2.5], 0.001, projection);
     await done;
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(target.source.getFeatures()).to.have.length(5);
+    // The second extent doesn't fit into the remaining limit, so it shows the overview
+    expect(target.source.getFeatures()).to.have.length(4);
     expect(limits.map((limit) => limit.reason)).to.eql(['features']);
+  });
+
+  it('removes the features of earlier views when a view hits a limit', async function () {
+    serve(buildFlatGeobuf(createGrid(20, 20), 4));
+    const target = create({maxFeatures: 5});
+    expect((await load(target, [2.5, 2.5, 4.5, 3.5])).features).to.have.length(
+      2,
+    );
+    const {limit} = await load(target, [-1, -1, 20, 20]);
+    expect(limit.reason).to.equal('estimate');
+    // The overview and the features are not shown together
+    expect(target.source.getFeatures()).to.have.length(0);
+    expect((await load(target, [2.5, 2.5, 4.5, 3.5])).features).to.have.length(
+      2,
+    );
+  });
+
+  it('hides the overview before the features of a view are added', async function () {
+    serve(buildFlatGeobuf(createGrid(20, 20), 4));
+    const target = create({maxFeatures: 5});
+    await load(target, [-1, -1, 20, 20]);
+    expect(target.loader.getLimit().reason).to.equal('estimate');
+    const states = [];
+    target.loader.on('change', () =>
+      states.push([
+        target.loader.getLimit(),
+        target.source.getFeatures().length,
+      ]),
+    );
+    // Zooming in releases the paused view
+    const loaded = new Promise((resolve) =>
+      target.source.once('featuresloadend', resolve),
+    );
+    target.source.loadFeatures(
+      [2.5, 2.5, 4.5, 3.5],
+      0.0005,
+      getProjection('EPSG:4326'),
+    );
+    await loaded;
+    expect(states[0]).to.eql([null, 0]);
+    expect(target.source.getFeatures()).to.have.length(2);
   });
 
   it('reports the limit again when returning to a paused view', async function () {
@@ -174,15 +284,16 @@ describe('ol/featureloader/RangeLoader', function () {
     // A view of the same size without features
     expect((await load(target, [30, 30, 51, 51])).limit).to.equal(undefined);
     expect(target.loader.getLimit()).to.equal(null);
+    const revision = target.loader.getOverviewRevision();
     target.source.loadFeatures(dense, 0.001, getProjection('EPSG:4326'));
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(target.loader.getLimit()?.reason).to.equal('estimate');
-    expect(target.loader.getOverviewRevision()).to.equal(3);
+    expect(target.loader.getOverviewRevision()).to.be.greaterThan(revision);
   });
 
   it('loads the features again after the source is refreshed', async function () {
     serve(buildFlatGeobuf(createGrid(20, 20), 4));
-    const target = create({});
+    const target = create({maxFeatures: 100});
     const view = [2.5, 2.5, 4.5, 3.5];
     expect((await load(target, view)).features).to.have.length(2);
     target.source.refresh();
@@ -239,7 +350,7 @@ describe('ol/featureloader/RangeLoader', function () {
         return fetch(input, init);
       }
     );
-    const target = create({maxDuration: 100});
+    const target = create({maxFeatures: 100, maxDuration: 100});
     const {features, limit} = await load(target, [2.5, 2.5, 4.5, 3.5]);
     expect(limit).to.equal(undefined);
     expect(features).to.have.length(2);

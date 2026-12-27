@@ -48,7 +48,7 @@ describe('ol/layer/overview', function () {
     expect(samples.getSource()).not.to.be.instanceOf(Cluster);
   });
 
-  it('is shown only for views with too many features, unless disabled', function () {
+  it('is shown only for views that hit a limit, unless disabled', function () {
     for (const [mode, visible] of [
       ['clusters', true],
       [10, true],
@@ -62,9 +62,15 @@ describe('ol/layer/overview', function () {
       loader.changed();
       expect(layer.getVisible()).to.equal(visible);
     }
-    const loader = createLoader({reason: 'features', estimate: 1000});
-    const layer = createOverviewLayer(/** @type {*} */ (loader));
-    loader.changed();
-    expect(layer.getVisible()).to.equal(false);
+    for (const [limit, visible] of [
+      [{reason: 'bytes', estimate: 1000}, true],
+      [{reason: 'features', estimate: 1000}, true],
+      [null, false],
+    ]) {
+      const loader = createLoader(limit);
+      const layer = createOverviewLayer(/** @type {*} */ (loader));
+      loader.changed();
+      expect(layer.getVisible()).to.equal(visible);
+    }
   });
 });
