@@ -7,14 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.10.0] - 2026-12-27
-
 ### Added
 
-- Support for Mapbox/MapLibre GL style assets (`application/vnd.mapbox.style+json`):
-  Styles that reference a shown PMTiles or TileJSON web map link or GeoJSON asset are applied automatically
-  (option `applyStyles`), and style assets requested through `dataSources` replace the style of the data they reference
-- Option `styleWebfonts` to load the web fonts that style assets use
 - Implement support for FlatGeobuf visualization (`application/vnd.fgb`), loads features for the visible map extent
   through HTTP range requests in a web worker, limited by the new `flatGeobufMaxFeatures` option and the
   amount of data transferred per view. Handles very large files (verified with 12 GB /
@@ -24,6 +18,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as a heatmap or as samples of the features (new option `vectorOverview`)
 - Event `loadlimit` reports why the data of a view isn't loaded
 - Loaders `createFlatGeobufLoader` and `RangeLoader` (for vector files that are read through HTTP range requests) to use them without STAC with a vector source
+
+## [1.10.0] - 2026-12-27
+
+### Added
+
+- Support for Mapbox/MapLibre GL style assets (`application/vnd.mapbox.style+json`):
+  Styles that reference a shown PMTiles or TileJSON web map link or GeoJSON asset are applied automatically
+  (option `applyStyles`), and style assets requested through `dataSources` replace the style of the data they reference
+- Option `styleWebfonts` to load the web fonts that style assets use
 
 ### Changed
 
