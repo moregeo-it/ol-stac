@@ -179,6 +179,8 @@ import LayerType from './type.js';
  * [ol-mapbox-style](https://github.com/openlayers/ol-mapbox-style#font-handling),
  * e.g. `https://cdn.jsdelivr.net/npm/@fontsource/{font-family}/{fontweight}{-fontstyle}.css`.
  * By default, no web fonts are loaded and only the fonts that the browser provides are used.
+ * If set, styles that specify their own font location (`ol:webfonts` metadata) load their fonts from there,
+ * which adds stylesheets from servers of their choice to the page.
  * @property {import("ol/layer/WebGLTile.js").Style|null} [style=null] The style for GeoTIFF and GeoZarr layers (WebGLTileLayer style).
  * @property {Array<import("ol/color.js").Color|string>|null} [defaultColormap=null] The colors of the colormap
  * that is used for continuous single-band data when neither the STAC metadata nor the `style` option define
