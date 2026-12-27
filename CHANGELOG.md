@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Support for GRIB2 assets that are requested through `dataSources` (never shown by default):
+  a single message is loaded through HTTP range requests and selected through `bands` or the `message` source option
+- Source `GRIB2` to show a message of a GRIB2 file without STAC
+
 ## [1.10.0] - 2026-12-27
 
 ### Added
