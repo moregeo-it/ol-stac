@@ -2045,6 +2045,30 @@ describe('ol/layer/STAC', function () {
       expect(getWmsLayers(group)).to.deep.equal(['b', 'c']);
     });
 
+    it('keeps web map links that share the URL with a data source', async function () {
+      const wms = (layer) => ({
+        rel: 'wms',
+        href: 'https://example.com/wms',
+        type: 'image/png',
+        'wms:layers': [layer],
+      });
+      const getWmsLayers = (group) =>
+        group
+          .getLayersArray()
+          .filter((layer) => layer.get('stac')?.isLink)
+          .map((layer) => layer.getSource().getParams().LAYERS)
+          .sort();
+
+      const group = new STAC({
+        data: createItem(ASSETS, [{...wms('b'), id: 'b'}]),
+        dataSources: [wms('a')],
+        displayWebMapLink: ['b'],
+      });
+      await waitFor(() => getWmsLayers(group).length === 2);
+      await group.updateLayers();
+      expect(getWmsLayers(group)).to.deep.equal(['a', 'b']);
+    });
+
     it('distinguishes web map links that only differ in properties without prefix', async function () {
       const link = (version) => ({
         ...XYZ_LINK,
@@ -2738,6 +2762,22 @@ describe('ol/layer/STAC', function () {
         style,
         style,
       ]);
+    });
+
+    it('restores the drawing order of a style after a removed style', async function () {
+      const collection = addOtherStyle(createStyledCollection());
+      styleBody = JSON.stringify(addSecondArchive(collection));
+      const group = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        dataSources: ['style', 'other'],
+      });
+      await waitFor(() => getStyledLayersNow(group).length === 2);
+      await group.setDataSources(['style']);
+      await waitFor(() => getStyledLayersNow(group).length === 2);
+      expect(
+        getStyledLayersNow(group).map((l) => l.get('mapbox-layers')),
+      ).to.eql([['fill'], ['second']]);
     });
 
     it('does not add a web map link twice that a requested style styles', async function () {

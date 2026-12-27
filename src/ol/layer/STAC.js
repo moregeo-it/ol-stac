@@ -2086,22 +2086,33 @@ class STACLayer extends LayerGroup {
    * @private
    */
   hasLayerForData_(ref) {
-    const url = this.getDataUrl_(ref);
     return this.getLayers()
       .getArray()
-      .some((layer) => {
-        const stac = layer.get('stac');
-        if (!stac || layer.get('bounds')) {
-          return false;
-        }
-        if (stac === ref) {
-          return true;
-        }
-        if (!url || !(stac.isLink || stac.rel || stac.isAsset)) {
-          return false;
-        }
-        return isSameUrl(this.getDataUrl_(stac), url);
-      });
+      .some((layer) => this.isLayerForData_(layer, ref));
+  }
+
+  /**
+   * @param {import("ol/layer/Base.js").default} layer The layer.
+   * @param {Link|Asset|Object} ref A web map link or asset.
+   * @return {boolean} Whether the layer shows the data of the web map link or asset.
+   * @private
+   */
+  isLayerForData_(layer, ref) {
+    const stac = layer.get('stac');
+    if (!stac || layer.get('bounds')) {
+      return false;
+    }
+    if (stac === ref) {
+      return true;
+    }
+    // Only the data that styles reference is compared by URL, e.g. WMS links can share the URL, but show other layers
+    const byUrl = (r) =>
+      r.isAsset || r.rel === 'pmtiles' || r.rel === 'tilejson';
+    if (!byUrl(ref) || !byUrl(stac)) {
+      return false;
+    }
+    const url = this.getDataUrl_(ref);
+    return Boolean(url) && isSameUrl(this.getDataUrl_(stac), url);
   }
 
   /**
@@ -2148,6 +2159,17 @@ class STACLayer extends LayerGroup {
       } catch (error) {
         this.handleError_(error);
       }
+    }
+    // Data that is added next to kept layers of the style follows the drawing order of the style
+    if (layers.length > 0 && refs.length > 1) {
+      const collection = this.getLayers();
+      const styleLayers = refs
+        .map((ref) =>
+          collection.getArray().find((l) => this.isLayerForData_(l, ref)),
+        )
+        .filter(Boolean);
+      styleLayers.forEach((layer) => collection.remove(layer));
+      styleLayers.forEach((layer) => this.insertLayer_(layer));
     }
     return layers;
   }
