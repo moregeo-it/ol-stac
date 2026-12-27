@@ -271,7 +271,7 @@ var Disposable = class {
 * @param {Function} [comparator] Comparator function.
 * @return {number} The index of the item if found, -1 if not.
 */
-function binarySearch(haystack, needle, comparator) {
+function binarySearch$1(haystack, needle, comparator) {
 	let mid, cmp;
 	comparator = comparator || ascending;
 	let low = 0;
@@ -2308,7 +2308,7 @@ var ViewProperty_default = {
 * @return {number} The input number if it is within bounds, or the nearest
 *     number within the bounds.
 */
-function clamp(value, min, max) {
+function clamp$1(value, min, max) {
 	return Math.min(Math.max(value, min), max);
 }
 /**
@@ -2335,7 +2335,7 @@ function squaredSegmentDistance(x, y, x1, y1, x2, y2) {
 			y1 += dy * t;
 		}
 	}
-	return squaredDistance(x, y, x1, y1);
+	return squaredDistance$1(x, y, x1, y1);
 }
 /**
 * Returns the square of the distance between the points (x1, y1) and (x2, y2).
@@ -2345,7 +2345,7 @@ function squaredSegmentDistance(x, y, x1, y1, x2, y2) {
 * @param {number} y2 Y2.
 * @return {number} Squared distance.
 */
-function squaredDistance(x1, y1, x2, y2) {
+function squaredDistance$1(x1, y1, x2, y2) {
 	const dx = x2 - x1;
 	const dy = y2 - y1;
 	return dx * dx + dy * dy;
@@ -2521,8 +2521,8 @@ function createExtent(extent, onlyCenter, smooth) {
 			minY = (maxY + minY) / 2;
 			maxY = minY;
 		}
-		let x = clamp(center[0], minX, maxX);
-		let y = clamp(center[1], minY, maxY);
+		let x = clamp$1(center[0], minX, maxX);
+		let y = clamp$1(center[1], minY, maxY);
 		if (isMoving && smooth && resolution) {
 			const ratio = 30 * resolution;
 			x += -ratio * Math.log(1 + Math.max(0, minX - center[0]) / ratio) + ratio * Math.log(1 + Math.max(0, center[0] - maxX) / ratio);
@@ -3396,6 +3396,24 @@ function scale$4(coordinate, scale) {
 	return coordinate;
 }
 /**
+* @param {Coordinate} coord1 First coordinate.
+* @param {Coordinate} coord2 Second coordinate.
+* @return {number} Squared distance between coord1 and coord2.
+*/
+function squaredDistance(coord1, coord2) {
+	const dx = coord1[0] - coord2[0];
+	const dy = coord1[1] - coord2[1];
+	return dx * dx + dy * dy;
+}
+/**
+* @param {Coordinate} coord1 First coordinate.
+* @param {Coordinate} coord2 Second coordinate.
+* @return {number} Distance between coord1 and coord2.
+*/
+function distance$1(coord1, coord2) {
+	return Math.sqrt(squaredDistance(coord1, coord2));
+}
+/**
 * Modifies the provided coordinate in-place to be within the real world
 * extent. The lower projection extent boundary is inclusive, the upper one
 * exclusive.
@@ -3458,7 +3476,7 @@ function angleBetween(p0, pA, pB) {
 	const orthoA = [-tangentA[1], tangentA[0]];
 	const lenB = Math.sqrt((pB[0] - p0[0]) * (pB[0] - p0[0]) + (pB[1] - p0[1]) * (pB[1] - p0[1]));
 	const tangentB = [(pB[0] - p0[0]) / lenB, (pB[1] - p0[1]) / lenB];
-	let angle = lenA === 0 || lenB === 0 ? 0 : Math.acos(clamp(tangentB[0] * tangentA[0] + tangentB[1] * tangentA[1], -1, 1));
+	let angle = lenA === 0 || lenB === 0 ? 0 : Math.acos(clamp$1(tangentB[0] * tangentA[0] + tangentB[1] * tangentA[1], -1, 1));
 	angle = Math.max(angle, 1e-5);
 	return !(tangentB[0] * orthoA[0] + tangentB[1] * orthoA[1] > 0) ? Math.PI * 2 - angle : angle;
 }
@@ -3550,7 +3568,7 @@ function warn(...args) {
 /**
 * @param  {...any} args Arguments to log
 */
-function error(...args) {
+function error$1(...args) {
 	if (level > levels.error) return;
 	console.error(...args);
 }
@@ -3871,7 +3889,7 @@ var HALF_SIZE = Math.PI * RADIUS$1;
 * @const
 * @type {import("../extent.js").Extent}
 */
-var EXTENT$1 = [
+var EXTENT$2 = [
 	-HALF_SIZE,
 	-HALF_SIZE,
 	HALF_SIZE,
@@ -3905,7 +3923,7 @@ var EPSG3857Projection = class extends Projection$1 {
 		super({
 			code,
 			units: "m",
-			extent: EXTENT$1,
+			extent: EXTENT$2,
 			global: true,
 			worldExtent: WORLD_EXTENT,
 			getPointResolution: function(resolution, point) {
@@ -3994,7 +4012,7 @@ var RADIUS = 6378137;
 * @const
 * @type {import("../extent.js").Extent}
 */
-var EXTENT = [
+var EXTENT$1 = [
 	-180,
 	-90,
 	180,
@@ -4022,11 +4040,11 @@ var EPSG4326Projection = class extends Projection$1 {
 		super({
 			code,
 			units: "degrees",
-			extent: EXTENT,
+			extent: EXTENT$1,
 			axisOrientation,
 			global: true,
 			metersPerUnit: METERS_PER_UNIT,
-			worldExtent: EXTENT
+			worldExtent: EXTENT$1
 		});
 	}
 };
@@ -4058,7 +4076,7 @@ var cache$1 = {};
 * @param {string} code The code for the projection.
 * @return {import("./Projection.js").default|null} The projection (if cached).
 */
-function get$6(code) {
+function get$7(code) {
 	return cache$1[code] || cache$1[code.replace(/urn:(x-)?ogc:def:crs:EPSG:(.*:)?(\w+)$/, "EPSG:$3")] || null;
 }
 /**
@@ -4095,7 +4113,7 @@ function add$1(source, destination, transformFn) {
 * @param {string} destinationCode The code for the destination projection.
 * @return {import("../proj.js").TransformFunction|null} The transform function (if found).
 */
-function get$5(sourceCode, destinationCode) {
+function get$6(sourceCode, destinationCode) {
 	if (sourceCode in transforms && destinationCode in transforms[sourceCode]) return transforms[sourceCode][destinationCode];
 	return null;
 }
@@ -4119,8 +4137,8 @@ function get$5(sourceCode, destinationCode) {
 */
 var K0 = .9996;
 var E$1 = .00669438;
-var E2 = E$1 * E$1;
-var E3 = E2 * E$1;
+var E2$1 = E$1 * E$1;
+var E3 = E2$1 * E$1;
 var E_P2 = E$1 / .99330562;
 var SQRT_E = Math.sqrt(.99330562);
 var _E = (1 - SQRT_E) / (1 + SQRT_E);
@@ -4128,7 +4146,7 @@ var _E2 = _E * _E;
 var _E3 = _E2 * _E;
 var _E4 = _E3 * _E;
 var _E5 = _E4 * _E;
-var M1 = 1 - E$1 / 4 - 3 * E2 / 64 - 5 * E3 / 256;
+var M1 = 1 - E$1 / 4 - 3 * E2$1 / 64 - 5 * E3 / 256;
 var M2 = .002514607064228144;
 var M3 = 26390466021299826e-22;
 var M4 = 35 * E3 / 3072;
@@ -4414,9 +4432,9 @@ function addProjections(projections) {
 * @return {Projection|null} Projection object, or null if not in list.
 * @api
 */
-function get$4(projectionLike) {
+function get$5(projectionLike) {
 	if (!(typeof projectionLike === "string")) return projectionLike !== void 0 ? projectionLike : null;
-	const projection = get$6(projectionLike);
+	const projection = get$7(projectionLike);
 	if (projection) return projection;
 	for (const makeProjection of projectionFactories) {
 		const projection = makeProjection(projectionLike);
@@ -4445,7 +4463,7 @@ function get$4(projectionLike) {
 * @api
 */
 function getPointResolution(projection, resolution, point, units) {
-	const projectionObj = get$4(projection);
+	const projectionObj = get$5(projection);
 	if (!projectionObj) return resolution;
 	let pointResolution;
 	const getter = projectionObj.getPointResolutionFunc();
@@ -4459,7 +4477,7 @@ function getPointResolution(projection, resolution, point, units) {
 		const projUnits = projectionObj.getUnits();
 		if (projUnits == "degrees" && !units || units == "degrees") pointResolution = resolution;
 		else {
-			const toEPSG4326 = getTransformFromProjections(projectionObj, get$4("EPSG:4326"));
+			const toEPSG4326 = getTransformFromProjections(projectionObj, get$5("EPSG:4326"));
 			if (!toEPSG4326 && projUnits !== "degrees") pointResolution = resolution * (projectionObj.getMetersPerUnit() ?? 1);
 			else {
 				let vertices = [
@@ -4523,8 +4541,8 @@ function addEquivalentTransforms(projections1, projections2, forwardTransform, i
 * @return {Projection|null} Projection.
 */
 function createProjection(projection, defaultCode) {
-	if (!projection) return get$4(defaultCode);
-	if (typeof projection === "string") return get$4(projection);
+	if (!projection) return get$5(defaultCode);
+	if (typeof projection === "string") return get$5(projection);
 	return projection;
 }
 /**
@@ -4579,8 +4597,8 @@ function createTransformFromCoordinateTransform(coordTransform) {
 * @api
 */
 function addCoordinateTransforms(source, destination, forward, inverse) {
-	const sourceProj = get$4(source);
-	const destProj = get$4(destination);
+	const sourceProj = get$5(source);
+	const destProj = get$5(destination);
 	if (!sourceProj || !destProj) return;
 	add$1(sourceProj, destProj, createTransformFromCoordinateTransform(forward));
 	add$1(destProj, sourceProj, createTransformFromCoordinateTransform(inverse));
@@ -4627,7 +4645,7 @@ function getTransformFromProjections(source, destination) {
 	if (!source || !destination) return null;
 	const sourceCode = source.getCode();
 	const destinationCode = destination.getCode();
-	let transformFunc = get$5(sourceCode, destinationCode);
+	let transformFunc = get$6(sourceCode, destinationCode);
 	if (transformFunc) return transformFunc;
 	/**
 	* @type {Transforms|null}
@@ -4644,10 +4662,10 @@ function getTransformFromProjections(source, destination) {
 	if (!sourceTransforms && !destinationTransforms) return null;
 	const intermediateCode = "EPSG:4326";
 	if (!destinationTransforms && sourceTransforms) {
-		const toDestination = get$5(intermediateCode, destinationCode);
+		const toDestination = get$6(intermediateCode, destinationCode);
 		if (toDestination) transformFunc = composeTransformFuncs(sourceTransforms.inverse, toDestination);
 	} else if (!sourceTransforms && destinationTransforms) {
-		const fromSource = get$5(sourceCode, intermediateCode);
+		const fromSource = get$6(sourceCode, intermediateCode);
 		if (fromSource) transformFunc = composeTransformFuncs(fromSource, destinationTransforms.forward);
 	} else if (sourceTransforms && destinationTransforms) transformFunc = composeTransformFuncs(sourceTransforms.inverse, destinationTransforms.forward);
 	if (transformFunc) {
@@ -4679,7 +4697,7 @@ function composeTransformFuncs(t1, t2) {
 * @api
 */
 function getTransform(source, destination) {
-	return getTransformFromProjections(get$4(source), get$4(destination));
+	return getTransformFromProjections(get$5(source), get$5(destination));
 }
 /**
 * Transforms a coordinate from source projection to destination projection.
@@ -4700,8 +4718,8 @@ function getTransform(source, destination) {
 function transform$1(coordinate, source, destination) {
 	const transformFunc = getTransform(source, destination);
 	if (!transformFunc) {
-		const sourceCode = get$4(source)?.getCode() ?? String(source);
-		const destinationCode = get$4(destination)?.getCode() ?? String(destination);
+		const sourceCode = get$5(source)?.getCode() ?? String(source);
+		const destinationCode = get$5(destination)?.getCode() ?? String(destination);
 		throw new Error(`No transform available between ${sourceCode} and ${destinationCode}`);
 	}
 	return transformFunc(coordinate, void 0, coordinate.length);
@@ -4795,7 +4813,7 @@ function fromUserExtent(extent, destProjection) {
 */
 function toUserResolution(resolution, sourceProjection) {
 	if (!userProjection) return resolution;
-	const sourceMetersPerUnit = get$4(sourceProjection)?.getMetersPerUnit();
+	const sourceMetersPerUnit = get$5(sourceProjection)?.getMetersPerUnit();
 	const userMetersPerUnit = userProjection.getMetersPerUnit();
 	return sourceMetersPerUnit && userMetersPerUnit ? resolution * sourceMetersPerUnit / userMetersPerUnit : resolution;
 }
@@ -4818,8 +4836,8 @@ function createSafeCoordinateTransform(sourceProj, destProj, transform) {
 			coord = coord.slice(0);
 			worldsAway = getWorldsAway(coord, sourceProj, sourceExtentWidth);
 			if (worldsAway) coord[0] = coord[0] - worldsAway * sourceExtentWidth;
-			coord[0] = clamp(coord[0], sourceExtent[0], sourceExtent[2]);
-			coord[1] = clamp(coord[1], sourceExtent[1], sourceExtent[3]);
+			coord[0] = clamp$1(coord[0], sourceExtent[0], sourceExtent[2]);
+			coord[1] = clamp$1(coord[1], sourceExtent[1], sourceExtent[3]);
 			transformed = transform(coord);
 		} else transformed = transform(coord);
 		if (worldsAway && destProj.canWrapX()) transformed[0] += worldsAway * getWidth(destProj.getExtent());
@@ -4894,7 +4912,7 @@ function reset(transform) {
 * @param {!Transform} transform2 Transform parameters of matrix 2.
 * @return {!Transform} transform1 multiplied with transform2.
 */
-function multiply(transform1, transform2) {
+function multiply$1(transform1, transform2) {
 	const a1 = transform1[0];
 	const b1 = transform1[1];
 	const c1 = transform1[2];
@@ -4959,7 +4977,7 @@ function setFromArray(transform1, transform2) {
 * @return {import("./coordinate.js").Coordinate|import("./pixel.js").Pixel} return coordinate so that operations can be
 *     chained together.
 */
-function apply(transform, coordinate) {
+function apply$1(transform, coordinate) {
 	const x = coordinate[0];
 	const y = coordinate[1];
 	coordinate[0] = transform[0] * x + transform[2] * y + transform[4];
@@ -4975,7 +4993,7 @@ function apply(transform, coordinate) {
 function rotate$1(transform, angle) {
 	const cos = Math.cos(angle);
 	const sin = Math.sin(angle);
-	return multiply(transform, set(tmp_, cos, sin, -sin, cos, 0, 0));
+	return multiply$1(transform, set(tmp_, cos, sin, -sin, cos, 0, 0));
 }
 /**
 * Applies scale to a given transform.
@@ -4985,7 +5003,7 @@ function rotate$1(transform, angle) {
 * @return {!Transform} The scaled transform.
 */
 function scale$3(transform, x, y) {
-	return multiply(transform, set(tmp_, x, 0, 0, y, 0, 0));
+	return multiply$1(transform, set(tmp_, x, 0, 0, y, 0, 0));
 }
 /**
 * Applies translation to the given transform.
@@ -4995,7 +5013,7 @@ function scale$3(transform, x, y) {
 * @return {!Transform} The translated transform.
 */
 function translate$2(transform, dx, dy) {
-	return multiply(transform, set(tmp_, 1, 0, 0, 1, dx, dy));
+	return multiply$1(transform, set(tmp_, 1, 0, 0, 1, dx, dy));
 }
 /**
 * Creates a composite transform given an initial translation, scale, rotation, and
@@ -5453,7 +5471,7 @@ var Geometry = class extends BaseObject {
 	* @api
 	*/
 	transform(source, destination) {
-		const sourceProj = get$4(source);
+		const sourceProj = get$5(source);
 		if (!sourceProj) return this;
 		const transformFn = sourceProj.getUnits() == "tile-pixels" ? function(inCoordinates, outCoordinates, stride) {
 			const pixelExtent = sourceProj.getExtent();
@@ -5830,7 +5848,7 @@ function maxSquaredDelta(flatCoordinates, offset, end, stride, max) {
 	for (offset += stride; offset < end; offset += stride) {
 		const x2 = flatCoordinates[offset];
 		const y2 = flatCoordinates[offset + 1];
-		const squaredDelta = squaredDistance(x1, y1, x2, y2);
+		const squaredDelta = squaredDistance$1(x1, y1, x2, y2);
 		if (squaredDelta > max) max = squaredDelta;
 		x1 = x2;
 		y1 = y2;
@@ -5885,13 +5903,13 @@ function multiArrayMaxSquaredDelta(flatCoordinates, offset, endss, stride, max) 
 */
 function assignClosestPoint(flatCoordinates, offset, end, stride, maxDelta, isRing, x, y, closestPoint, minSquaredDistance, tmpPoint) {
 	if (offset == end) return minSquaredDistance;
-	let i, squaredDistance$3;
+	let i, squaredDistance;
 	if (maxDelta === 0) {
-		squaredDistance$3 = squaredDistance(x, y, flatCoordinates[offset], flatCoordinates[offset + 1]);
-		if (squaredDistance$3 < minSquaredDistance) {
+		squaredDistance = squaredDistance$1(x, y, flatCoordinates[offset], flatCoordinates[offset + 1]);
+		if (squaredDistance < minSquaredDistance) {
 			for (i = 0; i < stride; ++i) closestPoint[i] = flatCoordinates[offset + i];
 			closestPoint.length = stride;
-			return squaredDistance$3;
+			return squaredDistance;
 		}
 		return minSquaredDistance;
 	}
@@ -5899,19 +5917,19 @@ function assignClosestPoint(flatCoordinates, offset, end, stride, maxDelta, isRi
 	let index = offset + stride;
 	while (index < end) {
 		assignClosest(flatCoordinates, index - stride, index, stride, x, y, tmpPoint);
-		squaredDistance$3 = squaredDistance(x, y, tmpPoint[0], tmpPoint[1]);
-		if (squaredDistance$3 < minSquaredDistance) {
-			minSquaredDistance = squaredDistance$3;
+		squaredDistance = squaredDistance$1(x, y, tmpPoint[0], tmpPoint[1]);
+		if (squaredDistance < minSquaredDistance) {
+			minSquaredDistance = squaredDistance;
 			for (i = 0; i < stride; ++i) closestPoint[i] = tmpPoint[i];
 			closestPoint.length = stride;
 			index += stride;
-		} else index += stride * Math.max((Math.sqrt(squaredDistance$3) - Math.sqrt(minSquaredDistance)) / maxDelta | 0, 1);
+		} else index += stride * Math.max((Math.sqrt(squaredDistance) - Math.sqrt(minSquaredDistance)) / maxDelta | 0, 1);
 	}
 	if (isRing) {
 		assignClosest(flatCoordinates, end - stride, offset, stride, x, y, tmpPoint);
-		squaredDistance$3 = squaredDistance(x, y, tmpPoint[0], tmpPoint[1]);
-		if (squaredDistance$3 < minSquaredDistance) {
-			minSquaredDistance = squaredDistance$3;
+		squaredDistance = squaredDistance$1(x, y, tmpPoint[0], tmpPoint[1]);
+		if (squaredDistance < minSquaredDistance) {
+			minSquaredDistance = squaredDistance;
 			for (i = 0; i < stride; ++i) closestPoint[i] = tmpPoint[i];
 			closestPoint.length = stride;
 		}
@@ -6648,12 +6666,12 @@ var Point$1 = class Point$1 extends SimpleGeometry {
 	*/
 	closestPointXY(x, y, closestPoint, minSquaredDistance) {
 		const flatCoordinates = this.flatCoordinates;
-		const squaredDistance$2 = squaredDistance(x, y, flatCoordinates[0], flatCoordinates[1]);
-		if (squaredDistance$2 < minSquaredDistance) {
+		const squaredDistance = squaredDistance$1(x, y, flatCoordinates[0], flatCoordinates[1]);
+		if (squaredDistance < minSquaredDistance) {
 			const stride = this.stride;
 			for (let i = 0; i < stride; ++i) closestPoint[i] = flatCoordinates[i];
 			closestPoint.length = stride;
-			return squaredDistance$2;
+			return squaredDistance;
 		}
 		return minSquaredDistance;
 	}
@@ -7291,7 +7309,7 @@ function getSmoothClampedResolution(resolution, maxResolution, minResolution) {
 		result = Math.max(result, minResolution);
 		result /= Math.log(1 + ratio * Math.max(0, minResolution / resolution - 1)) / ratio + 1;
 	}
-	return clamp(result, minResolution / 2, maxResolution * 2);
+	return clamp$1(result, minResolution / 2, maxResolution * 2);
 }
 /**
 * @param {Array<number>} resolutions Resolutions.
@@ -7316,7 +7334,7 @@ function createSnapToResolutions(resolutions, smooth, maxExtent, showFullExtent)
 			const minResolution = resolutions[resolutions.length - 1];
 			const cappedMaxRes = maxExtent ? getViewportClampedResolution(maxResolution, maxExtent, size, !!showFullExtent) : maxResolution;
 			if (isMoving) {
-				if (!smooth) return clamp(resolution, minResolution, cappedMaxRes);
+				if (!smooth) return clamp$1(resolution, minResolution, cappedMaxRes);
 				return getSmoothClampedResolution(resolution, cappedMaxRes, minResolution);
 			}
 			const z = Math.floor(linearFindNearest(resolutions, Math.min(cappedMaxRes, resolution), direction));
@@ -7349,13 +7367,13 @@ function createSnapToPower(power, maxResolution, minResolution, smooth, maxExten
 		if (resolution !== void 0) {
 			const cappedMaxRes = maxExtent ? getViewportClampedResolution(maxResolution, maxExtent, size, !!showFullExtent) : maxResolution;
 			if (isMoving) {
-				if (!smooth) return clamp(resolution, minResolution, cappedMaxRes);
+				if (!smooth) return clamp$1(resolution, minResolution, cappedMaxRes);
 				return getSmoothClampedResolution(resolution, cappedMaxRes, minResolution);
 			}
 			const minZoomLevel = Math.ceil(Math.log(maxResolution / cappedMaxRes) / Math.log(power) - 1e-9);
 			const offset = -direction * .499999999 + .5;
 			const cappedZoomLevel = Math.floor(Math.log(maxResolution / Math.min(cappedMaxRes, resolution)) / Math.log(power) + offset);
-			return clamp(maxResolution / Math.pow(power, Math.max(minZoomLevel, cappedZoomLevel)), minResolution, cappedMaxRes);
+			return clamp$1(maxResolution / Math.pow(power, Math.max(minZoomLevel, cappedZoomLevel)), minResolution, cappedMaxRes);
 		}
 	});
 }
@@ -7380,7 +7398,7 @@ function createMinMaxResolution(maxResolution, minResolution, smooth, maxExtent,
 	function(resolution, direction, size, isMoving) {
 		if (resolution !== void 0) {
 			const cappedMaxRes = maxExtent ? getViewportClampedResolution(maxResolution, maxExtent, size, !!showFullExtent) : maxResolution;
-			if (!smooth || !isMoving) return clamp(resolution, minResolution, cappedMaxRes);
+			if (!smooth || !isMoving) return clamp$1(resolution, minResolution, cappedMaxRes);
 			return getSmoothClampedResolution(resolution, cappedMaxRes, minResolution);
 		}
 	});
@@ -8493,9 +8511,9 @@ var View = class extends BaseObject {
 	getResolutionForZoom(zoom) {
 		if (this.resolutions_?.length) {
 			if (this.resolutions_.length === 1) return this.resolutions_[0];
-			const baseLevel = clamp(Math.floor(zoom), 0, this.resolutions_.length - 2);
+			const baseLevel = clamp$1(Math.floor(zoom), 0, this.resolutions_.length - 2);
 			const zoomFactor = this.resolutions_[baseLevel] / this.resolutions_[baseLevel + 1];
-			return this.resolutions_[baseLevel] / Math.pow(zoomFactor, clamp(zoom - baseLevel, 0, 1));
+			return this.resolutions_[baseLevel] / Math.pow(zoomFactor, clamp$1(zoom - baseLevel, 0, 1));
 		}
 		return this.maxResolution_ / Math.pow(this.zoomFactor_, zoom - this.minZoom_);
 	}
@@ -9112,7 +9130,7 @@ var fontRegExMatchIndex = [
 	"family"
 ];
 /** @type {Object<string|number, number>} */
-var fontWeights = {
+var fontWeights$1 = {
 	normal: 400,
 	bold: 700
 };
@@ -9136,7 +9154,7 @@ var getFontParameters = function(fontSpec) {
 		const value = match[i + 1];
 		if (value !== void 0) style[fontRegExMatchIndex[i]] = typeof value === "string" ? value.trim() : value;
 	}
-	if (isNaN(Number(style.weight)) && style.weight in fontWeights) style.weight = fontWeights[style.weight];
+	if (isNaN(Number(style.weight)) && style.weight in fontWeights$1) style.weight = fontWeights$1[style.weight];
 	style.families = style.family.split(/,\s?/).map((f) => f.trim().replace(/^['"]|['"]$/g, ""));
 	return style;
 };
@@ -11626,7 +11644,7 @@ var MouseWheelZoom = class extends Interaction {
 	handleWheelZoom_(map) {
 		const view = map.getView();
 		if (view.getAnimating()) view.cancelAnimations();
-		let delta = -clamp(this.totalDelta_, -this.maxDelta_ * this.deltaPerZoom_, this.maxDelta_ * this.deltaPerZoom_) / this.deltaPerZoom_;
+		let delta = -clamp$1(this.totalDelta_, -this.maxDelta_ * this.deltaPerZoom_, this.maxDelta_ * this.deltaPerZoom_) / this.deltaPerZoom_;
 		if (view.getConstrainResolution() || this.constrainResolution_) delta = delta ? delta > 0 ? 1 : -1 : 0;
 		zoomByDelta(view, delta, this.lastAnchor_ ? map.getCoordinateFromPixel(this.lastAnchor_) : void 0, this.duration_);
 		this.mode_ = void 0;
@@ -12092,7 +12110,7 @@ var BaseLayer = class extends BaseObject {
 			managed: managed === void 0 ? true : managed
 		};
 		const zIndex = this.getZIndex();
-		state.opacity = clamp(Math.round(this.getOpacity() * 100) / 100, 0, 1);
+		state.opacity = clamp$1(Math.round(this.getOpacity() * 100) / 100, 0, 1);
 		state.visible = this.getVisible();
 		state.extent = this.getExtent();
 		state.zIndex = zIndex === void 0 && !state.managed ? Infinity : zIndex;
@@ -13077,7 +13095,7 @@ function inView(layerState, viewState) {
 * @param {number} [right=arr.length-1] right index
 * @param {(a: T, b: T) => number} [compare = (a, b) => a - b] compare function
 */
-function quickselect(arr, k, left = 0, right = arr.length - 1, compare = defaultCompare$1) {
+function quickselect$1(arr, k, left = 0, right = arr.length - 1, compare = defaultCompare$2) {
 	while (right > left) {
 		if (right - left > 600) {
 			const n = right - left + 1;
@@ -13085,25 +13103,25 @@ function quickselect(arr, k, left = 0, right = arr.length - 1, compare = default
 			const z = Math.log(n);
 			const s = .5 * Math.exp(2 * z / 3);
 			const sd = .5 * Math.sqrt(z * s * (n - s) / n) * (m - n / 2 < 0 ? -1 : 1);
-			quickselect(arr, k, Math.max(left, Math.floor(k - m * s / n + sd)), Math.min(right, Math.floor(k + (n - m) * s / n + sd)), compare);
+			quickselect$1(arr, k, Math.max(left, Math.floor(k - m * s / n + sd)), Math.min(right, Math.floor(k + (n - m) * s / n + sd)), compare);
 		}
 		const t = arr[k];
 		let i = left;
 		/** @type {number} */
 		let j = right;
-		swap(arr, left, k);
-		if (compare(arr[right], t) > 0) swap(arr, left, right);
+		swap$1(arr, left, k);
+		if (compare(arr[right], t) > 0) swap$1(arr, left, right);
 		while (i < j) {
-			swap(arr, i, j);
+			swap$1(arr, i, j);
 			i++;
 			j--;
 			while (compare(arr[i], t) < 0) i++;
 			while (compare(arr[j], t) > 0) j--;
 		}
-		if (compare(arr[left], t) === 0) swap(arr, left, j);
+		if (compare(arr[left], t) === 0) swap$1(arr, left, j);
 		else {
 			j++;
-			swap(arr, j, right);
+			swap$1(arr, j, right);
 		}
 		if (j <= k) left = j + 1;
 		if (k <= j) right = j - 1;
@@ -13115,7 +13133,7 @@ function quickselect(arr, k, left = 0, right = arr.length - 1, compare = default
 * @param {number} i
 * @param {number} j
 */
-function swap(arr, i, j) {
+function swap$1(arr, i, j) {
 	const tmp = arr[i];
 	arr[i] = arr[j];
 	arr[j] = tmp;
@@ -13126,7 +13144,7 @@ function swap(arr, i, j) {
 * @param {T} b
 * @returns {number}
 */
-function defaultCompare$1(a, b) {
+function defaultCompare$2(a, b) {
 	return a < b ? -1 : a > b ? 1 : 0;
 }
 // node_modules/rbush/index.js
@@ -13483,7 +13501,7 @@ function multiSelect(arr, left, right, n, compare) {
 		left = stack.pop();
 		if (right - left <= n) continue;
 		const mid = left + Math.ceil((right - left) / n / 2) * n;
-		quickselect(arr, mid, left, right, compare);
+		quickselect$1(arr, mid, left, right, compare);
 		stack.push(left, mid, mid, right);
 	}
 }
@@ -13553,10 +13571,10 @@ function parseRgba(color) {
 			const alpha = rgb[4];
 			const rgbDivider = 100 / 255;
 			return [
-				clamp(toColorComponent(rgb[1], rgbDivider) + .5 | 0, 0, 255),
-				clamp(toColorComponent(rgb[2], rgbDivider) + .5 | 0, 0, 255),
-				clamp(toColorComponent(rgb[3], rgbDivider) + .5 | 0, 0, 255),
-				alpha !== void 0 ? clamp(toColorComponent(alpha, 100), 0, 1) : 1
+				clamp$1(toColorComponent(rgb[1], rgbDivider) + .5 | 0, 0, 255),
+				clamp$1(toColorComponent(rgb[2], rgbDivider) + .5 | 0, 0, 255),
+				clamp$1(toColorComponent(rgb[3], rgbDivider) + .5 | 0, 0, 255),
+				alpha !== void 0 ? clamp$1(toColorComponent(alpha, 100), 0, 1) : 1
 			];
 		}
 		throwInvalidColor(color);
@@ -13698,9 +13716,9 @@ function lchaToRgba(color) {
 	const g = b1(x * -.943766287 + y * 1.916279586 + z * .027607165);
 	const b = b1(x * .069407491 - y * .22898585 + z * 1.159737864);
 	return [
-		clamp(r + .5 | 0, 0, 255),
-		clamp(g + .5 | 0, 0, 255),
-		clamp(b + .5 | 0, 0, 255),
+		clamp$1(r + .5 | 0, 0, 255),
+		clamp$1(g + .5 | 0, 0, 255),
+		clamp$1(b + .5 | 0, 0, 255),
 		color[3]
 	];
 }
@@ -13930,19 +13948,19 @@ function toSize(size, dest) {
 * @typedef {number} ValueType
 */
 var numTypes = 0;
-var BooleanType = 1 << numTypes++;
-var NumberType = 1 << numTypes++;
-var StringType = 1 << numTypes++;
-var ColorType = 1 << numTypes++;
-var NumberArrayType = 1 << numTypes++;
+var BooleanType$1 = 1 << numTypes++;
+var NumberType$1 = 1 << numTypes++;
+var StringType$1 = 1 << numTypes++;
+var ColorType$1 = 1 << numTypes++;
+var NumberArrayType$1 = 1 << numTypes++;
 var SizeType = 1 << numTypes++;
 var AnyType = Math.pow(2, numTypes) - 1;
 var typeNames = {
-	[BooleanType]: "boolean",
-	[NumberType]: "number",
-	[StringType]: "string",
-	[ColorType]: "color",
-	[NumberArrayType]: "number[]",
+	[BooleanType$1]: "boolean",
+	[NumberType$1]: "number",
+	[StringType$1]: "string",
+	[ColorType$1]: "color",
+	[NumberArrayType$1]: "number[]",
 	[SizeType]: "size"
 };
 var namedTypes = Object.keys(typeNames).map(Number).sort(ascending);
@@ -14062,20 +14080,20 @@ function newParsingContext(inputVariables) {
 function parse$3(encoded, expectedType, context) {
 	switch (typeof encoded) {
 		case "boolean":
-			if (isType(expectedType, StringType)) return new LiteralExpression(StringType, encoded ? "true" : "false");
-			if (!includesType(expectedType, BooleanType)) throw new Error(`got a boolean, but expected ${typeName(expectedType)}`);
-			return new LiteralExpression(BooleanType, encoded);
+			if (isType(expectedType, StringType$1)) return new LiteralExpression(StringType$1, encoded ? "true" : "false");
+			if (!includesType(expectedType, BooleanType$1)) throw new Error(`got a boolean, but expected ${typeName(expectedType)}`);
+			return new LiteralExpression(BooleanType$1, encoded);
 		case "number":
 			if (isType(expectedType, SizeType)) return new LiteralExpression(SizeType, toSize(encoded));
-			if (isType(expectedType, BooleanType)) return new LiteralExpression(BooleanType, !!encoded);
-			if (isType(expectedType, StringType)) return new LiteralExpression(StringType, encoded.toString());
-			if (!includesType(expectedType, NumberType)) throw new Error(`got a number, but expected ${typeName(expectedType)}`);
-			return new LiteralExpression(NumberType, encoded);
+			if (isType(expectedType, BooleanType$1)) return new LiteralExpression(BooleanType$1, !!encoded);
+			if (isType(expectedType, StringType$1)) return new LiteralExpression(StringType$1, encoded.toString());
+			if (!includesType(expectedType, NumberType$1)) throw new Error(`got a number, but expected ${typeName(expectedType)}`);
+			return new LiteralExpression(NumberType$1, encoded);
 		case "string":
-			if (isType(expectedType, ColorType)) return new LiteralExpression(ColorType, fromString(encoded));
-			if (isType(expectedType, BooleanType)) return new LiteralExpression(BooleanType, !!encoded);
-			if (!includesType(expectedType, StringType)) throw new Error(`got a string, but expected ${typeName(expectedType)}`);
-			return new LiteralExpression(StringType, encoded);
+			if (isType(expectedType, ColorType$1)) return new LiteralExpression(ColorType$1, fromString(encoded));
+			if (isType(expectedType, BooleanType$1)) return new LiteralExpression(BooleanType$1, !!encoded);
+			if (!includesType(expectedType, StringType$1)) throw new Error(`got a string, but expected ${typeName(expectedType)}`);
+			return new LiteralExpression(StringType$1, encoded);
 	}
 	if (!Array.isArray(encoded)) throw new Error("expression must be an array or a primitive value");
 	if (encoded.length === 0) throw new Error("empty expression");
@@ -14085,13 +14103,13 @@ function parse$3(encoded, expectedType, context) {
 		if (encoded.length !== 2) throw new Error(`expected an array of two values for a size, got ${encoded.length}`);
 		return new LiteralExpression(SizeType, encoded);
 	}
-	if (isType(expectedType, ColorType)) {
-		if (encoded.length === 3) return new LiteralExpression(ColorType, [...encoded, 1]);
-		if (encoded.length === 4) return new LiteralExpression(ColorType, encoded);
+	if (isType(expectedType, ColorType$1)) {
+		if (encoded.length === 3) return new LiteralExpression(ColorType$1, [...encoded, 1]);
+		if (encoded.length === 4) return new LiteralExpression(ColorType$1, encoded);
 		throw new Error(`expected an array of 3 or 4 values for a color, got ${encoded.length}`);
 	}
-	if (!includesType(expectedType, NumberArrayType)) throw new Error(`got an array of numbers, but expected ${typeName(expectedType)}`);
-	return new LiteralExpression(NumberArrayType, encoded);
+	if (!includesType(expectedType, NumberArrayType$1)) throw new Error(`got an array of numbers, but expected ${typeName(expectedType)}`);
+	return new LiteralExpression(NumberArrayType$1, encoded);
 }
 /**
 * @type {Object<string, string>}
@@ -14159,50 +14177,50 @@ var parsers = {
 	[Ops.Var]: createVarExpressionParser(),
 	[Ops.Has]: createCallExpressionParser(hasArgsCount(1, Infinity), withGetArgs),
 	[Ops.Id]: createCallExpressionParser(usesFeatureId, withNoArgs),
-	[Ops.Concat]: createCallExpressionParser(hasArgsCount(2, Infinity), withArgsOfType(StringType)),
+	[Ops.Concat]: createCallExpressionParser(hasArgsCount(2, Infinity), withArgsOfType(StringType$1)),
 	[Ops.GeometryType]: createCallExpressionParser(usesGeometryType, withNoArgs),
 	[Ops.LineMetric]: createCallExpressionParser(usesMCoordinate, withNoArgs),
 	[Ops.Resolution]: createCallExpressionParser(usesMapState, withNoArgs),
 	[Ops.Zoom]: createCallExpressionParser(usesMapState, withNoArgs),
 	[Ops.Time]: createCallExpressionParser(usesMapState, withNoArgs),
-	[Ops.Any]: createCallExpressionParser(hasArgsCount(2, Infinity), withArgsOfType(BooleanType)),
-	[Ops.All]: createCallExpressionParser(hasArgsCount(2, Infinity), withArgsOfType(BooleanType)),
-	[Ops.Not]: createCallExpressionParser(hasArgsCount(1, 1), withArgsOfType(BooleanType)),
+	[Ops.Any]: createCallExpressionParser(hasArgsCount(2, Infinity), withArgsOfType(BooleanType$1)),
+	[Ops.All]: createCallExpressionParser(hasArgsCount(2, Infinity), withArgsOfType(BooleanType$1)),
+	[Ops.Not]: createCallExpressionParser(hasArgsCount(1, 1), withArgsOfType(BooleanType$1)),
 	[Ops.Equal]: createCallExpressionParser(hasArgsCount(2, 2), withArgsOfIdenticalType()),
 	[Ops.NotEqual]: createCallExpressionParser(hasArgsCount(2, 2), withArgsOfIdenticalType()),
-	[Ops.GreaterThan]: createCallExpressionParser(hasArgsCount(2, 2), withArgsOfType(NumberType)),
-	[Ops.GreaterThanOrEqualTo]: createCallExpressionParser(hasArgsCount(2, 2), withArgsOfType(NumberType)),
-	[Ops.LessThan]: createCallExpressionParser(hasArgsCount(2, 2), withArgsOfType(NumberType)),
-	[Ops.LessThanOrEqualTo]: createCallExpressionParser(hasArgsCount(2, 2), withArgsOfType(NumberType)),
+	[Ops.GreaterThan]: createCallExpressionParser(hasArgsCount(2, 2), withArgsOfType(NumberType$1)),
+	[Ops.GreaterThanOrEqualTo]: createCallExpressionParser(hasArgsCount(2, 2), withArgsOfType(NumberType$1)),
+	[Ops.LessThan]: createCallExpressionParser(hasArgsCount(2, 2), withArgsOfType(NumberType$1)),
+	[Ops.LessThanOrEqualTo]: createCallExpressionParser(hasArgsCount(2, 2), withArgsOfType(NumberType$1)),
 	[Ops.Multiply]: createCallExpressionParser(hasArgsCount(2, Infinity), withArgsOfReturnType),
 	[Ops.Coalesce]: createCallExpressionParser(hasArgsCount(2, Infinity), withArgsOfReturnType),
-	[Ops.Divide]: createCallExpressionParser(hasArgsCount(2, 2), withArgsOfType(NumberType)),
-	[Ops.Add]: createCallExpressionParser(hasArgsCount(2, Infinity), withArgsOfType(NumberType)),
-	[Ops.Subtract]: createCallExpressionParser(hasArgsCount(2, 2), withArgsOfType(NumberType)),
-	[Ops.Clamp]: createCallExpressionParser(hasArgsCount(3, 3), withArgsOfType(NumberType)),
-	[Ops.Mod]: createCallExpressionParser(hasArgsCount(2, 2), withArgsOfType(NumberType)),
-	[Ops.Pow]: createCallExpressionParser(hasArgsCount(2, 2), withArgsOfType(NumberType)),
-	[Ops.Abs]: createCallExpressionParser(hasArgsCount(1, 1), withArgsOfType(NumberType)),
-	[Ops.Floor]: createCallExpressionParser(hasArgsCount(1, 1), withArgsOfType(NumberType)),
-	[Ops.Ceil]: createCallExpressionParser(hasArgsCount(1, 1), withArgsOfType(NumberType)),
-	[Ops.Round]: createCallExpressionParser(hasArgsCount(1, 1), withArgsOfType(NumberType)),
-	[Ops.Sin]: createCallExpressionParser(hasArgsCount(1, 1), withArgsOfType(NumberType)),
-	[Ops.Cos]: createCallExpressionParser(hasArgsCount(1, 1), withArgsOfType(NumberType)),
-	[Ops.Atan]: createCallExpressionParser(hasArgsCount(1, 2), withArgsOfType(NumberType)),
-	[Ops.Sqrt]: createCallExpressionParser(hasArgsCount(1, 1), withArgsOfType(NumberType)),
+	[Ops.Divide]: createCallExpressionParser(hasArgsCount(2, 2), withArgsOfType(NumberType$1)),
+	[Ops.Add]: createCallExpressionParser(hasArgsCount(2, Infinity), withArgsOfType(NumberType$1)),
+	[Ops.Subtract]: createCallExpressionParser(hasArgsCount(2, 2), withArgsOfType(NumberType$1)),
+	[Ops.Clamp]: createCallExpressionParser(hasArgsCount(3, 3), withArgsOfType(NumberType$1)),
+	[Ops.Mod]: createCallExpressionParser(hasArgsCount(2, 2), withArgsOfType(NumberType$1)),
+	[Ops.Pow]: createCallExpressionParser(hasArgsCount(2, 2), withArgsOfType(NumberType$1)),
+	[Ops.Abs]: createCallExpressionParser(hasArgsCount(1, 1), withArgsOfType(NumberType$1)),
+	[Ops.Floor]: createCallExpressionParser(hasArgsCount(1, 1), withArgsOfType(NumberType$1)),
+	[Ops.Ceil]: createCallExpressionParser(hasArgsCount(1, 1), withArgsOfType(NumberType$1)),
+	[Ops.Round]: createCallExpressionParser(hasArgsCount(1, 1), withArgsOfType(NumberType$1)),
+	[Ops.Sin]: createCallExpressionParser(hasArgsCount(1, 1), withArgsOfType(NumberType$1)),
+	[Ops.Cos]: createCallExpressionParser(hasArgsCount(1, 1), withArgsOfType(NumberType$1)),
+	[Ops.Atan]: createCallExpressionParser(hasArgsCount(1, 2), withArgsOfType(NumberType$1)),
+	[Ops.Sqrt]: createCallExpressionParser(hasArgsCount(1, 1), withArgsOfType(NumberType$1)),
 	[Ops.Match]: createCallExpressionParser(hasArgsCount(4, Infinity), hasEvenArgs, withMatchArgs),
-	[Ops.Between]: createCallExpressionParser(hasArgsCount(3, 3), withArgsOfType(NumberType)),
+	[Ops.Between]: createCallExpressionParser(hasArgsCount(3, 3), withArgsOfType(NumberType$1)),
 	[Ops.Interpolate]: createCallExpressionParser(hasArgsCount(6, Infinity), hasEvenArgs, withInterpolateArgs),
 	[Ops.InterpolateHcl]: createCallExpressionParser(hasArgsCount(6, Infinity), hasEvenArgs, returnsColor, withInterpolateArgs),
 	[Ops.Case]: createCallExpressionParser(hasArgsCount(3, Infinity), hasOddArgs, withCaseArgs),
 	[Ops.In]: createCallExpressionParser(hasArgsCount(2, 2), withInArgs),
 	[Ops.Number]: createCallExpressionParser(hasArgsCount(1, Infinity), withArgsOfType(AnyType)),
 	[Ops.String]: createCallExpressionParser(hasArgsCount(1, Infinity), withArgsOfType(AnyType)),
-	[Ops.Array]: createCallExpressionParser(hasArgsCount(1, Infinity), withArgsOfType(NumberType)),
-	[Ops.Color]: createCallExpressionParser(hasArgsCount(1, 4), withArgsOfType(NumberType)),
-	[Ops.Band]: createCallExpressionParser(hasArgsCount(1, 3), withArgsOfType(NumberType)),
+	[Ops.Array]: createCallExpressionParser(hasArgsCount(1, Infinity), withArgsOfType(NumberType$1)),
+	[Ops.Color]: createCallExpressionParser(hasArgsCount(1, 4), withArgsOfType(NumberType$1)),
+	[Ops.Band]: createCallExpressionParser(hasArgsCount(1, 3), withArgsOfType(NumberType$1)),
 	[Ops.Palette]: createCallExpressionParser(hasArgsCount(2, 2), withPaletteArgs),
-	[Ops.ToString]: createCallExpressionParser(hasArgsCount(1, 1), withArgsOfType(BooleanType | NumberType | StringType | ColorType))
+	[Ops.ToString]: createCallExpressionParser(hasArgsCount(1, 1), withArgsOfType(BooleanType$1 | NumberType$1 | StringType$1 | ColorType$1))
 };
 /**
 * @typedef {function(Array<EncodedExpression>, ValueType, ParsingContext):Array<Expression>|void} ArgValidator
@@ -14220,10 +14238,10 @@ function withGetArgs(encoded, returnType, context) {
 		const key = encoded[i + 1];
 		switch (typeof key) {
 			case "number":
-				args[i] = new LiteralExpression(NumberType, key);
+				args[i] = new LiteralExpression(NumberType$1, key);
 				break;
 			case "string":
-				args[i] = new LiteralExpression(StringType, key);
+				args[i] = new LiteralExpression(StringType$1, key);
 				break;
 			default: throw new Error(`expected a string key or numeric array index for a get operation, got ${key}`);
 		}
@@ -14246,8 +14264,8 @@ function createVarExpressionParser() {
 			const parsedInput = parse$3(variableValue, AnyType, context);
 			if (!(parsedInput instanceof LiteralExpression)) throw new Error(`style variables should only be literal values (no expressions!), variable name: ${name}`);
 			let parsedType = parsedInput.type;
-			if (typeof variableValue === "string" && overlapsType(type, ColorType) && !overlapsType(type, StringType)) parsedType = ColorType;
-			else if (Array.isArray(variableValue) && variableValue.length === 2 && overlapsType(type, SizeType) && !overlapsType(type, NumberArrayType)) parsedType = SizeType;
+			if (typeof variableValue === "string" && overlapsType(type, ColorType$1) && !overlapsType(type, StringType$1)) parsedType = ColorType$1;
+			else if (Array.isArray(variableValue) && variableValue.length === 2 && overlapsType(type, SizeType) && !overlapsType(type, NumberArrayType$1)) parsedType = SizeType;
 			type &= parsedType;
 			if (type === 0) throw new Error(`the type expected from the var operator (${typeName(returnType)}) did not have any overlap with the type of the corresponding style variables (${typeName(parsedType)}), variable name: ${name}`);
 		}
@@ -14257,7 +14275,7 @@ function createVarExpressionParser() {
 			if (type === 0) throw new Error(`a new type expected from the var operator (${typeName(returnType)}) did not have any overlap with the previous type expected for it (${typeName(existingType)}), variable name: ${name}`);
 		}
 		context.variables.set(name, type);
-		return new CallExpression(type, "var", new LiteralExpression(StringType, name));
+		return new CallExpression(type, "var", new LiteralExpression(StringType$1, name));
 	};
 }
 /**
@@ -14388,7 +14406,7 @@ function hasEvenArgs(encoded, returnType, context) {
 function withMatchArgs(encoded, returnType, context) {
 	const argsCount = encoded.length - 1;
 	const fallback = parse$3(encoded[encoded.length - 1], returnType, context);
-	let inputType = StringType | NumberType | BooleanType;
+	let inputType = StringType$1 | NumberType$1 | BooleanType$1;
 	const args = new Array(argsCount - 2);
 	for (let i = 0; i < argsCount - 2; i += 2) {
 		try {
@@ -14426,7 +14444,7 @@ function withMatchArgs(encoded, returnType, context) {
 * @type {ArgValidator}
 */
 function returnsColor(encoded, returnType, context) {
-	if (!includesType(returnType, ColorType)) throw new Error(`the ${encoded[0]} operator can only return a color, got ${typeName(returnType)}`);
+	if (!includesType(returnType, ColorType$1)) throw new Error(`the ${encoded[0]} operator can only return a color, got ${typeName(returnType)}`);
 }
 /**
 * @type {ArgValidator}
@@ -14448,17 +14466,17 @@ function withInterpolateArgs(encoded, returnType, context) {
 			break;
 		default: throw new Error(`invalid interpolation type: ${JSON.stringify(interpolationType)}`);
 	}
-	const interpolation = new LiteralExpression(NumberType, base);
+	const interpolation = new LiteralExpression(NumberType$1, base);
 	let input;
 	try {
-		input = parse$3(encoded[2], NumberType, context);
+		input = parse$3(encoded[2], NumberType$1, context);
 	} catch (err) {
 		throw new Error(`failed to parse argument 1 in interpolate expression: ${getErrorMessage(err)}`);
 	}
 	const args = new Array(encoded.length - 3);
 	for (let i = 0; i < args.length; i += 2) {
 		try {
-			const stop = parse$3(encoded[i + 3], NumberType, context);
+			const stop = parse$3(encoded[i + 3], NumberType$1, context);
 			args[i] = stop;
 		} catch (err) {
 			throw new Error(`failed to parse argument ${i + 2} for interpolate expression: ${getErrorMessage(err)}`);
@@ -14484,7 +14502,7 @@ function withCaseArgs(encoded, returnType, context) {
 	const args = new Array(encoded.length - 1);
 	for (let i = 0; i < args.length - 1; i += 2) {
 		try {
-			const condition = parse$3(encoded[i + 1], BooleanType, context);
+			const condition = parse$3(encoded[i + 1], BooleanType$1, context);
 			args[i] = condition;
 		} catch (err) {
 			throw new Error(`failed to parse argument ${i} of case expression: ${getErrorMessage(err)}`);
@@ -14513,8 +14531,8 @@ function withInArgs(encoded, returnType, context) {
 		haystack = haystack[1];
 		if (!Array.isArray(haystack)) throw new Error(`failed to parse "in" expression: the literal operator must be followed by an array`);
 	} else if (typeof haystack[0] === "string") throw new Error(`for the "in" operator, a string array should be wrapped in a "literal" operator to disambiguate from expressions`);
-	if (typeof haystack[0] === "string") needleType = StringType;
-	else needleType = NumberType;
+	if (typeof haystack[0] === "string") needleType = StringType$1;
+	else needleType = NumberType$1;
 	const args = new Array(haystack.length);
 	for (let i = 0; i < args.length; i++) try {
 		const arg = parse$3(haystack[i], needleType, context);
@@ -14530,7 +14548,7 @@ function withInArgs(encoded, returnType, context) {
 function withPaletteArgs(encoded, returnType, context) {
 	let index;
 	try {
-		index = parse$3(encoded[1], NumberType, context);
+		index = parse$3(encoded[1], NumberType$1, context);
 	} catch (err) {
 		throw new Error(`failed to parse first argument in palette expression: ${getErrorMessage(err)}`);
 	}
@@ -14540,7 +14558,7 @@ function withPaletteArgs(encoded, returnType, context) {
 	for (let i = 0; i < parsedColors.length; i++) {
 		let color;
 		try {
-			color = parse$3(colors[i], ColorType, context);
+			color = parse$3(colors[i], ColorType$1, context);
 		} catch (err) {
 			throw new Error(`failed to parse color at index ${i} in palette expression: ${getErrorMessage(err)}`);
 		}
@@ -14683,7 +14701,7 @@ function buildExpression$1(encoded, type, context) {
 */
 function compileExpression(expression, context) {
 	if (expression instanceof LiteralExpression) {
-		if (expression.type === ColorType && typeof expression.value === "string") {
+		if (expression.type === ColorType$1 && typeof expression.value === "string") {
 			const colorValue = fromString(expression.value);
 			return function() {
 				return colorValue;
@@ -14753,7 +14771,7 @@ function compileArrayExpression(expression, context) {
 	const length = expression.args.length;
 	const args = new Array(length);
 	for (let i = 0; i < length; ++i) args[i] = compileExpression(expression.args[i], context);
-	if (expression.type === ColorType && (length === 3 || length === 4)) {
+	if (expression.type === ColorType$1 && (length === 3 || length === 4)) {
 		const alpha = length === 4 ? args[3] : null;
 		return (context) => [
 			args[0](context) * 255,
@@ -15013,7 +15031,7 @@ function compileInterpolateExpression(expression, context) {
 			if (input >= value) {
 				if (i === 2) return output;
 				if (isColor) return interpolateColorFn(base, value, previousInput, previousOutput, input, output);
-				return interpolateNumber(base, value, previousInput, previousOutput, input, output);
+				return interpolateNumber$1(base, value, previousInput, previousOutput, input, output);
 			}
 			previousInput = input;
 			previousOutput = output;
@@ -15034,7 +15052,7 @@ function compileConvertExpression(expression, context) {
 	switch (op) {
 		case Ops.ToString: return (context) => {
 			const value = args[0](context);
-			if (expression.args[0].type === ColorType) return toString$2(value);
+			if (expression.args[0].type === ColorType$1) return toString$2(value);
 			return value.toString();
 		};
 		default: throw new Error(`Unsupported convert operator ${op}`);
@@ -15049,7 +15067,7 @@ function compileConvertExpression(expression, context) {
 * @param {number} output2 The second output value.
 * @return {number} The interpolated value.
 */
-function interpolateNumber(base, value, input1, output1, input2, output2) {
+function interpolateNumber$1(base, value, input1, output1, input2, output2) {
 	const delta = input2 - input1;
 	if (delta === 0) return output1;
 	const along = value - input1;
@@ -15068,10 +15086,10 @@ function interpolateNumber(base, value, input1, output1, input2, output2) {
 function interpolateRgbColor(base, value, input1, rgba1, input2, rgba2) {
 	if (input2 - input1 === 0) return rgba1;
 	return [
-		interpolateNumber(base, value, input1, rgba1[0], input2, rgba2[0]),
-		interpolateNumber(base, value, input1, rgba1[1], input2, rgba2[1]),
-		interpolateNumber(base, value, input1, rgba1[2], input2, rgba2[2]),
-		interpolateNumber(base, value, input1, rgba1[3], input2, rgba2[3])
+		interpolateNumber$1(base, value, input1, rgba1[0], input2, rgba2[0]),
+		interpolateNumber$1(base, value, input1, rgba1[1], input2, rgba2[1]),
+		interpolateNumber$1(base, value, input1, rgba1[2], input2, rgba2[2]),
+		interpolateNumber$1(base, value, input1, rgba1[3], input2, rgba2[3])
 	];
 }
 /**
@@ -15093,10 +15111,10 @@ function interpolateHclColor(base, value, input1, rgba1, input2, rgba2) {
 	if (deltaHue > 180) deltaHue -= 360;
 	else if (deltaHue < -180) deltaHue += 360;
 	return lchaToRgba([
-		interpolateNumber(base, value, input1, lcha1[0], input2, lcha2[0]),
-		interpolateNumber(base, value, input1, lcha1[1], input2, lcha2[1]),
-		lcha1[2] + interpolateNumber(base, value, input1, 0, input2, deltaHue),
-		interpolateNumber(base, value, input1, rgba1[3], input2, rgba2[3])
+		interpolateNumber$1(base, value, input1, lcha1[0], input2, lcha2[0]),
+		interpolateNumber$1(base, value, input1, lcha1[1], input2, lcha2[1]),
+		lcha1[2] + interpolateNumber$1(base, value, input1, 0, input2, deltaHue),
+		interpolateNumber$1(base, value, input1, rgba1[3], input2, rgba2[3])
 	]);
 }
 // node_modules/ol/ImageState.js
@@ -15736,7 +15754,7 @@ var IconImage = class extends Target {
 * @param {boolean} [pattern] Also cache a `repeat` pattern with the icon image.
 * @return {IconImage} Icon image.
 */
-function get$3(image, src, imageAttributes, imageState, color, pattern) {
+function get$4(image, src, imageAttributes, imageState, color, pattern) {
 	let iconImage = src === void 0 ? void 0 : shared.get(src, color);
 	if (!iconImage) {
 		iconImage = new IconImage(image, image && "src" in image ? image.src || void 0 : src, imageAttributes, imageState, color);
@@ -15795,7 +15813,7 @@ function asCanvasPattern(pattern) {
 	if (!iconImage || iconImage.getImageState() !== ImageState_default.LOADED) return null;
 	const patternCanvasContext = createCanvasContext2D(pattern.size[0], pattern.size[1]);
 	patternCanvasContext.drawImage(iconImage.getImage(1), pattern.offset[0], pattern.offset[1], pattern.size[0], pattern.size[1], 0, 0, pattern.size[0], pattern.size[1]);
-	get$3(patternCanvasContext.canvas, cacheKey, {}, ImageState_default.LOADED, pattern.color ?? null, true);
+	get$4(patternCanvasContext.canvas, cacheKey, {}, ImageState_default.LOADED, pattern.color ?? null, true);
 	return shared.getPattern(cacheKey, pattern.color ?? null);
 }
 // node_modules/ol/render/canvas.js
@@ -15933,7 +15951,7 @@ var checkedFonts = new BaseObject();
 /**
 * @type {CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D|null}
 */
-var measureContext = null;
+var measureContext$1 = null;
 /**
 * @type {string}
 */
@@ -15994,7 +16012,7 @@ var registerFont = (function() {
 			*/
 			(f) => {
 				const family = f.family.replace(/^['"]|['"]$/g, "").toLowerCase();
-				const weight = fontWeights[f.weight] || f.weight;
+				const weight = fontWeights$1[f.weight] || f.weight;
 				if (family === checkFamily && f.style === fontParams.style && weight == checkWeight) matching.push(f);
 			}
 		);
@@ -16056,7 +16074,7 @@ var measureTextHeight = (function() {
 		if (height == void 0) {
 			if (WORKER_OFFSCREEN_CANVAS) {
 				const fontParams = getFontParameters(fontSpec);
-				const metrics = measureText(fontSpec, "Žg");
+				const metrics = measureText$1(fontSpec, "Žg");
 				height = (!fontParams || isNaN(Number(fontParams.lineHeight)) ? 1.2 : Number(fontParams.lineHeight)) * (metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent);
 			} else {
 				if (!measureElement) {
@@ -16086,13 +16104,13 @@ var measureTextHeight = (function() {
 * @param {string} text Text.
 * @return {TextMetrics} Text metrics.
 */
-function measureText(font, text) {
-	if (!measureContext) measureContext = createCanvasContext2D(1, 1);
+function measureText$1(font, text) {
+	if (!measureContext$1) measureContext$1 = createCanvasContext2D(1, 1);
 	if (font != measureFont) {
-		measureContext.font = font;
-		measureFont = measureContext.font;
+		measureContext$1.font = font;
+		measureFont = measureContext$1.font;
 	}
-	return measureContext.measureText(text);
+	return measureContext$1.measureText(text);
 }
 /**
 * @param {string} font Font.
@@ -16100,7 +16118,7 @@ function measureText(font, text) {
 * @return {number} Width.
 */
 function measureTextWidth(font, text) {
-	return measureText(font, text).width;
+	return measureText$1(font, text).width;
 }
 /**
 * Measure text width using a cache.
@@ -17099,7 +17117,7 @@ var Fill = class Fill {
 	*/
 	setColor(color) {
 		if (color !== null && typeof color === "object" && "src" in color) {
-			const patternImage = get$3(null, color.src, { crossOrigin: "anonymous" }, void 0, color.offset ? null : color.color ? color.color : null, !(color.offset && color.size));
+			const patternImage = get$4(null, color.src, { crossOrigin: "anonymous" }, void 0, color.offset ? null : color.color ? color.color : null, !(color.offset && color.size));
 			patternImage.ready().then(() => {
 				this.patternImage_ = null;
 			});
@@ -17282,7 +17300,7 @@ var Icon = class Icon extends ImageStyle {
 		* @private
 		* @type {import("./IconImage.js").default}
 		*/
-		this.iconImage_ = get$3(image, cacheKey, {
+		this.iconImage_ = get$4(image, cacheKey, {
 			crossOrigin: this.crossOrigin_,
 			referrerPolicy: this.referrerPolicy_
 		}, imageState, this.color_);
@@ -17439,7 +17457,7 @@ var Icon = class Icon extends ImageStyle {
 		const src = this.getSrc();
 		const image = src !== void 0 ? null : this.getHitDetectionImage();
 		const imageState = src !== void 0 ? ImageState_default.IDLE : this.iconImage_.getImageState();
-		this.iconImage_ = get$3(image, src, {
+		this.iconImage_ = get$4(image, src, {
 			crossOrigin: this.crossOrigin_,
 			referrerPolicy: this.referrerPolicy_
 		}, imageState, this.color_);
@@ -17520,7 +17538,7 @@ var Icon = class Icon extends ImageStyle {
 	* @api
 	*/
 	setSrc(src) {
-		this.iconImage_ = get$3(null, src, {
+		this.iconImage_ = get$4(null, src, {
 			crossOrigin: this.crossOrigin_,
 			referrerPolicy: this.referrerPolicy_
 		}, ImageState_default.IDLE, this.color_);
@@ -18998,7 +19016,7 @@ function buildRuleSet(rules, context) {
 	const compiledRules = new Array(length);
 	for (let i = 0; i < length; ++i) {
 		const rule = rules[i];
-		const filter = "filter" in rule && rule.filter !== void 0 ? buildExpression$1(rule.filter, BooleanType, context) : always;
+		const filter = "filter" in rule && rule.filter !== void 0 ? buildExpression$1(rule.filter, BooleanType$1, context) : always;
 		/**
 		* @type {Array<StyleEvaluator>}
 		*/
@@ -19382,7 +19400,7 @@ function getExpressionValue(flatStyle, name) {
 function numberEvaluator(flatStyle, name, context) {
 	const encoded = getExpressionValue(flatStyle, name);
 	if (encoded === void 0) return;
-	const evaluator = buildExpression$1(encoded, NumberType, context);
+	const evaluator = buildExpression$1(encoded, NumberType$1, context);
 	return function(context) {
 		return requireNumber(evaluator(context), name);
 	};
@@ -19396,7 +19414,7 @@ function numberEvaluator(flatStyle, name, context) {
 function stringEvaluator(flatStyle, name, context) {
 	const encoded = getExpressionValue(flatStyle, name);
 	if (encoded === void 0) return null;
-	const evaluator = buildExpression$1(encoded, StringType, context);
+	const evaluator = buildExpression$1(encoded, StringType$1, context);
 	return function(context) {
 		return requireString(evaluator(context), name);
 	};
@@ -19431,7 +19449,7 @@ function patternEvaluator(flatStyle, prefix, context) {
 function booleanEvaluator(flatStyle, name, context) {
 	const encoded = getExpressionValue(flatStyle, name);
 	if (encoded === void 0) return null;
-	const evaluator = buildExpression$1(encoded, BooleanType, context);
+	const evaluator = buildExpression$1(encoded, BooleanType$1, context);
 	return function(context) {
 		const value = evaluator(context);
 		if (typeof value !== "boolean") throw new Error(`Expected a boolean for ${name}`);
@@ -19447,7 +19465,7 @@ function booleanEvaluator(flatStyle, name, context) {
 function colorLikeEvaluator(flatStyle, name, context) {
 	const encoded = getExpressionValue(flatStyle, name);
 	if (encoded === void 0) return null;
-	const evaluator = buildExpression$1(encoded, ColorType, context);
+	const evaluator = buildExpression$1(encoded, ColorType$1, context);
 	return function(context) {
 		return requireColorLike(evaluator(context), name);
 	};
@@ -19465,7 +19483,7 @@ function numberArrayEvaluator(flatStyle, name, context) {
 		/** @type {Array<import('../../expr/cpu.js').NumberEvaluator>} */
 		const evaluators = encoded.map((value, index) => {
 			if (typeof value === "number") return () => value;
-			const evaluator = buildExpression$1(value, NumberType, context);
+			const evaluator = buildExpression$1(value, NumberType$1, context);
 			return function(context) {
 				return requireNumber(evaluator(context), `${name}[${index}]`);
 			};
@@ -19476,7 +19494,7 @@ function numberArrayEvaluator(flatStyle, name, context) {
 			return array;
 		};
 	}
-	const evaluator = buildExpression$1(encoded, NumberArrayType, context);
+	const evaluator = buildExpression$1(encoded, NumberArrayType$1, context);
 	return function(context) {
 		return requireNumberArray(evaluator(context), name);
 	};
@@ -19490,7 +19508,7 @@ function numberArrayEvaluator(flatStyle, name, context) {
 function coordinateEvaluator(flatStyle, name, context) {
 	const encoded = getExpressionValue(flatStyle, name);
 	if (encoded === void 0) return null;
-	const evaluator = buildExpression$1(encoded, NumberArrayType, context);
+	const evaluator = buildExpression$1(encoded, NumberArrayType$1, context);
 	return function(context) {
 		const array = requireNumberArray(evaluator(context), name);
 		if (array.length !== 2) throw new Error(`Expected two numbers for ${name}`);
@@ -19506,7 +19524,7 @@ function coordinateEvaluator(flatStyle, name, context) {
 function sizeEvaluator(flatStyle, name, context) {
 	const encoded = getExpressionValue(flatStyle, name);
 	if (encoded === void 0) return null;
-	const evaluator = buildExpression$1(encoded, NumberArrayType, context);
+	const evaluator = buildExpression$1(encoded, NumberArrayType$1, context);
 	return function(context) {
 		return requireSize(evaluator(context), name);
 	};
@@ -19520,7 +19538,7 @@ function sizeEvaluator(flatStyle, name, context) {
 function sizeLikeEvaluator(flatStyle, name, context) {
 	const encoded = getExpressionValue(flatStyle, name);
 	if (encoded === void 0) return null;
-	const evaluator = buildExpression$1(encoded, NumberArrayType | NumberType, context);
+	const evaluator = buildExpression$1(encoded, NumberArrayType$1 | NumberType$1, context);
 	return function(context) {
 		return requireSizeLike(evaluator(context), name);
 	};
@@ -20976,7 +20994,7 @@ var Map$1 = class extends BaseObject {
 	getCoordinateFromPixelInternal(pixel) {
 		const frameState = this.frameState_;
 		if (!frameState) return null;
-		return apply(frameState.pixelToCoordinateTransform, pixel.slice());
+		return apply$1(frameState.pixelToCoordinateTransform, pixel.slice());
 	}
 	/**
 	* Get the map controls. Modifying this collection changes the controls
@@ -21098,7 +21116,7 @@ var Map$1 = class extends BaseObject {
 	getPixelFromCoordinateInternal(coordinate) {
 		const frameState = this.frameState_;
 		if (!frameState) return null;
-		return apply(frameState.coordinateToPixelTransform, coordinate.slice(0, 2));
+		return apply$1(frameState.coordinateToPixelTransform, coordinate.slice(0, 2));
 	}
 	/**
 	* Get the pixel ratio of the rendered map.
@@ -23623,21 +23641,21 @@ var disposedError = /* @__PURE__ */ new Error("disposed");
 /**
 * @type {CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D|null}
 */
-var sharedContext = null;
+var sharedContext$1 = null;
 /**
 * @param {ImageLike} image The image.
 * @return {Uint8ClampedArray} The data.
 */
 function toArray(image) {
-	if (!sharedContext) sharedContext = createCanvasContext2D(image.width, image.height, void 0, { willReadFrequently: true });
-	const canvas = sharedContext.canvas;
+	if (!sharedContext$1) sharedContext$1 = createCanvasContext2D(image.width, image.height, void 0, { willReadFrequently: true });
+	const canvas = sharedContext$1.canvas;
 	const width = image.width;
 	if (canvas.width !== width) canvas.width = width;
 	const height = image.height;
 	if (canvas.height !== height) canvas.height = height;
-	sharedContext.clearRect(0, 0, width, height);
-	sharedContext.drawImage(image, 0, 0);
-	return sharedContext.getImageData(0, 0, width, height).data;
+	sharedContext$1.clearRect(0, 0, width, height);
+	sharedContext$1.drawImage(image, 0, 0);
+	return sharedContext$1.getImageData(0, 0, width, height).data;
 }
 /**
 * @type {import('./size.js').Size}
@@ -24306,7 +24324,7 @@ var Triangulation = class {
 		/** @type {!Object<string, import("../coordinate.js").Coordinate>} */
 		let transformInvCache = {};
 		/** @type {import("../proj.js").TransformFunction} */
-		const transformInv = sourceMatrix ? createTransformFromCoordinateTransform((input) => apply(sourceMatrix, transform$1(input, this.targetProj_, this.sourceProj_))) : getTransform(this.targetProj_, this.sourceProj_);
+		const transformInv = sourceMatrix ? createTransformFromCoordinateTransform((input) => apply$1(sourceMatrix, transform$1(input, this.targetProj_, this.sourceProj_))) : getTransform(this.targetProj_, this.sourceProj_);
 		/**
 		* @param {import("../coordinate.js").Coordinate} c A coordinate.
 		* @return {import("../coordinate.js").Coordinate} Transformed coordinate.
@@ -24667,8 +24685,8 @@ var ReprojTile = class extends Tile {
 		let sourceExtent = this.triangulation_.calculateSourceExtent();
 		if (maxSourceExtent) {
 			if (sourceProj.canWrapX()) {
-				sourceExtent[1] = clamp(sourceExtent[1], maxSourceExtent[1], maxSourceExtent[3]);
-				sourceExtent[3] = clamp(sourceExtent[3], maxSourceExtent[1], maxSourceExtent[3]);
+				sourceExtent[1] = clamp$1(sourceExtent[1], maxSourceExtent[1], maxSourceExtent[3]);
+				sourceExtent[3] = clamp$1(sourceExtent[3], maxSourceExtent[1], maxSourceExtent[3]);
 			} else sourceExtent = getIntersection(sourceExtent, maxSourceExtent);
 		}
 		if (!getArea(sourceExtent)) this.state = TileState_default.EMPTY;
@@ -26619,10 +26637,10 @@ var WebGLBaseTileLayerRenderer = class extends WebGLLayerRenderer {
 	applyRenderExtentUniform(renderExtent, worldToLocalTransform) {
 		this.tmpCoords_[0] = renderExtent[0];
 		this.tmpCoords_[1] = renderExtent[1];
-		apply(worldToLocalTransform, this.tmpCoords_);
+		apply$1(worldToLocalTransform, this.tmpCoords_);
 		this.tmpCoords2_[0] = renderExtent[2];
 		this.tmpCoords2_[1] = renderExtent[3];
-		apply(worldToLocalTransform, this.tmpCoords2_);
+		apply$1(worldToLocalTransform, this.tmpCoords2_);
 		this.tmpExtent_[0] = this.tmpCoords_[0];
 		this.tmpExtent_[1] = this.tmpCoords_[1];
 		this.tmpExtent_[2] = this.tmpCoords2_[0];
@@ -26837,7 +26855,7 @@ var WebGLTileLayerRenderer = class extends WebGLBaseTileLayerRenderer {
 		const frameState = this.frameState;
 		if (!frameState) return null;
 		const layer = this.getLayer();
-		const coordinate = apply(frameState.pixelToCoordinateTransform, pixel.slice());
+		const coordinate = apply$1(frameState.pixelToCoordinateTransform, pixel.slice());
 		const viewState = frameState.viewState;
 		const layerExtent = layer.getExtent();
 		if (layerExtent) {
@@ -27104,7 +27122,7 @@ function createCompiler(output) {
 var compilers = {
 	[Ops.Get]: (context, expression) => {
 		let result = "a_prop_" + expression.args[0].value;
-		if (isType(expression.type, BooleanType)) result = `(${result} > 0.0)`;
+		if (isType(expression.type, BooleanType$1)) result = `(${result} > 0.0)`;
 		return result;
 	},
 	[Ops.Id]: (context) => {
@@ -27119,7 +27137,7 @@ var compilers = {
 	[Ops.Var]: (context, expression) => {
 		const varName = expression.args[0].value;
 		let result = uniformNameForVariable(varName);
-		if (isType(expression.type, BooleanType)) result = `(${result} > 0.0)`;
+		if (isType(expression.type, BooleanType$1)) result = `(${result} > 0.0)`;
 		return result;
 	},
 	[Ops.Has]: (context, expression) => {
@@ -27238,7 +27256,7 @@ ${ifBlocks}
 		const paletteName = `${PALETTE_TEXTURE_ARRAY}[${context.paletteTextures.length}]`;
 		const paletteTexture = new PaletteTexture(paletteName, palette);
 		context.paletteTextures.push(paletteTexture);
-		return `texture2D(${paletteName}, vec2((${compile(index, NumberType, context)} + 0.5) / ${numColors}.0, 0.5))`;
+		return `texture2D(${paletteName}, vec2((${compile(index, NumberType$1, context)} + 0.5) / ${numColors}.0, 0.5))`;
 	}
 };
 /**
@@ -27253,11 +27271,11 @@ function compile(expression, returnType, context) {
 		if (compiler === void 0) throw new Error(`No compiler defined for this operator: ${JSON.stringify(expression.operator)}`);
 		return compiler(context, expression, returnType);
 	}
-	if ((expression.type & NumberType) > 0) return numberToGlsl(expression.value);
-	if ((expression.type & BooleanType) > 0) return expression.value.toString();
-	if ((expression.type & StringType) > 0) return stringToGlsl(expression.value.toString());
-	if ((expression.type & ColorType) > 0) return colorToGlsl(expression.value);
-	if ((expression.type & NumberArrayType) > 0) return arrayToGlsl(expression.value);
+	if ((expression.type & NumberType$1) > 0) return numberToGlsl(expression.value);
+	if ((expression.type & BooleanType$1) > 0) return expression.value.toString();
+	if ((expression.type & StringType$1) > 0) return stringToGlsl(expression.value.toString());
+	if ((expression.type & ColorType$1) > 0) return colorToGlsl(expression.value);
+	if ((expression.type & NumberArrayType$1) > 0) return arrayToGlsl(expression.value);
 	if ((expression.type & SizeType) > 0) return sizeToGlsl(expression.value);
 	throw new Error(`Unexpected expression ${expression.value} (expected type ${typeName(returnType)})`);
 }
@@ -27549,19 +27567,19 @@ function parseStyle(style, bandCount, nodataBandIndex) {
 	};
 	const pipeline = [];
 	if (style.color !== void 0) {
-		const color = expressionToGlsl(context, style.color, ColorType);
+		const color = expressionToGlsl(context, style.color, ColorType$1);
 		pipeline.push(`color = ${color};`);
 	}
 	if (style.contrast !== void 0) {
-		const contrast = expressionToGlsl(context, style.contrast, NumberType);
+		const contrast = expressionToGlsl(context, style.contrast, NumberType$1);
 		pipeline.push(`color.rgb = clamp((${contrast} + 1.0) * color.rgb - (${contrast} / 2.0), vec3(0.0, 0.0, 0.0), vec3(1.0, 1.0, 1.0));`);
 	}
 	if (style.exposure !== void 0) {
-		const exposure = expressionToGlsl(context, style.exposure, NumberType);
+		const exposure = expressionToGlsl(context, style.exposure, NumberType$1);
 		pipeline.push(`color.rgb = clamp((${exposure} + 1.0) * color.rgb, vec3(0.0, 0.0, 0.0), vec3(1.0, 1.0, 1.0));`);
 	}
 	if (style.saturation !== void 0) {
-		const saturation = expressionToGlsl(context, style.saturation, NumberType);
+		const saturation = expressionToGlsl(context, style.saturation, NumberType$1);
 		pipeline.push(`
       float saturation = ${saturation} + 1.0;
       float sr = (1.0 - saturation) * 0.2126;
@@ -27576,11 +27594,11 @@ function parseStyle(style, bandCount, nodataBandIndex) {
     `);
 	}
 	if (style.gamma !== void 0) {
-		const gamma = expressionToGlsl(context, style.gamma, NumberType);
+		const gamma = expressionToGlsl(context, style.gamma, NumberType$1);
 		pipeline.push(`color.rgb = pow(color.rgb, vec3(1.0 / ${gamma}));`);
 	}
 	if (style.brightness !== void 0) {
-		const brightness = expressionToGlsl(context, style.brightness, NumberType);
+		const brightness = expressionToGlsl(context, style.brightness, NumberType$1);
 		pipeline.push(`color.rgb = clamp(color.rgb + ${brightness}, vec3(0.0, 0.0, 0.0), vec3(1.0, 1.0, 1.0));`);
 	}
 	/** @type {Object<string,import("../webgl/Helper.js").UniformValue>} */
@@ -28007,7 +28025,7 @@ function register(proj4) {
 	let i, j;
 	for (i = 0; i < len; ++i) {
 		const code = projCodes[i];
-		if (!get$6(code)) {
+		if (!get$7(code)) {
 			const def = proj4.defs(code);
 			let units = def.units;
 			if (!units && def.projName === "longlat") units = "degrees";
@@ -28021,12 +28039,12 @@ function register(proj4) {
 	}
 	for (i = 0; i < len; ++i) {
 		const code1 = projCodes[i];
-		const proj1 = get$6(code1);
+		const proj1 = get$7(code1);
 		for (j = 0; j < len; ++j) {
 			const code2 = projCodes[j];
-			const proj2 = get$6(code2);
+			const proj2 = get$7(code2);
 			if (!proj1 || !proj2) continue;
-			if (!get$5(code1, code2)) {
+			if (!get$6(code1, code2)) {
 				if (proj4.defs(code1) === proj4.defs(code2)) addEquivalentProjections([proj1, proj2]);
 				else {
 					const transform = proj4(code1, code2);
@@ -28086,13 +28104,13 @@ async function fromProjectionCode(code) {
 	const proj4 = registered;
 	if (!proj4) throw new Error("Proj4 must be registered first with register(proj4)");
 	if (proj4.defs(code)) {
-		const projection = get$6(code);
+		const projection = get$7(code);
 		if (!projection) throw new Error(`Projection ${code} not found after registration`);
 		return projection;
 	}
 	proj4.defs(code, await projLookup(code));
 	register(proj4);
-	const projection = get$6(code);
+	const projection = get$7(code);
 	if (!projection) throw new Error(`Projection ${code} not found after registration`);
 	return projection;
 }
@@ -28109,12 +28127,12 @@ function fromProjectionDefinition$1(def) {
 	if (proj4Def.title) {
 		proj4.defs(code, null);
 		code = proj4Def.title;
-		const projection = get$6(code);
+		const projection = get$7(code);
 		if (projection) return projection;
 		proj4.defs(code, def);
 	}
 	register(proj4);
-	const projection = get$6(code);
+	const projection = get$7(code);
 	if (!projection) throw new Error("Projection not found after registration");
 	return projection;
 }
@@ -28711,7 +28729,7 @@ var TileGrid = class {
 	* @api
 	*/
 	getZForResolution(resolution, opt_direction) {
-		return clamp(linearFindNearest(this.resolutions_, resolution, opt_direction || 0), this.minZoom, this.maxZoom);
+		return clamp$1(linearFindNearest(this.resolutions_, resolution, opt_direction || 0), this.minZoom, this.maxZoom);
 	}
 	/**
 	* The tile with the provided tile coordinate intersects the given viewport.
@@ -28851,7 +28869,7 @@ function createFromCapabilitiesMatrixSet(matrixSet, extent, matrixLimits) {
 	const tileWidthPropName = "TileWidth";
 	const tileHeightPropName = "TileHeight";
 	const code = matrixSet[supportedCRSPropName];
-	const projection = get$4(code);
+	const projection = get$5(code);
 	if (!projection) throw new Error(`Unsupported projection: ${code}`);
 	const metersPerUnit = projection.getMetersPerUnit();
 	if (metersPerUnit === void 0) throw new Error(`Projection ${code} has no meters per unit`);
@@ -28968,7 +28986,7 @@ function createForExtent(extent, maxZoom, tileSize, corner) {
 */
 function createXYZ(options) {
 	const xyzOptions = options || {};
-	const extent = xyzOptions.extent || get$4("EPSG:3857")?.getExtent();
+	const extent = xyzOptions.extent || get$5("EPSG:3857")?.getExtent();
 	if (!extent) throw new Error("Unable to determine extent for XYZ tile grid");
 	return new TileGrid({
 		extent,
@@ -29017,7 +29035,7 @@ function createForProjection(projection, maxZoom, tileSize, corner) {
 * @return {import("./extent.js").Extent} Extent.
 */
 function extentFromProjection(projection) {
-	const projectionObj = get$4(projection);
+	const projectionObj = get$5(projection);
 	if (!projectionObj) throw new Error("Unable to determine extent from unknown projection");
 	let extent = projectionObj.getExtent();
 	if (!extent) {
@@ -29029,6 +29047,9 @@ function extentFromProjection(projection) {
 	return extent;
 }
 // node_modules/ol/uri.js
+/**
+* @module ol/uri
+*/
 /**
 * Appends query parameters to a URI.
 *
@@ -29066,6 +29087,16 @@ function renderXYZTemplate(template, z, x, y, maxY) {
 		if (maxY === void 0) throw new Error("If the URL template has a {-y} placeholder, the grid extent must be known");
 		return (maxY - y).toString();
 	});
+}
+/**
+* @param {Array<string>} urls List of URLs.
+* @param {number} z The tile z coordinate.
+* @param {number} x The tile x coordinate.
+* @param {number} y The tile y coordinate.
+* @return {string} The chosen URL.
+*/
+function pickUrl(urls, z, x, y) {
+	return urls[modulo(hashZXY(z, x, y), urls.length)];
 }
 /**
 * @param {string} url URL.
@@ -29201,7 +29232,7 @@ var Source = class extends BaseObject {
 		* @protected
 		* @type {import("../proj/Projection.js").default|null}
 		*/
-		this.projection = get$4(options.projection);
+		this.projection = get$5(options.projection);
 		/**
 		* @private
 		* @type {?Attribution}
@@ -30058,7 +30089,7 @@ var TileImage = class extends UrlTile {
 	* @api
 	*/
 	setTileGridForProjection(projection, tilegrid) {
-		const proj = get$4(projection);
+		const proj = get$5(projection);
 		if (proj) {
 			const projKey = getUid(proj);
 			if (!(projKey in this.tileGridForProjection)) this.tileGridForProjection[projKey] = tilegrid;
@@ -31646,7 +31677,7 @@ function getNormalizedProjName(n) {
 * @param {string} name
 * @returns {import('./Proj').default|false}
 */
-function get$2(name) {
+function get$3(name) {
 	if (!name) return false;
 	var n = name.toLowerCase();
 	if (typeof names$34[n] !== "undefined" && projStore[names$34[n]]) return projStore[names$34[n]];
@@ -31659,7 +31690,7 @@ function start() {
 var projections_default = {
 	start,
 	add,
-	get: get$2
+	get: get$3
 };
 // node_modules/proj4/lib/constants/Ellipsoid.js
 var ellipsoids = {
@@ -38906,8 +38937,8 @@ var ReprojDataTile = class extends DataTile {
 		let sourceExtent = this.triangulation_.calculateSourceExtent();
 		if (maxSourceExtent) {
 			if (sourceProj.canWrapX()) {
-				sourceExtent[1] = clamp(sourceExtent[1], maxSourceExtent[1], maxSourceExtent[3]);
-				sourceExtent[3] = clamp(sourceExtent[3], maxSourceExtent[1], maxSourceExtent[3]);
+				sourceExtent[1] = clamp$1(sourceExtent[1], maxSourceExtent[1], maxSourceExtent[3]);
+				sourceExtent[3] = clamp$1(sourceExtent[3], maxSourceExtent[1], maxSourceExtent[3]);
 			} else sourceExtent = getIntersection(sourceExtent, maxSourceExtent);
 		}
 		if (!getArea(sourceExtent)) this.state = TileState_default.EMPTY;
@@ -39512,7 +39543,7 @@ var DataTileSource = class extends TileSource {
 	* @api
 	*/
 	setTileGridForProjection(projection, tilegrid) {
-		const proj = get$4(projection);
+		const proj = get$5(projection);
 		if (proj) {
 			const projKey = getUid(proj);
 			if (!(projKey in this.tileGridForProjection_)) this.tileGridForProjection_[projKey] = tilegrid;
@@ -39844,7 +39875,7 @@ function interpolatePoint(flatCoordinates, offset, end, stride, fraction, dest, 
 			y1 = y2;
 		}
 		const target = fraction * length;
-		const index = binarySearch(cumulativeLengths, target);
+		const index = binarySearch$1(cumulativeLengths, target);
 		if (index < 0) {
 			t = (target - cumulativeLengths[-index - 2]) / (cumulativeLengths[-index - 1] - cumulativeLengths[-index - 2]);
 			o = offset + (-index - 2) * stride;
@@ -40455,9 +40486,9 @@ var MultiPoint = class MultiPoint extends SimpleGeometry {
 		const flatCoordinates = this.flatCoordinates;
 		const stride = this.stride;
 		for (let i = 0, ii = flatCoordinates.length; i < ii; i += stride) {
-			const squaredDistance$1 = squaredDistance(x, y, flatCoordinates[i], flatCoordinates[i + 1]);
-			if (squaredDistance$1 < minSquaredDistance) {
-				minSquaredDistance = squaredDistance$1;
+			const squaredDistance = squaredDistance$1(x, y, flatCoordinates[i], flatCoordinates[i + 1]);
+			if (squaredDistance < minSquaredDistance) {
+				minSquaredDistance = squaredDistance;
 				for (let j = 0; j < stride; ++j) closestPoint[j] = flatCoordinates[i + j];
 				closestPoint.length = stride;
 			}
@@ -41355,7 +41386,7 @@ var RenderFeature = class RenderFeature {
 	* @param {import("../proj.js").ProjectionLike} projection The data projection
 	*/
 	transform(projection) {
-		projection = get$4(projection);
+		projection = get$5(projection);
 		const pixelExtent = projection.getExtent();
 		const projectedExtent = projection.getWorldExtent();
 		if (pixelExtent && projectedExtent) {
@@ -41540,9 +41571,9 @@ var FeatureFormat = class {
 	*/
 	getReadOptions(source, options) {
 		if (options) {
-			let dataProjection = options.dataProjection ? get$4(options.dataProjection) : this.readProjection(source);
+			let dataProjection = options.dataProjection ? get$5(options.dataProjection) : this.readProjection(source);
 			if (options.extent && dataProjection && dataProjection.getUnits() === "tile-pixels") {
-				const tileProjection = get$4(dataProjection);
+				const tileProjection = get$5(dataProjection);
 				if (tileProjection) {
 					tileProjection.setWorldExtent(options.extent);
 					dataProjection = tileProjection;
@@ -41663,8 +41694,8 @@ var FeatureFormat = class {
 * @return {T} Transformed geometry.
 */
 function transformGeometryWithOptions(geometry, write, options) {
-	const featureProjection = options ? get$4(options.featureProjection) : null;
-	const dataProjection = options ? get$4(options.dataProjection) : null;
+	const featureProjection = options ? get$5(options.featureProjection) : null;
+	const dataProjection = options ? get$5(options.dataProjection) : null;
 	let transformed = geometry;
 	if (featureProjection && dataProjection && !equivalent$1(featureProjection, dataProjection)) {
 		if (write) transformed = geometry.clone();
@@ -42018,12 +42049,12 @@ var GeoJSON = class extends JSONFeature {
 		/**
 		* @type {import("../proj/Projection.js").default}
 		*/
-		this.dataProjection = get$4(options.dataProjection ? options.dataProjection : "EPSG:4326") ?? void 0;
+		this.dataProjection = get$5(options.dataProjection ? options.dataProjection : "EPSG:4326") ?? void 0;
 		if (options.featureProjection)
  /**
 		* @type {import("../proj/Projection.js").default}
 		*/
-		this.defaultFeatureProjection = get$4(options.featureProjection) ?? void 0;
+		this.defaultFeatureProjection = get$5(options.featureProjection) ?? void 0;
 		if (options.featureClass) this.featureClass = options.featureClass;
 		/**
 		* Name of the geometry attribute for features.
@@ -42113,8 +42144,8 @@ var GeoJSON = class extends JSONFeature {
 		const crs = object["crs"];
 		let projection;
 		if (crs) {
-			if (crs["type"] == "name") projection = get$4(crs["properties"]["name"]);
-			else if (crs["type"] === "EPSG") projection = get$4("EPSG:" + crs["properties"]["code"]);
+			if (crs["type"] == "name") projection = get$5(crs["properties"]["name"]);
+			else if (crs["type"] === "EPSG") projection = get$5("EPSG:" + crs["properties"]["code"]);
 			else throw new Error("Unknown SRS type");
 		} else projection = this.dataProjection;
 		return projection;
@@ -43112,7 +43143,7 @@ var MVT = class extends FeatureFormat {
 	readFeatures(source, options) {
 		const layers = this.layers_;
 		const readOptions = this.adaptOptions(options);
-		const dataProjection = get$4(readOptions.dataProjection);
+		const dataProjection = get$5(readOptions.dataProjection);
 		if (!dataProjection) return [];
 		if (readOptions.extent) dataProjection.setWorldExtent(readOptions.extent);
 		readOptions.dataProjection = dataProjection;
@@ -45195,7 +45226,7 @@ var D$2 = class D {
 				});
 			}
 			let u = l.headers.get("Etag");
-			if (u != null && u.startsWith("W/") && (u = null), l.status === 416 || n && u && u !== n) throw this.mustReload = !0, new v$2(`Server returned non-matching ETag ${n} after one retry. Check browser extensions and servers for issues that may affect correct ETag headers.`);
+			if (u != null && u.startsWith("W/") && (u = null), l.status === 416 || n && u && u !== n) throw this.mustReload = !0, new v$3(`Server returned non-matching ETag ${n} after one retry. Check browser extensions and servers for issues that may affect correct ETag headers.`);
 			if (l.status >= 300) throw new Error(`Bad response code: ${l.status}`);
 			let m = l.headers.get("Content-Length");
 			if (l.status === 200 && (!m || +m > e)) throw s && s.abort(), /* @__PURE__ */ new Error("Server returned no content-length header or content-length exceeding request. Check that your storage backend supports HTTP Byte Serving.");
@@ -45273,7 +45304,7 @@ function Z(o) {
 d(Z, "deserializeIndex");
 var R = class R extends Error {};
 d(R, "EtagMismatch");
-var v$2 = R;
+var v$3 = R;
 function V(o, t) {
 	return h(this, null, function* () {
 		let e = yield o.getBytes(0, 16384);
@@ -45457,7 +45488,7 @@ var H = class H {
 			try {
 				return yield this.getZxyAttempt(t, e, r, n);
 			} catch (s) {
-				if (s instanceof v$2) return this.cache.invalidate(this.source), yield this.getZxyAttempt(t, e, r, n);
+				if (s instanceof v$3) return this.cache.invalidate(this.source), yield this.getZxyAttempt(t, e, r, n);
 				throw s;
 			}
 		});
@@ -45473,7 +45504,7 @@ var H = class H {
 			try {
 				return yield this.getMetadataAttempt();
 			} catch (t) {
-				if (t instanceof v$2) return this.cache.invalidate(this.source), yield this.getMetadataAttempt();
+				if (t instanceof v$3) return this.cache.invalidate(this.source), yield this.getMetadataAttempt();
 				throw t;
 			}
 		});
@@ -45938,15 +45969,15 @@ var CanvasLayerRenderer = class extends LayerRenderer {
 		const topRight = getTopRight(extent);
 		const bottomRight = getBottomRight(extent);
 		const bottomLeft = getBottomLeft(extent);
-		apply(frameState.coordinateToPixelTransform, topLeft);
-		apply(frameState.coordinateToPixelTransform, topRight);
-		apply(frameState.coordinateToPixelTransform, bottomRight);
-		apply(frameState.coordinateToPixelTransform, bottomLeft);
+		apply$1(frameState.coordinateToPixelTransform, topLeft);
+		apply$1(frameState.coordinateToPixelTransform, topRight);
+		apply$1(frameState.coordinateToPixelTransform, bottomRight);
+		apply$1(frameState.coordinateToPixelTransform, bottomLeft);
 		const inverted = this.inversePixelTransform;
-		apply(inverted, topLeft);
-		apply(inverted, topRight);
-		apply(inverted, bottomRight);
-		apply(inverted, bottomLeft);
+		apply$1(inverted, topLeft);
+		apply$1(inverted, topRight);
+		apply$1(inverted, bottomRight);
+		apply$1(inverted, bottomLeft);
 		context.save();
 		context.beginPath();
 		context.moveTo(Math.round(topLeft[0]), Math.round(topLeft[1]));
@@ -46176,7 +46207,7 @@ var CanvasImageLayerRenderer = class extends CanvasLayerRenderer {
 		const frameState = this.frameState;
 		if (!frameState || !this.image) return null;
 		const layer = this.getLayer();
-		const coordinate = apply(frameState.pixelToCoordinateTransform, pixel.slice());
+		const coordinate = apply$1(frameState.pixelToCoordinateTransform, pixel.slice());
 		const layerExtent = layer.getExtent();
 		if (layerExtent) {
 			if (!containsCoordinate(layerExtent, coordinate)) return null;
@@ -46593,7 +46624,7 @@ var CanvasTileLayerRenderer = class extends CanvasLayerRenderer {
 		const frameState = this.frameState;
 		if (!frameState) return null;
 		const layer = this.getLayer();
-		const coordinate = apply(frameState.pixelToCoordinateTransform, pixel.slice());
+		const coordinate = apply$1(frameState.pixelToCoordinateTransform, pixel.slice());
 		const layerExtent = layer.getExtent();
 		if (layerExtent) {
 			if (!containsCoordinate(layerExtent, coordinate)) return null;
@@ -46971,7 +47002,7 @@ var CanvasTileLayerRenderer = class extends CanvasLayerRenderer {
 			const dy = currentTilePixelSize[1] * currentScale * canvasScale;
 			const originTileCoord = tileGrid.getTileCoordForCoordAndZ(getTopLeft(canvasExtent), currentZ);
 			const originTileExtent = tileGrid.getTileCoordExtent(originTileCoord);
-			const origin = apply(this.tempTransform, [tilePixelRatio * (originTileExtent[0] - canvasExtent[0]) / tileResolution, tilePixelRatio * (canvasExtent[3] - originTileExtent[3]) / tileResolution]);
+			const origin = apply$1(this.tempTransform, [tilePixelRatio * (originTileExtent[0] - canvasExtent[0]) / tileResolution, tilePixelRatio * (canvasExtent[3] - originTileExtent[3]) / tileResolution]);
 			const tileGutter = tilePixelRatio * tileSource.getGutterForProjection(projection);
 			for (const tile of tilesByZ[currentZ]) {
 				if (tile.getState() !== TileState_default.LOADED) continue;
@@ -49895,10 +49926,10 @@ var Executor = class {
 		let transform;
 		if (rotation !== 0) {
 			transform = compose(create$3(), centerX, centerY, 1, 1, rotation, -centerX, -centerY);
-			apply(transform, p1);
-			apply(transform, p2);
-			apply(transform, p3);
-			apply(transform, p4);
+			apply$1(transform, p1);
+			apply$1(transform, p2);
+			apply$1(transform, p3);
+			apply$1(transform, p4);
 			createOrUpdate$2(Math.min(p1[0], p2[0], p3[0], p4[0]), Math.min(p1[1], p2[1], p3[1], p4[1]), Math.max(p1[0], p2[0], p3[0], p4[0]), Math.max(p1[1], p2[1], p3[1], p4[1]), tmpExtent);
 		} else createOrUpdate$2(Math.min(boxX, boxX + boxW), Math.min(boxY, boxY + boxH), Math.max(boxX, boxX + boxW), Math.max(boxY, boxY + boxH), tmpExtent);
 		if (snapToPixel) {
@@ -49959,7 +49990,7 @@ var Executor = class {
 	fill_(context) {
 		const alignAndScale = this.alignAndScaleFill_;
 		if (alignAndScale) {
-			const origin = apply(this.renderedTransform_, [0, 0]);
+			const origin = apply$1(this.renderedTransform_, [0, 0]);
 			const repeatSize = 512 * this.pixelRatio;
 			context.save();
 			context.translate(origin[0] % repeatSize, origin[1] % repeatSize);
@@ -51690,7 +51721,7 @@ function hitDetect(pixel, features, imageData) {
 	if (imageData) {
 		const x = Math.floor(Math.round(pixel[0]) * HIT_DETECT_RESOLUTION);
 		const y = Math.floor(Math.round(pixel[1]) * HIT_DETECT_RESOLUTION);
-		const index = (clamp(x, 0, imageData.width - 1) + clamp(y, 0, imageData.height - 1) * imageData.width) * 4;
+		const index = (clamp$1(x, 0, imageData.width - 1) + clamp$1(y, 0, imageData.height - 1) * imageData.width) * 4;
 		const r = imageData.data[index];
 		const g = imageData.data[index + 1];
 		const i = imageData.data[index + 2] + 256 * (g + 256 * r);
@@ -51791,7 +51822,7 @@ function renderCircleGeometry(builderGroup, geometry, style, feature, index) {
 * @param {number} [index] Render order index..
 * @return {boolean} `true` if style is loading.
 */
-function renderFeature(replayGroup, feature, style, squaredTolerance, listener, transform, declutter, index) {
+function renderFeature$1(replayGroup, feature, style, squaredTolerance, listener, transform, declutter, index) {
 	const loadingPromises = [];
 	const imageStyle = style.getImage();
 	if (imageStyle) {
@@ -52516,8 +52547,8 @@ var CanvasVectorLayerRenderer = class extends CanvasLayerRenderer {
 	renderFeature(feature, squaredTolerance, styles, builderGroup, transform, declutter, index) {
 		if (!styles) return false;
 		let loading = false;
-		if (Array.isArray(styles)) for (let i = 0, ii = styles.length; i < ii; ++i) loading = renderFeature(builderGroup, feature, styles[i], squaredTolerance, this.boundHandleStyleImageChange_, transform, declutter, index) || loading;
-		else loading = renderFeature(builderGroup, feature, styles, squaredTolerance, this.boundHandleStyleImageChange_, transform, declutter, index);
+		if (Array.isArray(styles)) for (let i = 0, ii = styles.length; i < ii; ++i) loading = renderFeature$1(builderGroup, feature, styles[i], squaredTolerance, this.boundHandleStyleImageChange_, transform, declutter, index) || loading;
+		else loading = renderFeature$1(builderGroup, feature, styles, squaredTolerance, this.boundHandleStyleImageChange_, transform, declutter, index);
 		return loading;
 	}
 };
@@ -52909,7 +52940,7 @@ var CanvasVectorTileLayerRenderer = class extends CanvasTileLayerRenderer {
 			const projectionExtent = projection.getExtent();
 			const resolution = this.renderedResolution;
 			const tileGrid = source.getTileGridForProjection(projection);
-			const coordinate = apply(this.renderedPixelToCoordinateTransform_, pixel.slice());
+			const coordinate = apply$1(this.renderedPixelToCoordinateTransform_, pixel.slice());
 			const tileCoordString = tileGrid.getTileCoordForCoordAndResolution(coordinate, resolution).toString();
 			const tile = this.renderedTiles.find((tile) => tile.tileCoord.toString() === tileCoordString && tile.getState() === TileState_default.LOADED);
 			if (!tile || tile.loadingSourceTiles > 0) {
@@ -53070,7 +53101,7 @@ var CanvasVectorTileLayerRenderer = class extends CanvasTileLayerRenderer {
 		const tileCoord = tile.tileCoord;
 		const tileExtent = tileGrid.getTileCoordExtent(tile.wrappedTileCoord);
 		const worldOffset = tileGrid.getTileCoordExtent(tileCoord, this.tempExtent)[0] - tileExtent[0];
-		return multiply(scale$3(this.inversePixelTransform.slice(), 1 / pixelRatio, 1 / pixelRatio), this.getRenderTransform(center, resolution, rotation, pixelRatio, width, height, worldOffset));
+		return multiply$1(scale$3(this.inversePixelTransform.slice(), 1 / pixelRatio, 1 / pixelRatio), this.getRenderTransform(center, resolution, rotation, pixelRatio, width, height, worldOffset));
 	}
 	/**
 	* Clips the current tile to the regions not already covered by higher-z tiles.
@@ -53096,10 +53127,10 @@ var CanvasVectorTileLayerRenderer = class extends CanvasTileLayerRenderer {
 		clipContext.beginPath();
 		for (let i = 0, ii = remainder.length; i < ii; ++i) {
 			const r = remainder[i];
-			const p0 = apply(transform, [r[0], r[1]]);
-			const p1 = apply(transform, [r[0], r[3]]);
-			const p2 = apply(transform, [r[2], r[3]]);
-			const p3 = apply(transform, [r[2], r[1]]);
+			const p0 = apply$1(transform, [r[0], r[1]]);
+			const p1 = apply$1(transform, [r[0], r[3]]);
+			const p2 = apply$1(transform, [r[2], r[3]]);
+			const p3 = apply$1(transform, [r[2], r[1]]);
 			clipContext.moveTo(p0[0], p0[1]);
 			clipContext.lineTo(p1[0], p1[1]);
 			clipContext.lineTo(p2[0], p2[1]);
@@ -53190,8 +53221,8 @@ var CanvasVectorTileLayerRenderer = class extends CanvasTileLayerRenderer {
 	renderFeature(feature, squaredTolerance, styles, builderGroup, declutter, index) {
 		if (!styles) return false;
 		let loading = false;
-		if (Array.isArray(styles)) for (let i = 0, ii = styles.length; i < ii; ++i) loading = renderFeature(builderGroup, feature, styles[i], squaredTolerance, this.boundHandleStyleImageChange_, void 0, declutter, index) || loading;
-		else loading = renderFeature(builderGroup, feature, styles, squaredTolerance, this.boundHandleStyleImageChange_, void 0, declutter, index);
+		if (Array.isArray(styles)) for (let i = 0, ii = styles.length; i < ii; ++i) loading = renderFeature$1(builderGroup, feature, styles[i], squaredTolerance, this.boundHandleStyleImageChange_, void 0, declutter, index) || loading;
+		else loading = renderFeature$1(builderGroup, feature, styles, squaredTolerance, this.boundHandleStyleImageChange_, void 0, declutter, index);
 		return loading;
 	}
 	/**
@@ -54501,9 +54532,9 @@ function fromYCbCr(yCbCrRaster) {
 	}
 	return rgbRaster;
 }
-var Xn = .95047;
-var Yn = 1;
-var Zn = 1.08883;
+var Xn$1 = .95047;
+var Yn$1 = 1;
+var Zn$1 = 1.08883;
 function fromCIELab(cieLabRaster) {
 	const { width, height } = cieLabRaster;
 	const rgbRaster = new Uint8Array(width * height * 3);
@@ -54517,9 +54548,9 @@ function fromCIELab(cieLabRaster) {
 		let r;
 		let g;
 		let b;
-		x = Xn * (x * x * x > .008856 ? x * x * x : (x - 16 / 116) / 7.787);
-		y = Yn * (y * y * y > .008856 ? y * y * y : (y - 16 / 116) / 7.787);
-		z = Zn * (z * z * z > .008856 ? z * z * z : (z - 16 / 116) / 7.787);
+		x = Xn$1 * (x * x * x > .008856 ? x * x * x : (x - 16 / 116) / 7.787);
+		y = Yn$1 * (y * y * y > .008856 ? y * y * y : (y - 16 / 116) / 7.787);
+		z = Zn$1 * (z * z * z > .008856 ? z * z * z : (z - 16 / 116) / 7.787);
 		r = x * 3.2406 + y * -1.5372 + z * -.4986;
 		g = x * -.9689 + y * 1.8758 + z * .0415;
 		b = x * .0557 + y * -.204 + z * 1.057;
@@ -58394,7 +58425,7 @@ async function getProjectionFromKeys(geoKeys, geoKey, unitKey, loadMissingProjec
 	const value = geoKeys[geoKey];
 	if (value && value !== 32767) {
 		const code = "EPSG:" + value;
-		let projection = get$4(code);
+		let projection = get$5(code);
 		if (!projection && loadMissingProjection) projection = await fromProjectionCode(code);
 		if (!projection) {
 			const units = fromCode(geoKeys[unitKey]);
@@ -58653,9 +58684,9 @@ var GeoTIFFSource = class extends DataTileSource {
 		for (let i = 0; i < numSources; ++i) requests[i] = getImagesForSource(this.sourceInfo_[i], this.sourceOptions_ || {});
 		Promise.all(requests).then(function(sources) {
 			self.configure_(sources);
-		}).catch(function(error$1) {
-			error(error$1);
-			self.error_ = error$1;
+		}).catch(function(error) {
+			error$1(error);
+			self.error_ = error;
 			self.setState("error");
 		});
 	}
@@ -58706,7 +58737,7 @@ var GeoTIFFSource = class extends DataTileSource {
 			const modelTransformation = firstSource[i].fileDirectory.getValue("ModelTransformation");
 			if (modelTransformation) {
 				const [a, b, c, d, e, f, g, h] = modelTransformation;
-				const matrix = multiply(multiply([
+				const matrix = multiply$1(multiply$1([
 					1 / Math.sqrt(a * a + e * e),
 					0,
 					0,
@@ -58888,7 +58919,7 @@ var GeoTIFFSource = class extends DataTileSource {
 		let viewExtent = extent;
 		if (this.transformMatrix) {
 			const matrix = makeInverse(create$3(), this.transformMatrix.slice());
-			const transformFn = createTransformFromCoordinateTransform((input) => apply(matrix, input));
+			const transformFn = createTransformFromCoordinateTransform((input) => apply$1(matrix, input));
 			viewExtent = applyTransform(extent, transformFn);
 		}
 		const projection = this.getProjection();
@@ -58974,9 +59005,9 @@ var GeoTIFFSource = class extends DataTileSource {
 				interleave: false
 			});
 		}
-		return Promise.all(requests).then(this.composeTile_.bind(this, sourceTileSize)).catch(function(error$2) {
-			error(error$2);
-			throw error$2;
+		return Promise.all(requests).then(this.composeTile_.bind(this, sourceTileSize)).catch(function(error) {
+			error$1(error);
+			throw error;
 		});
 	}
 	/**
@@ -59060,7 +59091,7 @@ var GeoTIFFSource = class extends DataTileSource {
 				for (let sampleIndex = 0; sampleIndex < samplesPerPixel[sourceIndex]; ++sampleIndex) {
 					const sourceValue = sourceSamples[sourceIndex][sampleIndex][pixelIndex];
 					let value;
-					if (normalize) value = clamp(sourceGains[sourceIndex][sampleIndex] * sourceValue + sourceBiases[sourceIndex][sampleIndex], 0, 255);
+					if (normalize) value = clamp$1(sourceGains[sourceIndex][sampleIndex] * sourceValue + sourceBiases[sourceIndex][sampleIndex], 0, 255);
 					else value = sourceValue;
 					if (!hasAlpha) data[dataIndex] = value;
 					else {
@@ -59807,7 +59838,7 @@ var TileJSON = class extends TileImage {
 			cacheSize: options.cacheSize,
 			crossOrigin: options.crossOrigin,
 			interpolate: options.interpolate,
-			projection: get$4("EPSG:3857"),
+			projection: get$5("EPSG:3857"),
 			reprojectionErrorThreshold: options.reprojectionErrorThreshold,
 			state: "loading",
 			tileLoadFunction: options.tileLoadFunction,
@@ -59873,7 +59904,7 @@ var TileJSON = class extends TileImage {
 	* @param {Config} tileJSON Tile JSON.
 	*/
 	handleTileJSONResponse(tileJSON) {
-		const epsg4326Projection = get$4("EPSG:4326");
+		const epsg4326Projection = get$5("EPSG:4326");
 		const sourceProjection = this.getProjection();
 		if (!sourceProjection || !epsg4326Projection) {
 			this.handleTileJSONError();
@@ -60136,7 +60167,7 @@ var TileWMS = class extends TileImage {
 	* @api
 	*/
 	getFeatureInfoUrl(coordinate, resolution, projection, params) {
-		const projectionObj = get$4(projection);
+		const projectionObj = get$5(projection);
 		const sourceProjectionObj = this.getProjection() || projectionObj;
 		let tileGrid = this.getTileGrid();
 		if (!tileGrid) tileGrid = this.getTileGridForProjection(sourceProjectionObj);
@@ -60316,6 +60347,17 @@ function all(extent, resolution) {
 		Infinity,
 		Infinity
 	]];
+}
+/**
+* Strategy function for loading features based on the view's extent and
+* resolution.
+* @param {import("./extent.js").Extent} extent Extent.
+* @param {number} resolution Resolution.
+* @return {Array<import("./extent.js").Extent>} Extents.
+* @api
+*/
+function bbox$2(extent, resolution) {
+	return [extent];
 }
 // node_modules/ol/structs/RBush.js
 /**
@@ -61793,8 +61835,8 @@ function optionsFromCapabilities(wmtsCap, config) {
 			});
 			if (!tileMatrixSet || !("SupportedCRS" in tileMatrixSet)) return false;
 			const supportedCRS = tileMatrixSet["SupportedCRS"];
-			const proj1 = get$4(supportedCRS);
-			const proj2 = get$4(config["projection"]);
+			const proj1 = get$5(supportedCRS);
+			const proj2 = get$5(config["projection"]);
 			if (proj1 && proj2) return equivalent$1(proj1, proj2);
 			return supportedCRS == config["projection"];
 		});
@@ -61825,9 +61867,9 @@ function optionsFromCapabilities(wmtsCap, config) {
 	if (!matrixSetObj) return null;
 	let projection;
 	const code = matrixSetObj["SupportedCRS"];
-	if (code) projection = get$4(code);
+	if (code) projection = get$5(code);
 	if ("projection" in config) {
-		const projConfig = get$4(config["projection"]);
+		const projConfig = get$5(config["projection"]);
 		if (projConfig) {
 			if (!projection || equivalent$1(projConfig, projection)) projection = projConfig;
 		}
@@ -61837,7 +61879,7 @@ function optionsFromCapabilities(wmtsCap, config) {
 	const switchXY = projection.getAxisOrientation().startsWith("ne");
 	const matrix = matrixSetObj.TileMatrix[0];
 	let extent = (l["BoundingBox"]?.find((bbox) => {
-		const bboxProjection = get$4(bbox["crs"]);
+		const bboxProjection = get$5(bbox["crs"]);
 		return bboxProjection && equivalent$1(bboxProjection, projection);
 	}))?.extent ?? matrixSetObj["BoundingBox"];
 	if (extent && switchXY) extent = [
@@ -62802,7 +62844,7 @@ function getGeom(geojson) {
 	if (geojson.type === "Feature") return geojson.geometry;
 	return geojson;
 }
-function getType(geojson, _name) {
+function getType$1(geojson, _name) {
 	if (geojson.type === "FeatureCollection") return "FeatureCollection";
 	if (geojson.type === "GeometryCollection") return "GeometryCollection";
 	if (geojson.type === "Feature" && geojson.geometry !== null) return geojson.geometry.type;
@@ -63904,8 +63946,8 @@ function bbox(coords1, coords2) {
 	];
 }
 // node_modules/tinyqueue/index.js
-var TinyQueue = class {
-	constructor(data = [], compare = defaultCompare) {
+var TinyQueue$1 = class {
+	constructor(data = [], compare = defaultCompare$1) {
 		this.data = data;
 		this.length = this.data.length;
 		this.compare = compare;
@@ -63961,7 +64003,7 @@ var TinyQueue = class {
 		data[pos] = item;
 	}
 };
-function defaultCompare(a, b) {
+function defaultCompare$1(a, b) {
 	return a < b ? -1 : a > b ? 1 : 0;
 }
 // node_modules/robust-predicates/esm/util.js
@@ -64294,7 +64336,7 @@ vec(96);
 vec(1152);
 // node_modules/@turf/line-intersect/dist/esm/index.js
 function sweeplineIntersections(geojson, ignoreSelfIntersections) {
-	const eventQueue = new TinyQueue([], checkWhichEventIsLeft);
+	const eventQueue = new TinyQueue$1([], checkWhichEventIsLeft);
 	fillEventQueue(geojson, eventQueue);
 	return runCheck(eventQueue, ignoreSelfIntersections);
 }
@@ -64373,7 +64415,7 @@ var Event$1 = class {
 };
 function runCheck(eventQueue, ignoreSelfIntersections = false) {
 	const intersectionPoints = [];
-	const outQueue = new TinyQueue([], checkWhichSegmentHasRightEndpointFirst);
+	const outQueue = new TinyQueue$1([], checkWhichSegmentHasRightEndpointFirst);
 	while (eventQueue.length) {
 		const event = eventQueue.pop();
 		if (event.isLeftEndpoint) {
@@ -64618,8 +64660,8 @@ function nearestPointOnSegment(posA, posB, posC) {
 function lineSplit(line, splitter) {
 	if (!line) throw new Error("line is required");
 	if (!splitter) throw new Error("splitter is required");
-	const lineType = getType(line);
-	const splitterType = getType(splitter);
+	const lineType = getType$1(line);
+	const splitterType = getType$1(splitter);
 	if (lineType !== "LineString") throw new Error("line must be LineString");
 	if (splitterType === "FeatureCollection") throw new Error("splitter cannot be a FeatureCollection");
 	if (splitterType === "GeometryCollection") throw new Error("splitter cannot be a GeometryCollection");
@@ -70480,7 +70522,7 @@ function create(data, migrate = true, updateVersionNumber = false) {
 * Event emitted on configuration or loading error.
 * @api
 */
-var ErrorEvent = class extends BaseEvent {
+var ErrorEvent$1 = class extends BaseEvent {
 	/**
 	* @param {Error} error error object.
 	* @api
@@ -70614,6 +70656,235 @@ function createVectorTileLoadFunction(getHeaders, onError = null) {
 		});
 	};
 }
+// src/ol/mapboxStyle.js
+/**
+* @module ol/mapboxStyle
+*/
+/**
+* @typedef {import("ol/layer/VectorTile.js").default|import("ol/layer/Vector.js").default} Layer
+*/
+/**
+* The media type of Mapbox/MapLibre GL style documents.
+* @type {string}
+*/
+var mapboxStyleMediaType = "application/vnd.mapbox.style+json";
+var PMTILES_PROTOCOL = "pmtiles://";
+/**
+* @typedef {Object} LoadOptions
+* @property {Object<string, string>|null} [headers] The HTTP headers to send.
+* @property {AbortSignal} [signal] Aborts the request.
+* @property {function(string):Promise<string|Object>} [request] Requests the style document
+* instead of the Fetch API and resolves with the response body as text (or as parsed JSON).
+* `headers` and `signal` are not used then.
+*/
+/**
+* @typedef {Object} ApplyOptions
+* @property {string} styleUrl The absolute URL of the style document,
+* which relative URLs in the style (e.g. `pmtiles://../data.pmtiles` or the sprite) are resolved against.
+* @property {string} source The id of the style source whose layers are applied.
+* @property {string|false} [webfonts=false] The URL template for loading web fonts, see the
+* `webfonts` option of ol-mapbox-style. `false` doesn't load any fonts, which also ignores
+* the `ol:webfonts` metadata of the style.
+* @property {function(string, string):(Request|string|Response|Promise<Request|string|Response>|void)} [transformRequest]
+* Changes the requests made by ol-mapbox-style (e.g. for sprites), see the `transformRequest`
+* option of ol-mapbox-style.
+*/
+/**
+* Checks the basic structure of a Mapbox/MapLibre GL style (version 8).
+* @param {*} glStyle The style.
+* @throws {Error} If the style is invalid.
+*/
+function validateStyle(glStyle) {
+	if (typeof glStyle !== "object" || glStyle === null) throw new Error("The style is not an object");
+	if (glStyle.version !== 8) throw new Error("Only styles with version 8 are supported");
+	if (typeof glStyle.sources !== "object" || glStyle.sources === null) throw new Error("The style has no sources");
+	if (!Array.isArray(glStyle.layers)) throw new Error("The style has no layers");
+}
+/**
+* Loads and validates a Mapbox/MapLibre GL style document.
+* @param {string} url The URL of the style document.
+* @param {LoadOptions} [options] Options.
+* @return {Promise<Object>} The style.
+*/
+async function loadStyle(url, options = {}) {
+	let body;
+	if (options.request) body = await options.request(url);
+	else {
+		const response = await fetch(url, {
+			headers: options.headers || void 0,
+			signal: options.signal
+		});
+		if (!response.ok) throw new Error(`Unexpected response from ${url}: ${response.status}`);
+		body = await response.text();
+	}
+	try {
+		if (typeof body === "string") body = JSON.parse(body);
+		validateStyle(body);
+	} catch (error) {
+		throw new Error(`Invalid style ${url}: ${error.message}`, { cause: error });
+	}
+	return body;
+}
+/**
+* Resolves a URL against the style URL, allowing only HTTP(S) URLs.
+* @param {string} url The URL.
+* @param {string} [styleUrl] The absolute URL of the style document.
+* @return {string|null} The absolute URL.
+*/
+function toHttpUrl(url, styleUrl) {
+	try {
+		const resolved = new URL(url, styleUrl);
+		if (resolved.protocol !== "http:" && resolved.protocol !== "https:") return null;
+		return resolved.href;
+	} catch (_) {
+		return null;
+	}
+}
+/**
+* @param {*} url The URL.
+* @return {boolean} Whether the URL uses the `pmtiles://` protocol.
+*/
+function isPMTilesUrl(url) {
+	return typeof url === "string" && url.slice(0, 10).toLowerCase() === PMTILES_PROTOCOL;
+}
+/**
+* Returns the absolute URL of the data that a `vector` or `geojson` source of a style references:
+* the `url` of `vector` sources (a TileJSON document or, with `pmtiles://`, a PMTiles archive)
+* and the `data` of `geojson` sources, if it is a URL.
+* The `pmtiles://` protocol is removed and relative URLs are resolved against the style URL.
+* @param {Object} glSource The style source.
+* @param {string} [styleUrl] The absolute URL of the style document.
+* @return {string|null} The absolute HTTP(S) URL, or `null` for other sources.
+*/
+function getSourceUrl(glSource, styleUrl) {
+	let url;
+	if (glSource?.type === "vector") url = glSource.url;
+	else if (glSource?.type === "geojson") url = glSource.data;
+	if (typeof url !== "string") return null;
+	if (isPMTilesUrl(url)) url = url.slice(10);
+	return toHttpUrl(url, styleUrl);
+}
+/**
+* Normalizes a URL for comparisons.
+* @param {string} url The URL.
+* @return {string|null} The normalized URL.
+*/
+function normalizeUrl(url) {
+	try {
+		const parsed = new URL(url);
+		parsed.hash = "";
+		return parsed.href;
+	} catch (_) {
+		return null;
+	}
+}
+/**
+* Checks whether two absolute URLs reference the same resource (ignoring the fragment).
+* @param {string} a The first URL.
+* @param {string} b The second URL.
+* @return {boolean} Whether the URLs are the same.
+*/
+function isSameUrl(a, b) {
+	const normalized = normalizeUrl(a);
+	return normalized !== null && normalized === normalizeUrl(b);
+}
+/**
+* Finds the source of the style that references the data at the given URL, see {@link getSourceUrl}.
+* @param {Object} glStyle The style.
+* @param {string} styleUrl The absolute URL of the style document.
+* @param {string} url The absolute URL of the data.
+* @param {string} [type] The type of the source (`vector` or `geojson`), any type by default.
+* @return {string|null} The source id, or `null` if no source references the data.
+*/
+function findSource(glStyle, styleUrl, url, type) {
+	for (const id in glStyle.sources) {
+		const glSource = glStyle.sources[id];
+		if (type && glSource?.type !== type) continue;
+		const sourceUrl = getSourceUrl(glSource, styleUrl);
+		if (sourceUrl && isSameUrl(sourceUrl, url)) return id;
+	}
+	return null;
+}
+var REF_PROPERTIES = [
+	"type",
+	"source",
+	"source-layer",
+	"minzoom",
+	"maxzoom",
+	"filter",
+	"layout"
+];
+/**
+* Copies the properties that layers with `ref` inherit from the referenced layer.
+* @param {Array<Object>} layers The style layers.
+* @return {Array<Object>} The layers.
+*/
+function derefLayers$1(layers) {
+	const byId = new Map(layers.filter(Boolean).map((glLayer) => [glLayer.id, glLayer]));
+	return layers.map((glLayer) => {
+		const ref = glLayer?.ref && byId.get(glLayer.ref);
+		if (!ref) return glLayer;
+		const resolved = Object.assign({}, glLayer);
+		for (const key of REF_PROPERTIES) if (!(key in resolved) && key in ref) resolved[key] = ref[key];
+		return resolved;
+	});
+}
+/**
+* Returns the ids of the sources that the layers of a style use, in the order in which they are drawn first.
+* Layers with `ref` use the source of the referenced layer.
+* @param {Object} glStyle The style.
+* @return {Array<string>} The source ids.
+*/
+function getDrawnSources(glStyle) {
+	const ids = [];
+	for (const glLayer of derefLayers$1(glStyle.layers || [])) {
+		const id = glLayer?.source;
+		if (typeof id === "string" && glStyle.sources?.[id] && !ids.includes(id)) ids.push(id);
+	}
+	return ids;
+}
+/**
+* Resolves layers with `ref` and removes the web fonts location from the style metadata
+* unless web fonts are enabled.
+* @param {Object} glStyle The style.
+* @param {string|false} webfonts The `webfonts` option.
+* @return {Object} The style to apply.
+*/
+function prepareStyle(glStyle, webfonts) {
+	const style = Object.assign({}, glStyle);
+	if (Array.isArray(glStyle.layers)) style.layers = derefLayers$1(glStyle.layers);
+	if (webfonts === false && glStyle.metadata?.["ol:webfonts"]) {
+		style.metadata = Object.assign({}, glStyle.metadata);
+		delete style.metadata["ol:webfonts"];
+	}
+	return style;
+}
+/**
+* Applies the layers of a Mapbox/MapLibre GL style to an existing vector tile layer,
+* without changing the source of the layer. ol-mapbox-style is loaded on demand.
+* If the style can't be applied, the previous style of the layer is restored.
+* @param {Layer} layer The layer.
+* @param {Object} glStyle The style.
+* @param {ApplyOptions} options Options.
+* @return {Promise<void>} Resolves once the style is applied.
+*/
+async function applyStyle$1(layer, glStyle, options) {
+	const webfonts = options.webfonts ?? false;
+	const olms = await __vitePreload(() => Promise.resolve().then(() => src_exports), void 0, import.meta.url);
+	const previous = layer.getStyle();
+	try {
+		await olms.applyStyle(layer, prepareStyle(glStyle, webfonts), {
+			source: options.source,
+			updateSource: false,
+			styleUrl: options.styleUrl,
+			webfonts,
+			transformRequest: options.transformRequest
+		});
+	} catch (error) {
+		layer.setStyle(previous);
+		throw error;
+	}
+}
 // src/ol/proj.js
 /**
 * @module ol/proj
@@ -70636,12 +70907,12 @@ function createVectorTileLoadFunction(getHeaders, onError = null) {
 async function registerProjection(proj, type, lookup = null) {
 	if (!proj4) throw new Error("Proj4 must be registered first with register(proj4)");
 	const code = type === "code" ? proj : getCustomProjectionName(proj);
-	if (proj4.defs(code)) return get$6(code);
+	if (proj4.defs(code)) return get$7(code);
 	if (type === "code" && !lookup) throw new Error("A lookup function must be provided to resolve projection definitions from codes");
 	const definition = type === "code" ? await lookup(proj) : proj;
 	proj4.defs(code, definition);
 	register(proj4);
-	return get$6(code);
+	return get$7(code);
 }
 /**
 * Gets the projection from the asset or link.
@@ -70779,6 +71050,8 @@ var SourceType = class SourceType {
 	* PMTiles.
 	* Used before the tile type (raster or vector) has been determined,
 	* i.e. `options.url` applies to both raster and vector tiles.
+	* Also used for the PMTiles archives that style assets reference, which are vector tiles;
+	* the style asset is passed then.
 	* @see {@link https://protomaps.com/docs/pmtiles/}
 	* @api
 	*/
@@ -72245,8 +72518,8 @@ var LayerType = class LayerType {
 * @property {Options} [childrenOptions={}] The the given children, apply the given options.
 * By default, the children inherit the following options from this layer: `crossOrigin`, `collectionStyle` (as `boundsStyle`),
 * `displayGeoTiffByDefault`, `displayOverview`, `displayPreview`, `displayFootprint`, `useTileLayerAsFallback`,
-* `buildTileUrlTemplate`, `maxDisplayPixels`, `getSourceOptions`, `getLayerOptions`, `getRequestHeaders`,
-* `getRequestUrl` and `httpRequestFn`.
+* `buildTileUrlTemplate`, `maxDisplayPixels`, `applyStyles`, `styleWebfonts`, `getSourceOptions`, `getLayerOptions`,
+* `getRequestHeaders`, `getRequestUrl` and `httpRequestFn`.
 * @property {Array<string|Asset|Link|Object>|null} [dataSources=null] The assets and web map links to be rendered.
 * This can be an array of Asset objects, Link objects, or strings corresponding to asset keys.
 * Plain objects are converted to Links (if they have a `rel`) or Assets.
@@ -72291,6 +72564,20 @@ var LayerType = class LayerType {
 * If set to true or to a specific type of web map link (`pmtiles`, `tilejson`, `wms`, `wmts`, `xyz`),
 * it lets this library choose a web map link to show, but only if no other data is shown.
 * To disable the functionality set this to `false`.
+* @property {boolean} [applyStyles=true] Applies Mapbox/MapLibre GL style assets (`application/vnd.mapbox.style+json`)
+* to the PMTiles and TileJSON web map links and GeoJSON assets that are shown, if a style source references
+* their URL (`url` of `vector` sources, also relative and with `pmtiles://`, or `data` of `geojson` sources).
+* Style assets with the role `default` are tried first. A style that `getLayerOptions` sets is kept.
+* Style assets in `dataSources` replace the style of the data that they reference (the last one wins),
+* also if this option is disabled or `getLayerOptions` sets a style, and show the data if needed.
+* Each style source gets its own layer, and of several sources that reference the same data only the first one is used.
+* The applied and the automatic style asset are available through `layer.get('stacStyle')` and `layer.get('stacDefaultStyle')`.
+* @property {string|false} [styleWebfonts=false] The URL template for the web fonts of style assets, see the `webfonts` option of
+* [ol-mapbox-style](https://github.com/openlayers/ol-mapbox-style#font-handling),
+* e.g. `https://cdn.jsdelivr.net/npm/@fontsource/{font-family}/{fontweight}{-fontstyle}.css`.
+* By default, no web fonts are loaded and only the fonts that the browser provides are used.
+* If set, styles that specify their own font location (`ol:webfonts` metadata) load their fonts from there,
+* which adds stylesheets from servers of their choice to the page.
 * @property {import("ol/layer/WebGLTile.js").Style|null} [style=null] The style for GeoTIFF and GeoZarr layers (WebGLTileLayer style).
 * @property {Array<import("ol/color.js").Color|string>|null} [defaultColormap=null] The colors of the colormap
 * that is used for continuous single-band data when neither the STAC metadata nor the `style` option define
@@ -72363,6 +72650,9 @@ function isVectorTileJSON(tileJSON) {
 * Renders STAC entities such as STAC Items, Collections, Catalogs or lists of them as returned by APIs.
 * Catalogs have no spatial extent, so only their web map links and children can be shown.
 * The layers created by this LayerGroup all have a 'stac' value that can be retrieved using `layer.get('stac')`.
+* Layers that are drawn with a style asset also have a 'stacStyle' value with the style asset,
+* and a 'stacDefaultStyle' value with the style asset that is applied if no style is requested
+* (see the `applyStyles` option).
 *
 * @extends LayerGroup
 * @fires sourceready
@@ -72482,6 +72772,33 @@ var STACLayer = class STACLayer extends LayerGroup {
 		* @private
 		*/
 		this.useTileLayerAsFallback_ = options.useTileLayerAsFallback || false;
+		/**
+		* @type {boolean}
+		* @private
+		*/
+		this.applyStyles_ = options.applyStyles === false ? false : true;
+		/**
+		* @type {string|false}
+		* @private
+		*/
+		this.styleWebfonts_ = options.styleWebfonts || false;
+		/**
+		* Aborts pending requests once the layer is disposed.
+		* @type {AbortController}
+		* @private
+		*/
+		this.abortController_ = new AbortController();
+		/**
+		* @type {globalThis.Map<string, Promise<Object>>}
+		* @private
+		*/
+		this.styles_ = /* @__PURE__ */ new Map();
+		/**
+		* The layers whose style asset is requested through the data sources.
+		* @type {WeakSet<import("ol/layer/Base.js").default>}
+		* @private
+		*/
+		this.selectedStyleLayers_ = /* @__PURE__ */ new WeakSet();
 		/**
 		* @type {import("ol/layer/WebGLTile.js").Style|null}
 		* @private
@@ -72676,7 +72993,7 @@ var STACLayer = class STACLayer extends LayerGroup {
 		* @type {Object}
 		* @property {Error} error - Provides the original error.
 		*/
-		this.dispatch_(new ErrorEvent(error));
+		this.dispatch_(new ErrorEvent$1(error));
 	}
 	/**
 	* @param {STAC|Asset|Object} data The STAC data.
@@ -72775,6 +73092,8 @@ var STACLayer = class STACLayer extends LayerGroup {
 				useTileLayerAsFallback: this.useTileLayerAsFallback_,
 				buildTileUrlTemplate: this.buildTileUrlTemplate_,
 				maxDisplayPixels: this.maxDisplayPixels_,
+				applyStyles: this.applyStyles_,
+				styleWebfonts: this.styleWebfonts_,
 				getSourceOptions: this.getSourceOptions_,
 				getLayerOptions: this.getLayerOptions_,
 				getRequestHeaders: this.getRequestHeaders_,
@@ -72830,6 +73149,33 @@ var STACLayer = class STACLayer extends LayerGroup {
 	* @api
 	*/
 	async addLayerForLink(link) {
+		const result = await this.createSourcesForLink_(link);
+		if (!result) return;
+		const { sources, sourceBounds } = result;
+		return await Promise.all(sources.map(async (source) => {
+			let layer;
+			if (source instanceof VectorTile) {
+				const layerOptions = await this.updateLayerOptions_(LayerType.VectorTile, {
+					source,
+					declutter: true
+				}, link);
+				layer = new VectorTileLayer(layerOptions);
+				await this.applyStyleAssets_(layer, link, "vector", layerOptions.style === void 0);
+			} else if (source instanceof PMTilesRasterSource) layer = new WebGLTileLayer(await this.updateLayerOptions_(LayerType.WebGLTile, { source }, link));
+			else layer = new TileLayer(await this.updateLayerOptions_(LayerType.Tile, { source }, link));
+			if (sourceBounds.has(source)) this.layerBounds_.set(layer, sourceBounds.get(source));
+			this.addLayer_(layer, link);
+			return layer;
+		}));
+	}
+	/**
+	* Creates the sources for a web map link.
+	* @param {Link} link A web map link
+	* @return {Promise<{sources: Array<import("ol/source/Source.js").default>, sourceBounds: globalThis.Map<import("ol/source/Source.js").default, Array<number>>}|undefined>}
+	* The sources and the bounding boxes (WGS84) that they declare, or undefined if the link can't be shown.
+	* @private
+	*/
+	async createSourcesForLink_(link) {
 		let url = getSpecificWebMapUrl(link);
 		if (!url) return;
 		if (link.rel !== "xyz") url = this.getRequestUrlFor_(url, link);
@@ -72983,18 +73329,10 @@ var STACLayer = class STACLayer extends LayerGroup {
 			}
 			default: return;
 		}
-		return await Promise.all(sources.map(async (source) => {
-			let layer;
-			if (source instanceof VectorTile) layer = new VectorTileLayer(await this.updateLayerOptions_(LayerType.VectorTile, {
-				source,
-				declutter: true
-			}, link));
-			else if (source instanceof PMTilesRasterSource) layer = new WebGLTileLayer(await this.updateLayerOptions_(LayerType.WebGLTile, { source }, link));
-			else layer = new TileLayer(await this.updateLayerOptions_(LayerType.Tile, { source }, link));
-			if (sourceBounds.has(source)) this.layerBounds_.set(layer, sourceBounds.get(source));
-			this.addLayer_(layer, link);
-			return layer;
-		}));
+		return {
+			sources,
+			sourceBounds
+		};
 	}
 	/**
 	* @param {Asset} [asset] A STAC Asset
@@ -73128,9 +73466,9 @@ var STACLayer = class STACLayer extends LayerGroup {
 	*/
 	insertLayer_(layer) {
 		const layers = this.getLayers();
-		const position = this.getDataSourcePosition_(layer.get("stac"));
+		const position = this.getLayerPosition_(layer);
 		const next = layers.getArray().findIndex((l) => {
-			const pos = this.getDataSourcePosition_(l.get("stac"));
+			const pos = this.getLayerPosition_(l);
 			return position >= 0 ? pos > position : pos >= 0;
 		});
 		if (next >= 0) layers.insertAt(next, layer);
@@ -73144,6 +73482,16 @@ var STACLayer = class STACLayer extends LayerGroup {
 	getDataSourcePosition_(data) {
 		if (!data || !this.dataSources_) return -1;
 		return this.dataSources_.indexOf(this.convertedDataSources_.get(data) || data);
+	}
+	/**
+	* @param {import("ol/layer/Base.js").default} layer The layer.
+	* @return {number} The position of the layer's data in the requested data sources,
+	* otherwise of its style asset (for data that is only shown for a requested style), or -1.
+	* @private
+	*/
+	getLayerPosition_(layer) {
+		const position = this.getDataSourcePosition_(layer.get("stac"));
+		return position >= 0 ? position : this.getDataSourcePosition_(layer.get("stacStyle"));
 	}
 	/**
 	* Removes (and disposes) the layers that match the filter.
@@ -73187,15 +73535,28 @@ var STACLayer = class STACLayer extends LayerGroup {
 	*/
 	async addGeoJson_(asset) {
 		try {
-			const geojson = await this.fetch_(this.getRequestUrlFor_(asset.getAbsoluteUrl(), asset), "json", asset);
-			const vectorOptions = this.getGeoJsonLayerOptions_(geojson);
-			vectorOptions.source.setAttributions(this.getAttributionFor_(asset));
-			const layer = new VectorLayer(await this.updateLayerOptions_(LayerType.Vector, vectorOptions, asset));
+			const vectorOptions = await this.getGeoJsonAssetLayerOptions_(asset);
+			const defaultStyle = vectorOptions.style;
+			const layerOptions = await this.updateLayerOptions_(LayerType.Vector, vectorOptions, asset);
+			const layer = new VectorLayer(layerOptions);
+			await this.applyStyleAssets_(layer, asset, "geojson", layerOptions.style === defaultStyle);
 			this.addLayer_(layer, asset);
 			return layer;
 		} catch (error) {
 			this.handleError_(error);
 		}
+	}
+	/**
+	* Loads a GeoJSON asset and creates the options for a vector layer.
+	* @param {Asset} asset The GeoJSON asset.
+	* @return {Promise<import("ol/layer/Vector.js").Options>} The vector layer options.
+	* @private
+	*/
+	async getGeoJsonAssetLayerOptions_(asset) {
+		const geojson = await this.fetch_(this.getRequestUrlFor_(asset.getAbsoluteUrl(), asset), "json", asset);
+		const vectorOptions = this.getGeoJsonLayerOptions_(geojson);
+		vectorOptions.source.setAttributions(this.getAttributionFor_(asset));
+		return vectorOptions;
 	}
 	/**
 	* Creates the options for a GeoJSON vector layer from the given GeoJSON object.
@@ -73345,6 +73706,272 @@ var STACLayer = class STACLayer extends LayerGroup {
 		}
 	}
 	/**
+	* Returns the Mapbox/MapLibre GL style assets of the given STAC entity,
+	* the ones with the role `default` first.
+	* @param {*} data The STAC entity.
+	* @return {Array<Asset>} The style assets.
+	* @private
+	*/
+	getStyleAssets_(data) {
+		if (!data?.isSTAC) return [];
+		const assets = data.getAssets().filter((asset) => asset.isType(mapboxStyleMediaType));
+		const defaults = assets.filter((asset) => asset.hasRole("default"));
+		return defaults.concat(assets.filter((asset) => !defaults.includes(asset)));
+	}
+	/**
+	* Loads the style document of a style asset through the request options of this layer.
+	* @param {Asset} asset The style asset.
+	* @return {Promise<Object>} The style.
+	* @private
+	*/
+	async loadStyle_(asset) {
+		const styleUrl = asset.getAbsoluteUrl();
+		if (!styleUrl) throw new Error(`Style asset ${asset.getKey()} has no absolute URL`);
+		const url = this.getRequestUrlFor_(styleUrl, asset);
+		let style = this.styles_.get(url);
+		if (!style) {
+			style = this.httpRequestFn_ ? loadStyle(url, { request: (u) => this.fetch_(u, "text", asset) }) : loadStyle(url, {
+				headers: this.getRequestHeadersFor_(url, asset),
+				signal: this.abortController_.signal
+			});
+			this.styles_.set(url, style);
+			style.catch(() => this.styles_.delete(url));
+		}
+		return structuredClone(await style);
+	}
+	/**
+	* Creates the `transformRequest` function for ol-mapbox-style (e.g. for sprites),
+	* which applies the `getRequestUrl` and `getRequestHeaders` options.
+	* @param {Asset} asset The style asset.
+	* @return {function(string):(Request|undefined)} The function.
+	* @private
+	*/
+	createStyleTransformRequest_(asset) {
+		return (url) => {
+			const newUrl = this.getRequestUrlFor_(url, asset);
+			const headers = this.getRequestHeadersFor_(newUrl, asset);
+			if (headers) return new Request(newUrl, { headers });
+			return newUrl !== url ? new Request(newUrl) : void 0;
+		};
+	}
+	/**
+	* Returns the absolute URL of the data of a web map link or asset.
+	* @param {Link|Asset|Object} ref The web map link or asset.
+	* @return {string|null} The URL.
+	* @private
+	*/
+	getDataUrl_(ref) {
+		return ref.rel ? getSpecificWebMapUrl(ref) : ref.getAbsoluteUrl();
+	}
+	/**
+	* Finds the web map link or asset of the STAC entity that a style source references:
+	* PMTiles and TileJSON links for `vector` sources, GeoJSON assets for `geojson` sources.
+	* @param {*} data The STAC entity.
+	* @param {string} url The absolute URL that the style source references.
+	* @param {string} type The type of the style source.
+	* @return {Link|Asset|null} The link or asset.
+	* @private
+	*/
+	findStyleDataSource_(data, url, type) {
+		if (!data?.isSTAC) return null;
+		let refs = [];
+		if (type === "vector") refs = data.getLinksWithRels(["pmtiles", "tilejson"]);
+		else if (type === "geojson") refs = data.getAssets().filter((asset) => asset.isType(geojsonMediaType));
+		return refs.find((ref) => isSameUrl(this.getDataUrl_(ref), url)) || null;
+	}
+	/**
+	* Loads a style asset and finds its source for the data at the given URL.
+	* Errors are reported through the `error` event.
+	* @param {Asset} asset The style asset.
+	* @param {string} url The absolute URL of the data.
+	* @param {string} type The type of the style source (`vector` or `geojson`).
+	* @return {Promise<{asset: Asset, glStyle: Object, source: string}|null>} The style and its source, or `null`.
+	* @private
+	*/
+	async matchStyle_(asset, url, type) {
+		try {
+			const glStyle = await this.loadStyle_(asset);
+			const source = findSource(glStyle, asset.getAbsoluteUrl(), url, type);
+			return source ? {
+				asset,
+				glStyle,
+				source
+			} : null;
+		} catch (error) {
+			if (!this.disposed) this.handleError_(error);
+			return null;
+		}
+	}
+	/**
+	* Finds the last style asset in the requested data sources that references the data at the given URL.
+	* @param {string} url The absolute URL of the data.
+	* @param {string} type The type of the style source (`vector` or `geojson`).
+	* @return {Promise<{asset: Asset, glStyle: Object, source: string}|null>} The style and its source, or `null`.
+	* @private
+	*/
+	async findSelectedStyle_(url, type) {
+		const assets = (this.getDataSources() || []).filter((ref) => ref?.isAsset && ref.isType("application/vnd.mapbox.style+json"));
+		for (let i = assets.length - 1; i >= 0; i--) {
+			const match = await this.matchStyle_(assets[i], url, type);
+			if (match) return match;
+		}
+		return null;
+	}
+	/**
+	* Applies a style to the layer and stores the style asset in the layer.
+	* Errors are reported through the `error` event.
+	* @param {VectorTileLayer|VectorLayer} layer The layer.
+	* @param {{asset: Asset, glStyle: Object, source: string}} match The style and its source.
+	* @return {Promise<boolean>} Whether the style was applied.
+	* @private
+	*/
+	async applyStyleAsset_(layer, match) {
+		const { asset, glStyle, source } = match;
+		try {
+			await applyStyle$1(layer, glStyle, {
+				styleUrl: asset.getAbsoluteUrl(),
+				source,
+				webfonts: this.styleWebfonts_,
+				transformRequest: this.createStyleTransformRequest_(asset)
+			});
+		} catch (error) {
+			if (!this.disposed) this.handleError_(error);
+			return false;
+		}
+		layer.set("stacStyle", asset);
+		return true;
+	}
+	/**
+	* Applies the requested style asset that references the data of the given web map link
+	* or asset to the layer, otherwise the first style asset of the STAC entity, see the `applyStyles` option.
+	* @param {VectorTileLayer|VectorLayer} layer The layer that shows the data.
+	* @param {Link|Asset|Object} ref The web map link or asset.
+	* @param {string} type The type of the style source (`vector` or `geojson`).
+	* @param {boolean} automatic Whether a style asset that isn't requested may be applied.
+	* @return {Promise<void>} Resolves once the style is applied or no style applies.
+	* @private
+	*/
+	async applyStyleAssets_(layer, ref, type, automatic) {
+		const url = this.getDataUrl_(ref);
+		if (!url) return;
+		let fallback = null;
+		if (automatic && this.applyStyles_) {
+			const assets = this.getStyleAssets_(ref.getContext?.() || this.getData());
+			for (const asset of assets) {
+				fallback = await this.matchStyle_(asset, url, type);
+				if (fallback || this.disposed) break;
+			}
+		}
+		if (fallback) layer.set("stacDefaultStyle", fallback.asset);
+		const selected = await this.findSelectedStyle_(url, type);
+		const match = selected || fallback;
+		if (match && await this.applyStyleAsset_(layer, match) && selected) this.selectedStyleLayers_.add(layer);
+	}
+	/**
+	* @param {import("ol/layer/Base.js").default} layer The layer.
+	* @return {string|null} The type of the style sources for the data of the layer
+	* (`vector` or `geojson`), or `null` if style assets don't apply to the layer.
+	* @private
+	*/
+	getStyleSourceType_(layer) {
+		if (layer instanceof VectorTileLayer) return "vector";
+		const stac = layer.get("stac");
+		if (layer instanceof VectorLayer && stac?.isAsset) return stac.isType("application/geo+json") ? "geojson" : null;
+		return null;
+	}
+	/**
+	* Finds the layers whose style no longer matches the style assets in the requested data sources.
+	* @param {function(import("ol/layer/Base.js").default):boolean} filter Selects the layers to check.
+	* @return {Promise<Set<import("ol/layer/Base.js").default>>} The layers.
+	* @private
+	*/
+	async getOutdatedStyleLayers_(filter) {
+		const outdated = /* @__PURE__ */ new Set();
+		const layers = this.getLayers().getArray().filter(filter);
+		for (const layer of layers) {
+			const type = this.getStyleSourceType_(layer);
+			const url = type && this.getDataUrl_(layer.get("stac"));
+			if (!url) continue;
+			const selected = await this.findSelectedStyle_(url, type);
+			const applied = layer.get("stacStyle");
+			if (selected) {
+				if (!applied || !isSameUrl(selected.asset.getAbsoluteUrl(), applied.getAbsoluteUrl())) outdated.add(layer);
+				else {
+					layer.set("stacStyle", selected.asset);
+					this.selectedStyleLayers_.add(layer);
+				}
+			} else if (this.selectedStyleLayers_.has(layer)) outdated.add(layer);
+		}
+		return outdated;
+	}
+	/**
+	* @param {Link|Asset|Object} ref A web map link or asset.
+	* @return {boolean} Whether a layer shows the data of the web map link or asset.
+	* @private
+	*/
+	hasLayerForData_(ref) {
+		return this.getLayers().getArray().some((layer) => this.isLayerForData_(layer, ref));
+	}
+	/**
+	* @param {import("ol/layer/Base.js").default} layer The layer.
+	* @param {Link|Asset|Object} ref A web map link or asset.
+	* @return {boolean} Whether the layer shows the data of the web map link or asset.
+	* @private
+	*/
+	isLayerForData_(layer, ref) {
+		const stac = layer.get("stac");
+		if (!stac || layer.get("bounds")) return false;
+		if (stac === ref) return true;
+		const byUrl = (r) => r.isAsset || r.rel === "pmtiles" || r.rel === "tilejson";
+		if (!byUrl(ref) || !byUrl(stac)) return false;
+		const url = this.getDataUrl_(ref);
+		return Boolean(url) && isSameUrl(this.getDataUrl_(stac), url);
+	}
+	/**
+	* Shows the data that a Mapbox/MapLibre GL style asset references, drawn with the style.
+	* Only the style sources that reference PMTiles or TileJSON links (`vector` sources)
+	* or GeoJSON assets (`geojson` sources) of the same STAC entity are shown.
+	* Data that is already shown gets the style through `applyStyleAssets_` instead.
+	* @param {Asset} asset The style asset.
+	* @return {Promise<Array<import("ol/layer/Base.js").default>|undefined>} The layers that were added.
+	* @private
+	*/
+	async addStyle_(asset) {
+		let glStyle;
+		try {
+			glStyle = await this.loadStyle_(asset);
+		} catch (error) {
+			if (!this.disposed) this.handleError_(error);
+			return;
+		}
+		const data = asset.getContext?.() || this.getData();
+		const styleUrl = asset.getAbsoluteUrl();
+		const refs = [];
+		for (const id of getDrawnSources(glStyle)) {
+			const glSource = glStyle.sources[id];
+			const url = getSourceUrl(glSource, styleUrl);
+			const ref = url && this.findStyleDataSource_(data, url, glSource.type);
+			if (ref && !refs.includes(ref)) refs.push(ref);
+		}
+		const layers = [];
+		for (const ref of refs) {
+			if (this.disposed || this.hasLayerForData_(ref)) continue;
+			try {
+				const added = ref.isLink ? await this.addLayerForLink(ref) : await this.addGeoJson_(ref);
+				layers.push(...[added].flat().filter(Boolean));
+			} catch (error) {
+				this.handleError_(error);
+			}
+		}
+		if (layers.length > 0 && refs.length > 1) {
+			const collection = this.getLayers();
+			const styleLayers = refs.map((ref) => collection.getArray().find((l) => this.isLayerForData_(l, ref))).filter(Boolean);
+			styleLayers.forEach((layer) => collection.remove(layer));
+			styleLayers.forEach((layer) => this.insertLayer_(layer));
+		}
+		return layers;
+	}
+	/**
 	* Update the layers shown manually based on the current configuration.
 	* Usually this doesn't need to be called manually.
 	* The layers of the requested data sources that are already shown are kept.
@@ -73366,23 +73993,27 @@ var STACLayer = class STACLayer extends LayerGroup {
 	async updateLayers_(emit) {
 		if (this.disposed) return;
 		const isOldLayer = (layer) => layer.get("stac") && !layer.get("bounds");
-		this.removeLayers_((layer) => isOldLayer(layer) && this.getDataSourcePosition_(layer.get("stac")) < 0);
+		const isKept = (layer) => this.getLayerPosition_(layer) >= 0;
+		const outdated = await this.getOutdatedStyleLayers_((layer) => isOldLayer(layer) && isKept(layer));
+		if (this.disposed) return;
+		this.removeLayers_((layer) => isOldLayer(layer) && (!isKept(layer) || outdated.has(layer)));
 		const keptLayers = this.getLayers().getArray().filter(isOldLayer);
-		const keptPositions = keptLayers.map((layer) => this.getDataSourcePosition_(layer.get("stac")));
+		const keptPositions = keptLayers.map((layer) => this.getLayerPosition_(layer));
 		if (keptPositions.some((pos, i) => i > 0 && pos < keptPositions[i - 1])) {
 			keptLayers.forEach((layer) => this.getLayers().remove(layer));
 			keptLayers.forEach((layer) => this.insertLayer_(layer));
 		}
 		const data = this.getData();
 		if (Array.isArray(this.displayWebMapLink_)) {
-			const promises = this.getWebMapLinks().filter((link) => this.getDataSourcePosition_(link) < 0).map(async (link) => await this.addLayerForLink(link));
+			const promises = this.getWebMapLinks().filter((link) => this.getDataSourcePosition_(link) < 0 && !this.hasLayerForData_(link)).map(async (link) => await this.addLayerForLink(link));
 			await Promise.all(promises);
 		}
 		if (this.children_) await this.addChildren_(this.children_, this.childrenOptions_);
 		const dataSources = this.getDataSources();
 		if (dataSources) {
+			const isStyle = (ref) => ref?.isAsset && ref.isType("application/vnd.mapbox.style+json");
 			const promises = dataSources.map(async (ref) => {
-				if (!ref || keptPositions.includes(this.getDataSourcePosition_(ref))) return;
+				if (!ref || isStyle(ref) || keptPositions.includes(this.getDataSourcePosition_(ref))) return;
 				if (ref.isLink) try {
 					return await this.addLayerForLink(ref);
 				} catch (error) {
@@ -73395,6 +74026,7 @@ var STACLayer = class STACLayer extends LayerGroup {
 				if (ref.canBrowserDisplayImage()) return await this.addPreviewImage_(ref);
 			});
 			await Promise.all(promises);
+			for (const ref of dataSources.filter(isStyle)) await this.addStyle_(ref);
 		}
 		if (this.dataSources_ === null && this.hasOnlyBounds()) {
 			if (data.isApiCollection) await this.addChildren_(data.getAll(), this.childrenOptions_);
@@ -73619,6 +74251,13 @@ var STACLayer = class STACLayer extends LayerGroup {
 		for (const layer of this.getLayers().getArray()) if (layer instanceof STACLayer) bounds.push(...layer.getLayerBounds_());
 		else if (this.layerBounds_.has(layer)) bounds.push(this.layerBounds_.get(layer));
 		return bounds;
+	}
+	/**
+	* Clean up.
+	*/
+	disposeInternal() {
+		this.abortController_.abort();
+		super.disposeInternal();
 	}
 	getLayerState() {
 		const state = super.getLayerState();
@@ -82920,6 +83559,14565 @@ var zstd_default = class Zstd2 {
 		}
 	}
 };
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/reference/latest.mjs
+var latest = {
+	$version: 8,
+	$root: {
+		"version": {
+			"required": true,
+			"type": "enum",
+			"values": [8]
+		},
+		"name": { "type": "string" },
+		"metadata": { "type": "*" },
+		"center": {
+			"type": "array",
+			"value": "number",
+			"length": 2
+		},
+		"centerAltitude": { "type": "number" },
+		"zoom": { "type": "number" },
+		"bearing": {
+			"type": "number",
+			"default": 0,
+			"period": 360,
+			"units": "degrees"
+		},
+		"pitch": {
+			"type": "number",
+			"default": 0,
+			"units": "degrees"
+		},
+		"roll": {
+			"type": "number",
+			"default": 0,
+			"units": "degrees"
+		},
+		"state": {
+			"type": "state",
+			"default": {}
+		},
+		"light": { "type": "light" },
+		"sky": { "type": "sky" },
+		"projection": { "type": "projection" },
+		"terrain": { "type": "terrain" },
+		"sources": {
+			"required": true,
+			"type": "sources"
+		},
+		"sprite": { "type": "sprite" },
+		"glyphs": { "type": "string" },
+		"font-faces": { "type": "fontFaces" },
+		"transition": { "type": "transition" },
+		"layers": {
+			"required": true,
+			"type": "array",
+			"value": "layer"
+		}
+	},
+	sources: { "*": { "type": "source" } },
+	source: [
+		"source_vector",
+		"source_raster",
+		"source_raster_dem",
+		"source_geojson",
+		"source_video",
+		"source_image"
+	],
+	source_vector: {
+		"type": {
+			"required": true,
+			"type": "enum",
+			"values": { "vector": {} }
+		},
+		"url": { "type": "string" },
+		"tiles": {
+			"type": "array",
+			"value": "string"
+		},
+		"bounds": {
+			"type": "array",
+			"value": "number",
+			"length": 4,
+			"default": [
+				-180,
+				-85.051129,
+				180,
+				85.051129
+			]
+		},
+		"scheme": {
+			"type": "enum",
+			"values": {
+				"xyz": {},
+				"tms": {}
+			},
+			"default": "xyz"
+		},
+		"sparse": {
+			"type": "boolean",
+			"default": false
+		},
+		"minzoom": {
+			"type": "number",
+			"default": 0
+		},
+		"maxzoom": {
+			"type": "number",
+			"default": 22
+		},
+		"attribution": { "type": "string" },
+		"promoteId": { "type": "promoteId" },
+		"volatile": {
+			"type": "boolean",
+			"default": false
+		},
+		"encoding": {
+			"type": "enum",
+			"values": {
+				"mvt": {},
+				"mlt": {}
+			},
+			"default": "mvt"
+		},
+		"*": { "type": "*" }
+	},
+	source_raster: {
+		"type": {
+			"required": true,
+			"type": "enum",
+			"values": { "raster": {} }
+		},
+		"url": { "type": "string" },
+		"tiles": {
+			"type": "array",
+			"value": "string"
+		},
+		"bounds": {
+			"type": "array",
+			"value": "number",
+			"length": 4,
+			"default": [
+				-180,
+				-85.051129,
+				180,
+				85.051129
+			]
+		},
+		"minzoom": {
+			"type": "number",
+			"default": 0
+		},
+		"maxzoom": {
+			"type": "number",
+			"default": 22
+		},
+		"tileSize": {
+			"type": "number",
+			"default": 512,
+			"units": "pixels"
+		},
+		"scheme": {
+			"type": "enum",
+			"values": {
+				"xyz": {},
+				"tms": {}
+			},
+			"default": "xyz"
+		},
+		"attribution": { "type": "string" },
+		"volatile": {
+			"type": "boolean",
+			"default": false
+		},
+		"*": { "type": "*" }
+	},
+	source_raster_dem: {
+		"type": {
+			"required": true,
+			"type": "enum",
+			"values": { "raster-dem": {} }
+		},
+		"url": { "type": "string" },
+		"tiles": {
+			"type": "array",
+			"value": "string"
+		},
+		"bounds": {
+			"type": "array",
+			"value": "number",
+			"length": 4,
+			"default": [
+				-180,
+				-85.051129,
+				180,
+				85.051129
+			]
+		},
+		"minzoom": {
+			"type": "number",
+			"default": 0
+		},
+		"maxzoom": {
+			"type": "number",
+			"default": 22
+		},
+		"tileSize": {
+			"type": "number",
+			"default": 512,
+			"units": "pixels"
+		},
+		"attribution": { "type": "string" },
+		"encoding": {
+			"type": "enum",
+			"values": {
+				"terrarium": {},
+				"mapbox": {},
+				"custom": {}
+			},
+			"default": "mapbox"
+		},
+		"redFactor": {
+			"type": "number",
+			"default": 1
+		},
+		"blueFactor": {
+			"type": "number",
+			"default": 1
+		},
+		"greenFactor": {
+			"type": "number",
+			"default": 1
+		},
+		"baseShift": {
+			"type": "number",
+			"default": 0
+		},
+		"volatile": {
+			"type": "boolean",
+			"default": false
+		},
+		"*": { "type": "*" }
+	},
+	source_geojson: {
+		"type": {
+			"required": true,
+			"type": "enum",
+			"values": { "geojson": {} }
+		},
+		"data": {
+			"required": true,
+			"type": "*"
+		},
+		"maxzoom": {
+			"type": "number",
+			"default": 18
+		},
+		"attribution": { "type": "string" },
+		"buffer": {
+			"type": "number",
+			"default": 128,
+			"maximum": 512,
+			"minimum": 0
+		},
+		"filter": { "type": "filter" },
+		"tolerance": {
+			"type": "number",
+			"default": .375
+		},
+		"cluster": {
+			"type": "boolean",
+			"default": false
+		},
+		"clusterRadius": {
+			"type": "number",
+			"default": 50,
+			"minimum": 0
+		},
+		"clusterMaxZoom": { "type": "number" },
+		"clusterMinPoints": { "type": "number" },
+		"clusterProperties": { "type": "*" },
+		"lineMetrics": {
+			"type": "boolean",
+			"default": false
+		},
+		"generateId": {
+			"type": "boolean",
+			"default": false
+		},
+		"promoteId": { "type": "promoteId" }
+	},
+	source_video: {
+		"type": {
+			"required": true,
+			"type": "enum",
+			"values": { "video": {} }
+		},
+		"urls": {
+			"required": true,
+			"type": "array",
+			"value": "string"
+		},
+		"coordinates": {
+			"required": true,
+			"type": "array",
+			"length": 4,
+			"value": {
+				"type": "array",
+				"length": 2,
+				"value": "number"
+			}
+		}
+	},
+	source_image: {
+		"type": {
+			"required": true,
+			"type": "enum",
+			"values": { "image": {} }
+		},
+		"url": { "type": "string" },
+		"coordinates": {
+			"required": true,
+			"type": "array",
+			"length": 4,
+			"value": {
+				"type": "array",
+				"length": 2,
+				"value": "number"
+			}
+		}
+	},
+	layer: {
+		"id": {
+			"type": "string",
+			"required": true
+		},
+		"type": {
+			"type": "enum",
+			"values": {
+				"fill": {},
+				"line": {},
+				"symbol": {},
+				"circle": {},
+				"heatmap": {},
+				"fill-extrusion": {},
+				"raster": {},
+				"hillshade": {},
+				"color-relief": {},
+				"background": {}
+			},
+			"required": true
+		},
+		"metadata": { "type": "*" },
+		"source": { "type": "string" },
+		"source-layer": { "type": "string" },
+		"minzoom": {
+			"type": "number",
+			"minimum": 0,
+			"maximum": 24
+		},
+		"maxzoom": {
+			"type": "number",
+			"minimum": 0,
+			"maximum": 24
+		},
+		"filter": { "type": "filter" },
+		"layout": { "type": "layout" },
+		"paint": { "type": "paint" }
+	},
+	layout: [
+		"layout_fill",
+		"layout_line",
+		"layout_circle",
+		"layout_heatmap",
+		"layout_fill-extrusion",
+		"layout_symbol",
+		"layout_raster",
+		"layout_hillshade",
+		"layout_color-relief",
+		"layout_background"
+	],
+	layout_background: { "visibility": {
+		"type": "enum",
+		"values": {
+			"visible": {},
+			"none": {}
+		},
+		"default": "visible",
+		"expression": {
+			"interpolated": false,
+			"parameters": ["global-state"]
+		},
+		"property-type": "data-constant"
+	} },
+	layout_fill: {
+		"fill-sort-key": {
+			"type": "number",
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"visibility": {
+			"type": "enum",
+			"values": {
+				"visible": {},
+				"none": {}
+			},
+			"default": "visible",
+			"expression": {
+				"interpolated": false,
+				"parameters": ["global-state"]
+			},
+			"property-type": "data-constant"
+		}
+	},
+	layout_circle: {
+		"circle-sort-key": {
+			"type": "number",
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"visibility": {
+			"type": "enum",
+			"values": {
+				"visible": {},
+				"none": {}
+			},
+			"default": "visible",
+			"expression": {
+				"interpolated": false,
+				"parameters": ["global-state"]
+			},
+			"property-type": "data-constant"
+		}
+	},
+	layout_heatmap: { "visibility": {
+		"type": "enum",
+		"values": {
+			"visible": {},
+			"none": {}
+		},
+		"default": "visible",
+		"expression": {
+			"interpolated": false,
+			"parameters": ["global-state"]
+		},
+		"property-type": "data-constant"
+	} },
+	"layout_fill-extrusion": {
+		"visibility": {
+			"type": "enum",
+			"values": {
+				"visible": {},
+				"none": {}
+			},
+			"default": "visible",
+			"expression": {
+				"interpolated": false,
+				"parameters": ["global-state"]
+			},
+			"property-type": "data-constant"
+		},
+		"fill-extrusion-rounded-corner-distance": {
+			"type": "number",
+			"default": 0,
+			"minimum": 0,
+			"units": "meters",
+			"property-type": "constant"
+		}
+	},
+	layout_line: {
+		"line-cap": {
+			"type": "enum",
+			"values": {
+				"butt": {},
+				"round": {},
+				"square": {}
+			},
+			"default": "butt",
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"line-join": {
+			"type": "enum",
+			"values": {
+				"bevel": {},
+				"round": {},
+				"miter": {}
+			},
+			"default": "miter",
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"line-miter-limit": {
+			"type": "number",
+			"default": 2,
+			"requires": [{ "line-join": "miter" }],
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"line-round-limit": {
+			"type": "number",
+			"default": 1.05,
+			"requires": [{ "line-join": "round" }],
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"line-sort-key": {
+			"type": "number",
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"visibility": {
+			"type": "enum",
+			"values": {
+				"visible": {},
+				"none": {}
+			},
+			"default": "visible",
+			"expression": {
+				"interpolated": false,
+				"parameters": ["global-state"]
+			},
+			"property-type": "data-constant"
+		}
+	},
+	layout_symbol: {
+		"symbol-placement": {
+			"type": "enum",
+			"values": {
+				"point": {},
+				"line": {},
+				"line-center": {}
+			},
+			"default": "point",
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"symbol-spacing": {
+			"type": "number",
+			"default": 250,
+			"minimum": 1,
+			"units": "pixels",
+			"requires": [{ "symbol-placement": "line" }],
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"symbol-avoid-edges": {
+			"type": "boolean",
+			"default": false,
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"symbol-sort-key": {
+			"type": "number",
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"symbol-z-order": {
+			"type": "enum",
+			"values": {
+				"auto": {},
+				"viewport-y": {},
+				"source": {}
+			},
+			"default": "auto",
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"icon-allow-overlap": {
+			"type": "boolean",
+			"default": false,
+			"requires": ["icon-image", { "!": "icon-overlap" }],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"icon-overlap": {
+			"type": "enum",
+			"values": {
+				"never": {},
+				"always": {},
+				"cooperative": {}
+			},
+			"requires": ["icon-image"],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"icon-ignore-placement": {
+			"type": "boolean",
+			"default": false,
+			"requires": ["icon-image"],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"icon-optional": {
+			"type": "boolean",
+			"default": false,
+			"requires": ["icon-image", "text-field"],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"icon-rotation-alignment": {
+			"type": "enum",
+			"values": {
+				"map": {},
+				"viewport": {},
+				"auto": {}
+			},
+			"default": "auto",
+			"requires": ["icon-image"],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"icon-size": {
+			"type": "number",
+			"default": 1,
+			"minimum": 0,
+			"units": "factor of the original icon size",
+			"requires": ["icon-image"],
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"icon-text-fit": {
+			"type": "enum",
+			"values": {
+				"none": {},
+				"width": {},
+				"height": {},
+				"both": {}
+			},
+			"default": "none",
+			"requires": ["icon-image", "text-field"],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"icon-text-fit-padding": {
+			"type": "array",
+			"value": "number",
+			"length": 4,
+			"default": [
+				0,
+				0,
+				0,
+				0
+			],
+			"units": "pixels",
+			"requires": [
+				"icon-image",
+				"text-field",
+				{ "icon-text-fit": [
+					"both",
+					"width",
+					"height"
+				] }
+			],
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"icon-image": {
+			"type": "resolvedImage",
+			"tokens": true,
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"icon-rotate": {
+			"type": "number",
+			"default": 0,
+			"period": 360,
+			"units": "degrees",
+			"requires": ["icon-image"],
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"icon-padding": {
+			"type": "padding",
+			"default": [2],
+			"units": "pixels",
+			"requires": ["icon-image"],
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"icon-keep-upright": {
+			"type": "boolean",
+			"default": false,
+			"requires": [
+				"icon-image",
+				{ "icon-rotation-alignment": "map" },
+				{ "symbol-placement": ["line", "line-center"] }
+			],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"icon-offset": {
+			"type": "array",
+			"value": "number",
+			"length": 2,
+			"default": [0, 0],
+			"requires": ["icon-image"],
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"icon-anchor": {
+			"type": "enum",
+			"values": {
+				"center": {},
+				"left": {},
+				"right": {},
+				"top": {},
+				"bottom": {},
+				"top-left": {},
+				"top-right": {},
+				"bottom-left": {},
+				"bottom-right": {}
+			},
+			"default": "center",
+			"requires": ["icon-image"],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"icon-pitch-alignment": {
+			"type": "enum",
+			"values": {
+				"map": {},
+				"viewport": {},
+				"auto": {}
+			},
+			"default": "auto",
+			"requires": ["icon-image"],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"text-pitch-alignment": {
+			"type": "enum",
+			"values": {
+				"map": {},
+				"viewport": {},
+				"auto": {}
+			},
+			"default": "auto",
+			"requires": ["text-field"],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"text-rotation-alignment": {
+			"type": "enum",
+			"values": {
+				"map": {},
+				"viewport": {},
+				"viewport-glyph": {},
+				"auto": {}
+			},
+			"default": "auto",
+			"requires": ["text-field"],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"text-field": {
+			"type": "formatted",
+			"default": "",
+			"tokens": true,
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"text-font": {
+			"type": "array",
+			"value": "string",
+			"default": ["Open Sans Regular", "Arial Unicode MS Regular"],
+			"requires": ["text-field"],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"text-size": {
+			"type": "number",
+			"default": 16,
+			"minimum": 0,
+			"units": "pixels",
+			"requires": ["text-field"],
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"text-max-width": {
+			"type": "number",
+			"default": 10,
+			"minimum": 0,
+			"units": "ems",
+			"requires": ["text-field"],
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"text-line-height": {
+			"type": "number",
+			"default": 1.2,
+			"units": "ems",
+			"requires": ["text-field"],
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"text-letter-spacing": {
+			"type": "number",
+			"default": 0,
+			"units": "ems",
+			"requires": ["text-field"],
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"text-justify": {
+			"type": "enum",
+			"values": {
+				"auto": {},
+				"left": {},
+				"center": {},
+				"right": {}
+			},
+			"default": "center",
+			"requires": ["text-field"],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"text-radial-offset": {
+			"type": "number",
+			"units": "ems",
+			"default": 0,
+			"requires": ["text-field"],
+			"property-type": "data-driven",
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom", "feature"]
+			}
+		},
+		"text-variable-anchor": {
+			"type": "array",
+			"value": "enum",
+			"values": {
+				"center": {},
+				"left": {},
+				"right": {},
+				"top": {},
+				"bottom": {},
+				"top-left": {},
+				"top-right": {},
+				"bottom-left": {},
+				"bottom-right": {}
+			},
+			"requires": ["text-field", { "symbol-placement": ["point"] }],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"text-variable-anchor-offset": {
+			"type": "variableAnchorOffsetCollection",
+			"requires": ["text-field", { "symbol-placement": ["point"] }],
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"text-anchor": {
+			"type": "enum",
+			"values": {
+				"center": {},
+				"left": {},
+				"right": {},
+				"top": {},
+				"bottom": {},
+				"top-left": {},
+				"top-right": {},
+				"bottom-left": {},
+				"bottom-right": {}
+			},
+			"default": "center",
+			"requires": ["text-field", { "!": "text-variable-anchor" }],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"text-max-angle": {
+			"type": "number",
+			"default": 45,
+			"units": "degrees",
+			"requires": ["text-field", { "symbol-placement": ["line", "line-center"] }],
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"text-writing-mode": {
+			"type": "array",
+			"value": "enum",
+			"values": {
+				"horizontal": {},
+				"vertical": {}
+			},
+			"requires": ["text-field", { "symbol-placement": ["point"] }],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"text-rotate": {
+			"type": "number",
+			"default": 0,
+			"period": 360,
+			"units": "degrees",
+			"requires": ["text-field"],
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"text-padding": {
+			"type": "number",
+			"default": 2,
+			"minimum": 0,
+			"units": "pixels",
+			"requires": ["text-field"],
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"text-keep-upright": {
+			"type": "boolean",
+			"default": true,
+			"requires": [
+				"text-field",
+				{ "text-rotation-alignment": "map" },
+				{ "symbol-placement": ["line", "line-center"] }
+			],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"text-transform": {
+			"type": "enum",
+			"values": {
+				"none": {},
+				"uppercase": {},
+				"lowercase": {}
+			},
+			"default": "none",
+			"requires": ["text-field"],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"text-offset": {
+			"type": "array",
+			"value": "number",
+			"units": "ems",
+			"length": 2,
+			"default": [0, 0],
+			"requires": ["text-field", { "!": "text-radial-offset" }],
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"text-allow-overlap": {
+			"type": "boolean",
+			"default": false,
+			"requires": ["text-field", { "!": "text-overlap" }],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"text-overlap": {
+			"type": "enum",
+			"values": {
+				"never": {},
+				"always": {},
+				"cooperative": {}
+			},
+			"requires": ["text-field"],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"text-ignore-placement": {
+			"type": "boolean",
+			"default": false,
+			"requires": ["text-field"],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"text-optional": {
+			"type": "boolean",
+			"default": false,
+			"requires": ["text-field", "icon-image"],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"symbol-height-offset": {
+			"type": "number",
+			"default": 0,
+			"units": "meters",
+			"requires": [{ "symbol-placement": ["point"] }],
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "data-driven"
+		},
+		"symbol-height-anchor": {
+			"type": "enum",
+			"values": {
+				"ground": {},
+				"absolute": {}
+			},
+			"default": "ground",
+			"requires": ["symbol-height-offset"],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"visibility": {
+			"type": "enum",
+			"values": {
+				"visible": {},
+				"none": {}
+			},
+			"default": "visible",
+			"expression": {
+				"interpolated": false,
+				"parameters": ["global-state"]
+			},
+			"property-type": "data-constant"
+		}
+	},
+	layout_raster: { "visibility": {
+		"type": "enum",
+		"values": {
+			"visible": {},
+			"none": {}
+		},
+		"default": "visible",
+		"expression": {
+			"interpolated": false,
+			"parameters": ["global-state"]
+		},
+		"property-type": "data-constant"
+	} },
+	layout_hillshade: { "visibility": {
+		"type": "enum",
+		"values": {
+			"visible": {},
+			"none": {}
+		},
+		"default": "visible",
+		"expression": {
+			"interpolated": false,
+			"parameters": ["global-state"]
+		},
+		"property-type": "data-constant"
+	} },
+	"layout_color-relief": { "visibility": {
+		"type": "enum",
+		"values": {
+			"visible": {},
+			"none": {}
+		},
+		"default": "visible",
+		"expression": {
+			"interpolated": false,
+			"parameters": ["global-state"]
+		},
+		"property-type": "data-constant"
+	} },
+	filter: {
+		"type": "boolean",
+		"expression": {
+			"interpolated": false,
+			"parameters": [
+				"zoom",
+				"feature",
+				"pitch",
+				"bearing"
+			]
+		},
+		"property-type": "data-driven"
+	},
+	filter_operator: {
+		"type": "enum",
+		"values": {
+			"==": {},
+			"!=": {},
+			">": {},
+			">=": {},
+			"<": {},
+			"<=": {},
+			"in": {},
+			"!in": {},
+			"all": {},
+			"any": {},
+			"none": {},
+			"has": {},
+			"!has": {}
+		}
+	},
+	geometry_type: {
+		"type": "enum",
+		"values": {
+			"Point": {},
+			"LineString": {},
+			"Polygon": {}
+		}
+	},
+	"function": {
+		"expression": { "type": "expression" },
+		"stops": {
+			"type": "array",
+			"value": "function_stop"
+		},
+		"base": {
+			"type": "number",
+			"default": 1,
+			"minimum": 0
+		},
+		"property": {
+			"type": "string",
+			"default": "$zoom"
+		},
+		"type": {
+			"type": "enum",
+			"values": {
+				"identity": {},
+				"exponential": {},
+				"interval": {},
+				"categorical": {}
+			},
+			"default": "exponential"
+		},
+		"colorSpace": {
+			"type": "enum",
+			"values": {
+				"rgb": {},
+				"lab": {},
+				"hcl": {},
+				"oklch": {},
+				"oklab": {}
+			},
+			"default": "rgb"
+		},
+		"default": {
+			"type": "*",
+			"required": false
+		}
+	},
+	function_stop: {
+		"type": "array",
+		"minimum": 0,
+		"maximum": 24,
+		"value": ["number", "color"],
+		"length": 2
+	},
+	expression: {
+		"type": "array",
+		"value": "expression_name",
+		"minimum": 1
+	},
+	light: {
+		"anchor": {
+			"type": "enum",
+			"default": "viewport",
+			"values": {
+				"map": {},
+				"viewport": {}
+			},
+			"property-type": "data-constant",
+			"transition": false,
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			}
+		},
+		"position": {
+			"type": "array",
+			"default": [
+				1.15,
+				210,
+				30
+			],
+			"length": 3,
+			"value": "number",
+			"property-type": "data-constant",
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			}
+		},
+		"color": {
+			"type": "color",
+			"property-type": "data-constant",
+			"default": "#ffffff",
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"transition": true
+		},
+		"intensity": {
+			"type": "number",
+			"property-type": "data-constant",
+			"default": .5,
+			"minimum": 0,
+			"maximum": 1,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"transition": true
+		}
+	},
+	sky: {
+		"sky-color": {
+			"type": "color",
+			"property-type": "data-constant",
+			"default": "#88C6FC",
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"transition": true
+		},
+		"horizon-color": {
+			"type": "color",
+			"property-type": "data-constant",
+			"default": "#ffffff",
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"transition": true
+		},
+		"fog-color": {
+			"type": "color",
+			"property-type": "data-constant",
+			"default": "#ffffff",
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"transition": true
+		},
+		"fog-ground-blend": {
+			"type": "number",
+			"property-type": "data-constant",
+			"default": .5,
+			"minimum": 0,
+			"maximum": 1,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"transition": true
+		},
+		"horizon-fog-blend": {
+			"type": "number",
+			"property-type": "data-constant",
+			"default": .8,
+			"minimum": 0,
+			"maximum": 1,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"transition": true
+		},
+		"sky-horizon-blend": {
+			"type": "number",
+			"property-type": "data-constant",
+			"default": .8,
+			"minimum": 0,
+			"maximum": 1,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"transition": true
+		},
+		"atmosphere-blend": {
+			"type": "number",
+			"property-type": "data-constant",
+			"default": .8,
+			"minimum": 0,
+			"maximum": 1,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"transition": true
+		}
+	},
+	terrain: {
+		"source": {
+			"type": "string",
+			"required": true
+		},
+		"exaggeration": {
+			"type": "number",
+			"minimum": 0,
+			"default": 1
+		}
+	},
+	projection: { "type": {
+		"type": "projectionDefinition",
+		"default": "mercator",
+		"property-type": "data-constant",
+		"transition": false,
+		"expression": {
+			"interpolated": true,
+			"parameters": ["zoom"]
+		}
+	} },
+	paint: [
+		"paint_fill",
+		"paint_line",
+		"paint_circle",
+		"paint_heatmap",
+		"paint_fill-extrusion",
+		"paint_symbol",
+		"paint_raster",
+		"paint_hillshade",
+		"paint_color-relief",
+		"paint_background"
+	],
+	paint_fill: {
+		"fill-antialias": {
+			"type": "boolean",
+			"default": true,
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"fill-opacity": {
+			"type": "number",
+			"default": 1,
+			"minimum": 0,
+			"maximum": 1,
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"fill-layer-opacity": {
+			"type": "number",
+			"default": 1,
+			"minimum": 0,
+			"maximum": 1,
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom", "global-state"]
+			},
+			"property-type": "data-constant"
+		},
+		"fill-layer-blend": {
+			"type": "enum",
+			"values": {
+				"normal": {},
+				"multiply": {},
+				"color": {},
+				"luminosity": {},
+				"plus-lighter": {},
+				"screen": {},
+				"overlay": {},
+				"difference": {},
+				"exclusion": {},
+				"soft-light": {},
+				"hard-light": {},
+				"darken": {},
+				"lighten": {},
+				"color-dodge": {},
+				"color-burn": {},
+				"hue": {},
+				"saturation": {}
+			},
+			"default": "normal",
+			"property-type": "constant",
+			"transition": false
+		},
+		"fill-color": {
+			"type": "color",
+			"default": "#000000",
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"fill-outline-color": {
+			"type": "color",
+			"transition": true,
+			"requires": [{ "!": "fill-pattern" }, { "fill-antialias": true }],
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"fill-translate": {
+			"type": "array",
+			"value": "number",
+			"length": 2,
+			"default": [0, 0],
+			"transition": true,
+			"units": "pixels",
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"fill-translate-anchor": {
+			"type": "enum",
+			"values": {
+				"map": {},
+				"viewport": {}
+			},
+			"default": "map",
+			"requires": ["fill-translate"],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"fill-pattern": {
+			"type": "resolvedImage",
+			"transition": true,
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "cross-faded-data-driven"
+		},
+		"fill-rounded-corner-distance": {
+			"type": "number",
+			"default": 0,
+			"minimum": 0,
+			"units": "meters",
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		}
+	},
+	"paint_fill-extrusion": {
+		"fill-extrusion-opacity": {
+			"type": "number",
+			"default": 1,
+			"minimum": 0,
+			"maximum": 1,
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"fill-extrusion-layer-opacity": {
+			"type": "number",
+			"default": 1,
+			"minimum": 0,
+			"maximum": 1,
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom", "global-state"]
+			},
+			"property-type": "data-constant"
+		},
+		"fill-extrusion-color": {
+			"type": "color",
+			"default": "#000000",
+			"transition": true,
+			"requires": [{ "!": "fill-extrusion-pattern" }],
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state",
+					"elevation"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"fill-extrusion-translate": {
+			"type": "array",
+			"value": "number",
+			"length": 2,
+			"default": [0, 0],
+			"transition": true,
+			"units": "pixels",
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"fill-extrusion-translate-anchor": {
+			"type": "enum",
+			"values": {
+				"map": {},
+				"viewport": {}
+			},
+			"default": "map",
+			"requires": ["fill-extrusion-translate"],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"fill-extrusion-pattern": {
+			"type": "resolvedImage",
+			"transition": true,
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "cross-faded-data-driven"
+		},
+		"fill-extrusion-height": {
+			"type": "number",
+			"default": 0,
+			"units": "meters",
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"fill-extrusion-base": {
+			"type": "number",
+			"default": 0,
+			"units": "meters",
+			"transition": true,
+			"requires": ["fill-extrusion-height"],
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"fill-extrusion-vertical-gradient": {
+			"type": "boolean",
+			"default": true,
+			"transition": false,
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		}
+	},
+	paint_line: {
+		"line-opacity": {
+			"type": "number",
+			"default": 1,
+			"minimum": 0,
+			"maximum": 1,
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"line-layer-opacity": {
+			"type": "number",
+			"default": 1,
+			"minimum": 0,
+			"maximum": 1,
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom", "global-state"]
+			},
+			"property-type": "data-constant"
+		},
+		"line-layer-blend": {
+			"type": "enum",
+			"values": {
+				"normal": {},
+				"multiply": {},
+				"color": {},
+				"luminosity": {},
+				"plus-lighter": {},
+				"screen": {},
+				"overlay": {},
+				"difference": {},
+				"exclusion": {},
+				"soft-light": {},
+				"hard-light": {},
+				"darken": {},
+				"lighten": {},
+				"color-dodge": {},
+				"color-burn": {},
+				"hue": {},
+				"saturation": {}
+			},
+			"default": "normal",
+			"property-type": "constant",
+			"transition": false
+		},
+		"line-color": {
+			"type": "color",
+			"default": "#000000",
+			"transition": true,
+			"requires": [{ "!": "line-pattern" }],
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"line-translate": {
+			"type": "array",
+			"value": "number",
+			"length": 2,
+			"default": [0, 0],
+			"transition": true,
+			"units": "pixels",
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"line-translate-anchor": {
+			"type": "enum",
+			"values": {
+				"map": {},
+				"viewport": {}
+			},
+			"default": "map",
+			"requires": ["line-translate"],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"line-width": {
+			"type": "number",
+			"default": 1,
+			"minimum": 0,
+			"transition": true,
+			"units": "pixels",
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"line-gap-width": {
+			"type": "number",
+			"default": 0,
+			"minimum": 0,
+			"transition": true,
+			"units": "pixels",
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"line-offset": {
+			"type": "number",
+			"default": 0,
+			"transition": true,
+			"units": "pixels",
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"line-blur": {
+			"type": "number",
+			"default": 0,
+			"minimum": 0,
+			"transition": true,
+			"units": "pixels",
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"line-dasharray": {
+			"type": "array",
+			"value": "number",
+			"minimum": 0,
+			"transition": true,
+			"units": "line widths",
+			"requires": [{ "!": "line-pattern" }],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "cross-faded-data-driven"
+		},
+		"line-pattern": {
+			"type": "resolvedImage",
+			"transition": true,
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom", "feature"]
+			},
+			"property-type": "cross-faded-data-driven"
+		},
+		"line-gradient": {
+			"type": "color",
+			"transition": false,
+			"requires": [
+				{ "!": "line-dasharray" },
+				{ "!": "line-pattern" },
+				{
+					"source": "geojson",
+					"has": { "lineMetrics": true }
+				}
+			],
+			"expression": {
+				"interpolated": true,
+				"parameters": ["line-progress"]
+			},
+			"property-type": "color-ramp"
+		}
+	},
+	paint_circle: {
+		"circle-radius": {
+			"type": "number",
+			"default": 5,
+			"minimum": 0,
+			"transition": true,
+			"units": "pixels",
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"circle-color": {
+			"type": "color",
+			"default": "#000000",
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"circle-blur": {
+			"type": "number",
+			"default": 0,
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"circle-opacity": {
+			"type": "number",
+			"default": 1,
+			"minimum": 0,
+			"maximum": 1,
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"circle-translate": {
+			"type": "array",
+			"value": "number",
+			"length": 2,
+			"default": [0, 0],
+			"transition": true,
+			"units": "pixels",
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"circle-translate-anchor": {
+			"type": "enum",
+			"values": {
+				"map": {},
+				"viewport": {}
+			},
+			"default": "map",
+			"requires": ["circle-translate"],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"circle-pitch-scale": {
+			"type": "enum",
+			"values": {
+				"map": {},
+				"viewport": {}
+			},
+			"default": "map",
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"circle-pitch-alignment": {
+			"type": "enum",
+			"values": {
+				"map": {},
+				"viewport": {}
+			},
+			"default": "viewport",
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"circle-stroke-width": {
+			"type": "number",
+			"default": 0,
+			"minimum": 0,
+			"transition": true,
+			"units": "pixels",
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"circle-stroke-color": {
+			"type": "color",
+			"default": "#000000",
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"circle-stroke-opacity": {
+			"type": "number",
+			"default": 1,
+			"minimum": 0,
+			"maximum": 1,
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		}
+	},
+	paint_heatmap: {
+		"heatmap-radius": {
+			"type": "number",
+			"default": 30,
+			"minimum": 1,
+			"transition": true,
+			"units": "pixels",
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"heatmap-weight": {
+			"type": "number",
+			"default": 1,
+			"minimum": 0,
+			"transition": false,
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"heatmap-intensity": {
+			"type": "number",
+			"default": 1,
+			"minimum": 0,
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"heatmap-color": {
+			"type": "color",
+			"default": [
+				"interpolate",
+				["linear"],
+				["heatmap-density"],
+				0,
+				"rgba(0, 0, 255, 0)",
+				.1,
+				"royalblue",
+				.3,
+				"cyan",
+				.5,
+				"lime",
+				.7,
+				"yellow",
+				1,
+				"red"
+			],
+			"transition": false,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["heatmap-density"]
+			},
+			"property-type": "color-ramp"
+		},
+		"heatmap-opacity": {
+			"type": "number",
+			"default": 1,
+			"minimum": 0,
+			"maximum": 1,
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		}
+	},
+	paint_symbol: {
+		"icon-opacity": {
+			"type": "number",
+			"default": 1,
+			"minimum": 0,
+			"maximum": 1,
+			"transition": true,
+			"requires": ["icon-image"],
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"icon-color": {
+			"type": "color",
+			"default": "#000000",
+			"transition": true,
+			"requires": ["icon-image"],
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"icon-halo-color": {
+			"type": "color",
+			"default": "rgba(0, 0, 0, 0)",
+			"transition": true,
+			"requires": ["icon-image"],
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"icon-halo-width": {
+			"type": "number",
+			"default": 0,
+			"minimum": 0,
+			"transition": true,
+			"units": "pixels",
+			"requires": ["icon-image"],
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"icon-halo-blur": {
+			"type": "number",
+			"default": 0,
+			"minimum": 0,
+			"transition": true,
+			"units": "pixels",
+			"requires": ["icon-image"],
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"icon-translate": {
+			"type": "array",
+			"value": "number",
+			"length": 2,
+			"default": [0, 0],
+			"transition": true,
+			"units": "pixels",
+			"requires": ["icon-image"],
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"icon-translate-anchor": {
+			"type": "enum",
+			"values": {
+				"map": {},
+				"viewport": {}
+			},
+			"default": "map",
+			"requires": ["icon-image", "icon-translate"],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"text-opacity": {
+			"type": "number",
+			"default": 1,
+			"minimum": 0,
+			"maximum": 1,
+			"transition": true,
+			"requires": ["text-field"],
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"text-color": {
+			"type": "color",
+			"default": "#000000",
+			"transition": true,
+			"overridable": true,
+			"requires": ["text-field"],
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"text-halo-color": {
+			"type": "color",
+			"default": "rgba(0, 0, 0, 0)",
+			"transition": true,
+			"requires": ["text-field"],
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"text-halo-width": {
+			"type": "number",
+			"default": 0,
+			"minimum": 0,
+			"transition": true,
+			"units": "pixels",
+			"requires": ["text-field"],
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"text-halo-blur": {
+			"type": "number",
+			"default": 0,
+			"minimum": 0,
+			"transition": true,
+			"units": "pixels",
+			"requires": ["text-field"],
+			"expression": {
+				"interpolated": true,
+				"parameters": [
+					"zoom",
+					"feature",
+					"feature-state"
+				]
+			},
+			"property-type": "data-driven"
+		},
+		"text-translate": {
+			"type": "array",
+			"value": "number",
+			"length": 2,
+			"default": [0, 0],
+			"transition": true,
+			"units": "pixels",
+			"requires": ["text-field"],
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"text-translate-anchor": {
+			"type": "enum",
+			"values": {
+				"map": {},
+				"viewport": {}
+			},
+			"default": "map",
+			"requires": ["text-field", "text-translate"],
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		}
+	},
+	paint_raster: {
+		"raster-opacity": {
+			"type": "number",
+			"default": 1,
+			"minimum": 0,
+			"maximum": 1,
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"raster-layer-blend": {
+			"type": "enum",
+			"values": {
+				"normal": {},
+				"multiply": {},
+				"color": {},
+				"luminosity": {},
+				"plus-lighter": {},
+				"screen": {},
+				"overlay": {},
+				"difference": {},
+				"exclusion": {},
+				"soft-light": {},
+				"hard-light": {},
+				"darken": {},
+				"lighten": {},
+				"color-dodge": {},
+				"color-burn": {},
+				"hue": {},
+				"saturation": {}
+			},
+			"default": "normal",
+			"property-type": "constant",
+			"transition": false
+		},
+		"raster-hue-rotate": {
+			"type": "number",
+			"default": 0,
+			"period": 360,
+			"transition": true,
+			"units": "degrees",
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"raster-brightness-min": {
+			"type": "number",
+			"default": 0,
+			"minimum": 0,
+			"maximum": 1,
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"raster-brightness-max": {
+			"type": "number",
+			"default": 1,
+			"minimum": 0,
+			"maximum": 1,
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"raster-saturation": {
+			"type": "number",
+			"default": 0,
+			"minimum": -1,
+			"maximum": 1,
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"raster-contrast": {
+			"type": "number",
+			"default": 0,
+			"minimum": -1,
+			"maximum": 1,
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"resampling": {
+			"type": "enum",
+			"values": {
+				"linear": {},
+				"nearest": {}
+			},
+			"default": "linear",
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"raster-resampling": {
+			"type": "enum",
+			"values": {
+				"linear": {},
+				"nearest": {}
+			},
+			"default": "linear",
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"raster-fade-duration": {
+			"type": "number",
+			"default": 300,
+			"minimum": 0,
+			"transition": false,
+			"units": "milliseconds",
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		}
+	},
+	paint_hillshade: {
+		"hillshade-illumination-direction": {
+			"type": "numberArray",
+			"default": 335,
+			"minimum": 0,
+			"maximum": 359,
+			"transition": false,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"hillshade-illumination-altitude": {
+			"type": "numberArray",
+			"default": 45,
+			"minimum": 0,
+			"maximum": 90,
+			"transition": false,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"hillshade-illumination-anchor": {
+			"type": "enum",
+			"values": {
+				"map": {},
+				"viewport": {}
+			},
+			"default": "viewport",
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"hillshade-exaggeration": {
+			"type": "number",
+			"default": .5,
+			"minimum": 0,
+			"maximum": 1,
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"hillshade-shadow-color": {
+			"type": "colorArray",
+			"default": "#000000",
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"hillshade-highlight-color": {
+			"type": "colorArray",
+			"default": "#FFFFFF",
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"hillshade-accent-color": {
+			"type": "color",
+			"default": "#000000",
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"hillshade-method": {
+			"type": "enum",
+			"values": {
+				"standard": {},
+				"basic": {},
+				"combined": {},
+				"igor": {},
+				"multidirectional": {}
+			},
+			"default": "standard",
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"resampling": {
+			"type": "enum",
+			"values": {
+				"linear": {},
+				"nearest": {}
+			},
+			"default": "linear",
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		}
+	},
+	"paint_color-relief": {
+		"color-relief-opacity": {
+			"type": "number",
+			"default": 1,
+			"minimum": 0,
+			"maximum": 1,
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"color-relief-color": {
+			"type": "color",
+			"transition": false,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["elevation"]
+			},
+			"property-type": "color-ramp"
+		},
+		"resampling": {
+			"type": "enum",
+			"values": {
+				"linear": {},
+				"nearest": {}
+			},
+			"default": "linear",
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		}
+	},
+	paint_background: {
+		"background-color": {
+			"type": "color",
+			"default": "#000000",
+			"transition": true,
+			"requires": [{ "!": "background-pattern" }],
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		},
+		"background-pattern": {
+			"type": "resolvedImage",
+			"transition": true,
+			"expression": {
+				"interpolated": false,
+				"parameters": ["zoom"]
+			},
+			"property-type": "cross-faded"
+		},
+		"background-opacity": {
+			"type": "number",
+			"default": 1,
+			"minimum": 0,
+			"maximum": 1,
+			"transition": true,
+			"expression": {
+				"interpolated": true,
+				"parameters": ["zoom"]
+			},
+			"property-type": "data-constant"
+		}
+	},
+	transition: {
+		"duration": {
+			"type": "number",
+			"default": 300,
+			"minimum": 0,
+			"units": "milliseconds"
+		},
+		"delay": {
+			"type": "number",
+			"default": 0,
+			"minimum": 0,
+			"units": "milliseconds"
+		}
+	},
+	"property-type": {
+		"data-driven": { "type": "property-type" },
+		"cross-faded": { "type": "property-type" },
+		"cross-faded-data-driven": { "type": "property-type" },
+		"color-ramp": { "type": "property-type" },
+		"data-constant": { "type": "property-type" },
+		"constant": { "type": "property-type" }
+	},
+	promoteId: { "*": { "type": "string" } },
+	interpolation: {
+		"type": "array",
+		"value": "interpolation_name",
+		"minimum": 1
+	},
+	interpolation_name: {
+		"type": "enum",
+		"values": {
+			"linear": { "syntax": {
+				"overloads": [{
+					"parameters": [],
+					"output-type": "interpolation"
+				}],
+				"parameters": []
+			} },
+			"exponential": { "syntax": {
+				"overloads": [{
+					"parameters": ["base"],
+					"output-type": "interpolation"
+				}],
+				"parameters": [{
+					"name": "base",
+					"type": "number literal"
+				}]
+			} },
+			"cubic-bezier": { "syntax": {
+				"overloads": [{
+					"parameters": [
+						"x1",
+						"y1",
+						"x2",
+						"y2"
+					],
+					"output-type": "interpolation"
+				}],
+				"parameters": [
+					{
+						"name": "x1",
+						"type": "number literal"
+					},
+					{
+						"name": "y1",
+						"type": "number literal"
+					},
+					{
+						"name": "x2",
+						"type": "number literal"
+					},
+					{
+						"name": "y2",
+						"type": "number literal"
+					}
+				]
+			} }
+		}
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/util/ref_properties.mjs
+var refProperties = [
+	"type",
+	"source",
+	"source-layer",
+	"minzoom",
+	"maxzoom",
+	"filter",
+	"layout"
+];
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/deref.mjs
+function deref(layer, parent) {
+	const result = {};
+	for (const k in layer) if (k !== "ref") result[k] = layer[k];
+	refProperties.forEach((k) => {
+		if (k in parent) result[k] = parent[k];
+	});
+	return result;
+}
+/**
+*
+* The input is not modified. The output may contain references to portions
+* of the input.
+*
+* @param layers - array of layers, some of which may contain `ref` properties
+* whose value is the `id` of another property
+* @returns a new array where such layers have been augmented with the 'type', 'source', etc. properties
+* from the parent layer, and the `ref` property has been removed.
+*/
+function derefLayers(layers) {
+	layers = layers.slice();
+	const map = Object.create(null);
+	for (let i = 0; i < layers.length; i++) map[layers[i].id] = layers[i];
+	for (let i = 0; i < layers.length; i++) if ("ref" in layers[i]) layers[i] = deref(layers[i], map[layers[i].ref]);
+	return layers;
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/parsing_error.mjs
+var ExpressionParsingError = class extends Error {
+	constructor(key, message) {
+		super(message);
+		this.message = message;
+		this.key = key;
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/scope.mjs
+/**
+* Tracks `let` bindings during expression parsing.
+* @private
+*/
+var Scope = class Scope {
+	constructor(parent, bindings = []) {
+		this.parent = parent;
+		this.bindings = new Map(bindings);
+	}
+	concat(bindings) {
+		return new Scope(this, bindings);
+	}
+	get(name) {
+		if (this.bindings.has(name)) return this.bindings.get(name);
+		if (this.parent) return this.parent.get(name);
+		throw new Error(`${name} not found in scope.`);
+	}
+	has(name) {
+		if (this.bindings.has(name)) return true;
+		return this.parent ? this.parent.has(name) : false;
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/types.mjs
+var NullType = { kind: "null" };
+var NumberType = { kind: "number" };
+var StringType = { kind: "string" };
+var BooleanType = { kind: "boolean" };
+var ColorType = { kind: "color" };
+var ProjectionDefinitionType = { kind: "projectionDefinition" };
+var ObjectType = { kind: "object" };
+var ValueType = { kind: "value" };
+var ErrorType = { kind: "error" };
+var CollatorType = { kind: "collator" };
+var FormattedType = { kind: "formatted" };
+var PaddingType = { kind: "padding" };
+var ColorArrayType = { kind: "colorArray" };
+var NumberArrayType = { kind: "numberArray" };
+var ResolvedImageType = { kind: "resolvedImage" };
+var VariableAnchorOffsetCollectionType = { kind: "variableAnchorOffsetCollection" };
+function array(itemType, N) {
+	return {
+		kind: "array",
+		itemType,
+		N
+	};
+}
+function typeToString(type) {
+	if (type.kind === "array") {
+		const itemType = typeToString(type.itemType);
+		return typeof type.N === "number" ? `array<${itemType}, ${type.N}>` : type.itemType.kind === "value" ? "array" : `array<${itemType}>`;
+	} else return type.kind;
+}
+var valueMemberTypes = [
+	NullType,
+	NumberType,
+	StringType,
+	BooleanType,
+	ColorType,
+	ProjectionDefinitionType,
+	FormattedType,
+	ObjectType,
+	array(ValueType),
+	PaddingType,
+	NumberArrayType,
+	ColorArrayType,
+	ResolvedImageType,
+	VariableAnchorOffsetCollectionType
+];
+/**
+* Returns null if `t` is a subtype of `expected`; otherwise returns an
+* error message.
+* @private
+*/
+function checkSubtype(expected, t) {
+	if (t.kind === "error") return null;
+	else if (expected.kind === "array") {
+		if (t.kind === "array" && (t.N === 0 && t.itemType.kind === "value" || !checkSubtype(expected.itemType, t.itemType)) && (typeof expected.N !== "number" || expected.N === t.N)) return null;
+	} else if (expected.kind === t.kind) return null;
+	else if (expected.kind === "value") {
+		for (const memberType of valueMemberTypes) if (!checkSubtype(memberType, t)) return null;
+	}
+	return `Expected ${typeToString(expected)} but found ${typeToString(t)} instead.`;
+}
+function isValidType(provided, allowedTypes) {
+	return allowedTypes.some((t) => t.kind === provided.kind);
+}
+function isValidNativeType(provided, allowedTypes) {
+	return allowedTypes.some((t) => {
+		if (t === "null") return provided === null;
+		else if (t === "array") return Array.isArray(provided);
+		else if (t === "object") return provided && !Array.isArray(provided) && typeof provided === "object";
+		else return t === typeof provided;
+	});
+}
+/**
+* Verify whether the specified type is of the same type as the specified sample.
+*
+* @param provided Type to verify
+* @param sample Sample type to reference
+* @returns `true` if both objects are of the same type, `false` otherwise
+* @example basic types
+* if (verifyType(outputType, ValueType)) {
+*     // type narrowed to:
+*     outputType.kind; // 'value'
+* }
+* @example array types
+* if (verifyType(outputType, array(NumberType))) {
+*     // type narrowed to:
+*     outputType.kind; // 'array'
+*     outputType.itemType; // NumberTypeT
+*     outputType.itemType.kind; // 'number'
+* }
+*/
+function verifyType(provided, sample) {
+	if (provided.kind === "array" && sample.kind === "array") return provided.itemType.kind === sample.itemType.kind && typeof provided.N === "number";
+	return provided.kind === sample.kind;
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/types/color_spaces.mjs
+var Xn = .96422;
+var Yn = 1;
+var Zn = .82521;
+var t0 = 4 / 29;
+var t1 = 6 / 29;
+var t2 = 3 * t1 * t1;
+var t3 = t1 * t1 * t1;
+var deg2rad$1 = Math.PI / 180;
+var rad2deg = 180 / Math.PI;
+function constrainAngle(angle) {
+	angle = angle % 360;
+	if (angle < 0) angle += 360;
+	return angle;
+}
+function rgbToLab([r, g, b, alpha]) {
+	r = rgb2xyz(r);
+	g = rgb2xyz(g);
+	b = rgb2xyz(b);
+	let x, z;
+	const y = xyz2lab((.2225045 * r + .7168786 * g + .0606169 * b) / Yn);
+	if (r === g && g === b) x = z = y;
+	else {
+		x = xyz2lab((.4360747 * r + .3850649 * g + .1430804 * b) / Xn);
+		z = xyz2lab((.0139322 * r + .0971045 * g + .7141733 * b) / Zn);
+	}
+	return [
+		116 * y - 16,
+		500 * (x - y),
+		200 * (y - z),
+		alpha
+	];
+}
+function rgb2xyz(x) {
+	const abs = Math.abs(x);
+	return abs <= .04045 ? x / 12.92 : Math.sign(x) * Math.pow((abs + .055) / 1.055, 2.4);
+}
+function xyz2lab(t) {
+	return t > t3 ? Math.pow(t, 1 / 3) : t / t2 + t0;
+}
+function labToRgb([l, a, b, alpha]) {
+	let y = (l + 16) / 116, x = isNaN(a) ? y : y + a / 500, z = isNaN(b) ? y : y - b / 200;
+	y = Yn * lab2xyz(y);
+	x = Xn * lab2xyz(x);
+	z = Zn * lab2xyz(z);
+	return [
+		xyz2rgb(3.1338561 * x - 1.6168667 * y - .4906146 * z),
+		xyz2rgb(-.9787684 * x + 1.9161415 * y + .033454 * z),
+		xyz2rgb(.0719453 * x - .2289914 * y + 1.4052427 * z),
+		alpha
+	];
+}
+function xyz2rgb(x) {
+	const abs = Math.abs(x);
+	return abs <= .00304 ? 12.92 * x : Math.sign(x) * (1.055 * Math.pow(abs, 1 / 2.4) - .055);
+}
+function lab2xyz(t) {
+	return t > t1 ? t * t * t : t2 * (t - t0);
+}
+function rgbToHcl(rgbColor) {
+	const [l, a, b, alpha] = rgbToLab(rgbColor);
+	const c = Math.sqrt(a * a + b * b);
+	return [
+		Math.round(c * 1e4) ? constrainAngle(Math.atan2(b, a) * rad2deg) : NaN,
+		c,
+		l,
+		alpha
+	];
+}
+function hclToRgb([h, c, l, alpha]) {
+	h = isNaN(h) ? 0 : h * deg2rad$1;
+	return labToRgb([
+		l,
+		Math.cos(h) * c,
+		Math.sin(h) * c,
+		alpha
+	]);
+}
+function hslToRgb([h, s, l, alpha]) {
+	h = constrainAngle(h);
+	s /= 100;
+	l /= 100;
+	function f(n) {
+		const k = (n + h / 30) % 12;
+		const a = s * Math.min(l, 1 - l);
+		return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+	}
+	return [
+		f(0),
+		f(8),
+		f(4),
+		alpha
+	];
+}
+var linearSrgbToXyz = [
+	[
+		506752 / 1228815,
+		87881 / 245763,
+		12673 / 70218
+	],
+	[
+		87098 / 409605,
+		175762 / 245763,
+		12673 / 175545
+	],
+	[
+		7918 / 409605,
+		87881 / 737289,
+		1001167 / 1053270
+	]
+];
+var xyzToLinearSrgb = [
+	[
+		12831 / 3959,
+		-329 / 214,
+		-1974 / 3959
+	],
+	[
+		-851781 / 878810,
+		1648619 / 878810,
+		36519 / 878810
+	],
+	[
+		705 / 12673,
+		-2585 / 12673,
+		705 / 667
+	]
+];
+var xyzToLms = [
+	[
+		.819022437996703,
+		.3619062600528904,
+		-.1288737815209879
+	],
+	[
+		.0329836539323885,
+		.9292868615863434,
+		.0361446663506424
+	],
+	[
+		.0481771893596242,
+		.2642395317527308,
+		.6335478284694309
+	]
+];
+var lmsToOklab = [
+	[
+		.210454268309314,
+		.7936177747023054,
+		-.0040720430116193
+	],
+	[
+		1.9779985324311684,
+		-2.42859224204858,
+		.450593709617411
+	],
+	[
+		.0259040424655478,
+		.7827717124575296,
+		-.8086757549230774
+	]
+];
+var oklabToLms = [
+	[
+		1,
+		.3963377773761749,
+		.2158037573099136
+	],
+	[
+		1,
+		-.1055613458156586,
+		-.0638541728258133
+	],
+	[
+		1,
+		-.0894841775298119,
+		-1.2914855480194092
+	]
+];
+var lmsToXyz = [
+	[
+		1.2268798758459243,
+		-.5578149944602171,
+		.2813910456659647
+	],
+	[
+		-.0405757452148008,
+		1.112286803280317,
+		-.0717110580655164
+	],
+	[
+		-.0763729366746601,
+		-.4214933324022432,
+		1.5869240198367816
+	]
+];
+function multiply(m, [x, y, z]) {
+	return [
+		m[0][0] * x + m[0][1] * y + m[0][2] * z,
+		m[1][0] * x + m[1][1] * y + m[1][2] * z,
+		m[2][0] * x + m[2][1] * y + m[2][2] * z
+	];
+}
+function linearToSrgb(x) {
+	const abs = Math.abs(x);
+	return abs > .0031308 ? Math.sign(x) * (1.055 * Math.pow(abs, 1 / 2.4) - .055) : 12.92 * x;
+}
+function srgbToOklab([r, g, b]) {
+	const [l, m, s] = multiply(xyzToLms, multiply(linearSrgbToXyz, [
+		rgb2xyz(r),
+		rgb2xyz(g),
+		rgb2xyz(b)
+	]));
+	return multiply(lmsToOklab, [
+		Math.cbrt(l),
+		Math.cbrt(m),
+		Math.cbrt(s)
+	]);
+}
+function oklabToSrgb(lab) {
+	const [l, m, s] = multiply(oklabToLms, lab);
+	const [r, g, b] = multiply(xyzToLinearSrgb, multiply(lmsToXyz, [
+		l * l * l,
+		m * m * m,
+		s * s * s
+	]));
+	return [
+		linearToSrgb(r),
+		linearToSrgb(g),
+		linearToSrgb(b)
+	];
+}
+function rgbToOklab([r, g, b, alpha]) {
+	const [l, okA, okB] = srgbToOklab([
+		r,
+		g,
+		b
+	]);
+	return [
+		l,
+		okA,
+		okB,
+		alpha
+	];
+}
+function rgbToOklch([r, g, b, alpha]) {
+	const [l, okA, okB] = srgbToOklab([
+		r,
+		g,
+		b
+	]);
+	const c = Math.sqrt(okA * okA + okB * okB);
+	if (c <= 4e-6) return [
+		l,
+		0,
+		NaN,
+		alpha
+	];
+	return [
+		l,
+		c,
+		constrainAngle(Math.atan2(okB, okA) * rad2deg),
+		alpha
+	];
+}
+var maxChroma = 1e6;
+function oklchToRgb([l, c, h, alpha]) {
+	const hue = isNaN(h) ? 0 : h * deg2rad$1;
+	const chroma = Math.min(c, maxChroma);
+	const [r, g, b] = oklabToSrgb([
+		l,
+		chroma * Math.cos(hue),
+		chroma * Math.sin(hue)
+	]);
+	return [
+		r,
+		g,
+		b,
+		alpha
+	];
+}
+function oklabToRgb([l, a, b, alpha]) {
+	return oklchToRgb([
+		l,
+		Math.hypot(a, b),
+		Math.atan2(b, a) * rad2deg,
+		alpha
+	]);
+}
+var linearDisplayP3ToXyz = [
+	[
+		608311 / 1250200,
+		189793 / 714400,
+		198249 / 1000160
+	],
+	[
+		35783 / 156275,
+		247089 / 357200,
+		198249 / 2500400
+	],
+	[
+		0,
+		32229 / 714400,
+		5220557 / 5000800
+	]
+];
+var xyzToLinearDisplayP3 = [
+	[
+		446124 / 178915,
+		-333277 / 357830,
+		-72051 / 178915
+	],
+	[
+		-14852 / 17905,
+		63121 / 35810,
+		423 / 17905
+	],
+	[
+		11844 / 330415,
+		-50337 / 660830,
+		316169 / 330415
+	]
+];
+var maxDisplayP3Component = 1e6;
+function displayP3ToRgb([r, g, b, alpha]) {
+	const [lr, lg, lb] = [
+		r,
+		g,
+		b
+	].map((x) => rgb2xyz(Math.min(Math.max(x, -1e6), maxDisplayP3Component)));
+	const [sr, sg, sb] = multiply(xyzToLinearSrgb, multiply(linearDisplayP3ToXyz, [
+		lr,
+		lg,
+		lb
+	])).map(linearToSrgb);
+	return [
+		sr,
+		sg,
+		sb,
+		alpha
+	];
+}
+function rgbToDisplayP3([r, g, b, alpha]) {
+	const [pr, pg, pb] = multiply(xyzToLinearDisplayP3, multiply(linearSrgbToXyz, [
+		rgb2xyz(r),
+		rgb2xyz(g),
+		rgb2xyz(b)
+	])).map((x) => Math.min(Math.max(linearToSrgb(x), 0), 1));
+	return [
+		pr,
+		pg,
+		pb,
+		alpha
+	];
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/util/get_own.mjs
+var hasOwnProperty = Object.hasOwn || function hasOwnProperty(object, key) {
+	return Object.prototype.hasOwnProperty.call(object, key);
+};
+function getOwn(object, key) {
+	return hasOwnProperty(object, key) ? object[key] : void 0;
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/types/parse_css_color.mjs
+/**
+* CSS color parser compliant with CSS Color 4 Specification.
+* Supports: named colors, `transparent` keyword, all rgb hex notations,
+* rgb(), rgba(), hsl(), hsla(), oklch() and oklab() functions, and color() in Display P3.
+* Does not round the parsed values to integers from the range 0..255.
+*
+* Syntax:
+*
+* <alpha-value> = <number> | <percentage>
+*         <hue> = <number> | <angle>
+*
+*         rgb() = rgb( <percentage>{3} [ / <alpha-value> ]? ) | rgb( <number>{3} [ / <alpha-value> ]? )
+*         rgb() = rgb( <percentage>#{3} , <alpha-value>? )    | rgb( <number>#{3} , <alpha-value>? )
+*
+*         hsl() = hsl( <hue> <percentage> <percentage> [ / <alpha-value> ]? )
+*         hsl() = hsl( <hue>, <percentage>, <percentage>, <alpha-value>? )
+*
+*       oklch() = oklch( [ <percentage> | <number> | none ]{2} [ <hue> | none ] [ / [ <alpha-value> | none ] ]? )
+*
+*       oklab() = oklab( [ <percentage> | <number> | none ]{3} [ / [ <alpha-value> | none ] ]? )
+*
+*       color() = color( display-p3 [ <percentage> | <number> | none ]{3} [ / [ <alpha-value> | none ] ]? )
+*
+* Caveats:
+*   - in rgb() and hsl(), <angle> - <number> with optional `deg` suffix; `grad`, `rad`, `turn` are not supported
+*   - in rgb() and hsl(), `none` keyword is not supported
+*   - a color outside sRGB keeps its red, green and blue outside 0..1
+*   - color() supports only the display-p3 color space
+*   - comments inside rgb()/hsl()/oklch()/oklab()/color() are not supported
+*   - legacy color syntax rgba() is supported with an identical grammar and behavior to rgb()
+*   - legacy color syntax hsla() is supported with an identical grammar and behavior to hsl()
+*
+* @param input CSS color string to parse.
+* @returns Color in sRGB color space, with `red`, `green`, `blue`
+* and `alpha` channels normalized to the range 0..1 (outside it for a color outside sRGB),
+* or `undefined` if the input is not a valid color string.
+*/
+function parseCssColor(input) {
+	input = input.toLowerCase().trim();
+	if (input === "transparent") return [
+		0,
+		0,
+		0,
+		0
+	];
+	const namedColorsMatch = getOwn(namedColors, input);
+	if (namedColorsMatch) {
+		const [r, g, b] = namedColorsMatch;
+		return [
+			r / 255,
+			g / 255,
+			b / 255,
+			1
+		];
+	}
+	if (input.startsWith("#")) {
+		if (/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/.test(input)) {
+			const step = input.length < 6 ? 1 : 2;
+			let i = 1;
+			return [
+				parseHex(input.slice(i, i += step)),
+				parseHex(input.slice(i, i += step)),
+				parseHex(input.slice(i, i += step)),
+				parseHex(input.slice(i, i + step) || "ff")
+			];
+		}
+	}
+	if (input.startsWith("rgb")) {
+		const rgbMatch = input.match(/^rgba?\(\s*([\de.+-]+)(%)?(?:\s+|\s*(,)\s*)([\de.+-]+)(%)?(?:\s+|\s*(,)\s*)([\de.+-]+)(%)?(?:\s*([,\/])\s*([\de.+-]+)(%)?)?\s*\)$/);
+		if (rgbMatch) {
+			const [_, r, rp, f1, g, gp, f2, b, bp, f3, a, ap] = rgbMatch;
+			const argFormat = [
+				f1 || " ",
+				f2 || " ",
+				f3
+			].join("");
+			if (argFormat === "  " || argFormat === "  /" || argFormat === ",," || argFormat === ",,,") {
+				const valFormat = [
+					rp,
+					gp,
+					bp
+				].join("");
+				const maxValue = valFormat === "%%%" ? 100 : valFormat === "" ? 255 : 0;
+				if (maxValue) {
+					const rgba = [
+						clamp(+r / maxValue, 0, 1),
+						clamp(+g / maxValue, 0, 1),
+						clamp(+b / maxValue, 0, 1),
+						a ? parseAlpha(+a, ap) : 1
+					];
+					if (validateNumbers(rgba)) return rgba;
+				}
+			}
+			return;
+		}
+	}
+	const hslMatch = input.match(/^hsla?\(\s*([\de.+-]+)(?:deg)?(?:\s+|\s*(,)\s*)([\de.+-]+)%(?:\s+|\s*(,)\s*)([\de.+-]+)%(?:\s*([,\/])\s*([\de.+-]+)(%)?)?\s*\)$/);
+	if (hslMatch) {
+		const [_, h, f1, s, f2, l, f3, a, ap] = hslMatch;
+		const argFormat = [
+			f1 || " ",
+			f2 || " ",
+			f3
+		].join("");
+		if (argFormat === "  " || argFormat === "  /" || argFormat === ",," || argFormat === ",,,") {
+			const hsla = [
+				+h,
+				clamp(+s, 0, 100),
+				clamp(+l, 0, 100),
+				a ? parseAlpha(+a, ap) : 1
+			];
+			if (validateNumbers(hsla)) return hslToRgb(hsla);
+		}
+	}
+	const oklchMatch = input.match(oklchRegExp);
+	if (oklchMatch) {
+		const [, l, c, h, a] = oklchMatch;
+		const oklch = [
+			parseColorArgument(l, 1),
+			parseColorArgument(c, .4),
+			parseColorArgument(h, 1),
+			a === void 0 ? 1 : parseColorArgument(a, 1)
+		];
+		if (oklch.every(Number.isFinite)) return oklchToRgb([
+			clamp(oklch[0], 0, 1),
+			Math.max(oklch[1], 0),
+			oklch[2] % 360,
+			clamp(oklch[3], 0, 1)
+		]);
+	}
+	const oklabMatch = input.match(oklabRegExp);
+	if (oklabMatch) {
+		const [, l, a, b, alpha] = oklabMatch;
+		const oklab = [
+			parseColorArgument(l, 1),
+			parseColorArgument(a, .4),
+			parseColorArgument(b, .4),
+			alpha === void 0 ? 1 : parseColorArgument(alpha, 1)
+		];
+		if (oklab.every(Number.isFinite)) return oklabToRgb([
+			clamp(oklab[0], 0, 1),
+			oklab[1],
+			oklab[2],
+			clamp(oklab[3], 0, 1)
+		]);
+	}
+	const displayP3Match = input.match(displayP3RegExp);
+	if (displayP3Match) {
+		const [, r, g, b, alpha] = displayP3Match;
+		const p3 = [
+			parseColorArgument(r, 1),
+			parseColorArgument(g, 1),
+			parseColorArgument(b, 1),
+			alpha === void 0 ? 1 : parseColorArgument(alpha, 1)
+		];
+		if (p3.every(Number.isFinite)) return displayP3ToRgb([
+			p3[0],
+			p3[1],
+			p3[2],
+			clamp(p3[3], 0, 1)
+		]);
+	}
+}
+var cssNumber = "[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:e[+-]?\\d+)?";
+var oklchRegExp = new RegExp(`^oklch\\(\\s*(none|${cssNumber}%?)\\s+(none|${cssNumber}%?)\\s+(none|${cssNumber}(?:deg|grad|rad|turn)?)\\s*(?:\\/\\s*(none|${cssNumber}%?)\\s*)?\\)$`);
+var oklabRegExp = new RegExp(`^oklab\\(\\s*(none|${cssNumber}%?)\\s+(none|${cssNumber}%?)\\s+(none|${cssNumber}%?)\\s*(?:\\/\\s*(none|${cssNumber}%?)\\s*)?\\)$`);
+var displayP3RegExp = new RegExp(`^color\\(\\s*display-p3\\s+(none|${cssNumber}%?)\\s+(none|${cssNumber}%?)\\s+(none|${cssNumber}%?)\\s*(?:\\/\\s*(none|${cssNumber}%?)\\s*)?\\)$`);
+var degreesPerUnit = {
+	deg: 1,
+	grad: .9,
+	rad: 180 / Math.PI,
+	turn: 360
+};
+/**
+* @param argument `none`, a number, or a number with a `%` or angle unit.
+* @param percentReference The value of `100%`.
+* @returns The value, in degrees within one turn for an angle with a unit, or `0` for `none`.
+*/
+function parseColorArgument(argument, percentReference) {
+	if (argument === "none") return 0;
+	const [, value, unit] = argument.match(/^(.+?)(%|[a-z]+)?$/);
+	if (unit === "%") return +value / 100 * percentReference;
+	return unit ? +value % (360 / degreesPerUnit[unit]) * degreesPerUnit[unit] : +value;
+}
+function parseHex(hex) {
+	return parseInt(hex.padEnd(2, hex), 16) / 255;
+}
+function parseAlpha(a, asPercentage) {
+	return clamp(asPercentage ? a / 100 : a, 0, 1);
+}
+function clamp(n, min, max) {
+	return Math.min(Math.max(min, n), max);
+}
+/**
+* The regular expression for numeric values is not super specific, and it may
+* happen that it will accept a value that is not a valid number. In order to
+* detect and eliminate such values this function exists.
+*
+* @param array Array of uncertain numbers.
+* @returns `true` if the specified array contains only valid numbers, `false` otherwise.
+*/
+function validateNumbers(array) {
+	return !array.some(Number.isNaN);
+}
+/**
+* To generate:
+* - visit {@link https://www.w3.org/TR/css-color-4/#named-colors}
+* - run in the console:
+* @example
+* copy(`{\n${[...document.querySelector('.named-color-table tbody').children].map((tr) => `${tr.cells[2].textContent.trim()}: [${tr.cells[4].textContent.trim().split(/\s+/).join(', ')}],`).join('\n')}\n}`);
+*/
+var namedColors = {
+	aliceblue: [
+		240,
+		248,
+		255
+	],
+	antiquewhite: [
+		250,
+		235,
+		215
+	],
+	aqua: [
+		0,
+		255,
+		255
+	],
+	aquamarine: [
+		127,
+		255,
+		212
+	],
+	azure: [
+		240,
+		255,
+		255
+	],
+	beige: [
+		245,
+		245,
+		220
+	],
+	bisque: [
+		255,
+		228,
+		196
+	],
+	black: [
+		0,
+		0,
+		0
+	],
+	blanchedalmond: [
+		255,
+		235,
+		205
+	],
+	blue: [
+		0,
+		0,
+		255
+	],
+	blueviolet: [
+		138,
+		43,
+		226
+	],
+	brown: [
+		165,
+		42,
+		42
+	],
+	burlywood: [
+		222,
+		184,
+		135
+	],
+	cadetblue: [
+		95,
+		158,
+		160
+	],
+	chartreuse: [
+		127,
+		255,
+		0
+	],
+	chocolate: [
+		210,
+		105,
+		30
+	],
+	coral: [
+		255,
+		127,
+		80
+	],
+	cornflowerblue: [
+		100,
+		149,
+		237
+	],
+	cornsilk: [
+		255,
+		248,
+		220
+	],
+	crimson: [
+		220,
+		20,
+		60
+	],
+	cyan: [
+		0,
+		255,
+		255
+	],
+	darkblue: [
+		0,
+		0,
+		139
+	],
+	darkcyan: [
+		0,
+		139,
+		139
+	],
+	darkgoldenrod: [
+		184,
+		134,
+		11
+	],
+	darkgray: [
+		169,
+		169,
+		169
+	],
+	darkgreen: [
+		0,
+		100,
+		0
+	],
+	darkgrey: [
+		169,
+		169,
+		169
+	],
+	darkkhaki: [
+		189,
+		183,
+		107
+	],
+	darkmagenta: [
+		139,
+		0,
+		139
+	],
+	darkolivegreen: [
+		85,
+		107,
+		47
+	],
+	darkorange: [
+		255,
+		140,
+		0
+	],
+	darkorchid: [
+		153,
+		50,
+		204
+	],
+	darkred: [
+		139,
+		0,
+		0
+	],
+	darksalmon: [
+		233,
+		150,
+		122
+	],
+	darkseagreen: [
+		143,
+		188,
+		143
+	],
+	darkslateblue: [
+		72,
+		61,
+		139
+	],
+	darkslategray: [
+		47,
+		79,
+		79
+	],
+	darkslategrey: [
+		47,
+		79,
+		79
+	],
+	darkturquoise: [
+		0,
+		206,
+		209
+	],
+	darkviolet: [
+		148,
+		0,
+		211
+	],
+	deeppink: [
+		255,
+		20,
+		147
+	],
+	deepskyblue: [
+		0,
+		191,
+		255
+	],
+	dimgray: [
+		105,
+		105,
+		105
+	],
+	dimgrey: [
+		105,
+		105,
+		105
+	],
+	dodgerblue: [
+		30,
+		144,
+		255
+	],
+	firebrick: [
+		178,
+		34,
+		34
+	],
+	floralwhite: [
+		255,
+		250,
+		240
+	],
+	forestgreen: [
+		34,
+		139,
+		34
+	],
+	fuchsia: [
+		255,
+		0,
+		255
+	],
+	gainsboro: [
+		220,
+		220,
+		220
+	],
+	ghostwhite: [
+		248,
+		248,
+		255
+	],
+	gold: [
+		255,
+		215,
+		0
+	],
+	goldenrod: [
+		218,
+		165,
+		32
+	],
+	gray: [
+		128,
+		128,
+		128
+	],
+	green: [
+		0,
+		128,
+		0
+	],
+	greenyellow: [
+		173,
+		255,
+		47
+	],
+	grey: [
+		128,
+		128,
+		128
+	],
+	honeydew: [
+		240,
+		255,
+		240
+	],
+	hotpink: [
+		255,
+		105,
+		180
+	],
+	indianred: [
+		205,
+		92,
+		92
+	],
+	indigo: [
+		75,
+		0,
+		130
+	],
+	ivory: [
+		255,
+		255,
+		240
+	],
+	khaki: [
+		240,
+		230,
+		140
+	],
+	lavender: [
+		230,
+		230,
+		250
+	],
+	lavenderblush: [
+		255,
+		240,
+		245
+	],
+	lawngreen: [
+		124,
+		252,
+		0
+	],
+	lemonchiffon: [
+		255,
+		250,
+		205
+	],
+	lightblue: [
+		173,
+		216,
+		230
+	],
+	lightcoral: [
+		240,
+		128,
+		128
+	],
+	lightcyan: [
+		224,
+		255,
+		255
+	],
+	lightgoldenrodyellow: [
+		250,
+		250,
+		210
+	],
+	lightgray: [
+		211,
+		211,
+		211
+	],
+	lightgreen: [
+		144,
+		238,
+		144
+	],
+	lightgrey: [
+		211,
+		211,
+		211
+	],
+	lightpink: [
+		255,
+		182,
+		193
+	],
+	lightsalmon: [
+		255,
+		160,
+		122
+	],
+	lightseagreen: [
+		32,
+		178,
+		170
+	],
+	lightskyblue: [
+		135,
+		206,
+		250
+	],
+	lightslategray: [
+		119,
+		136,
+		153
+	],
+	lightslategrey: [
+		119,
+		136,
+		153
+	],
+	lightsteelblue: [
+		176,
+		196,
+		222
+	],
+	lightyellow: [
+		255,
+		255,
+		224
+	],
+	lime: [
+		0,
+		255,
+		0
+	],
+	limegreen: [
+		50,
+		205,
+		50
+	],
+	linen: [
+		250,
+		240,
+		230
+	],
+	magenta: [
+		255,
+		0,
+		255
+	],
+	maroon: [
+		128,
+		0,
+		0
+	],
+	mediumaquamarine: [
+		102,
+		205,
+		170
+	],
+	mediumblue: [
+		0,
+		0,
+		205
+	],
+	mediumorchid: [
+		186,
+		85,
+		211
+	],
+	mediumpurple: [
+		147,
+		112,
+		219
+	],
+	mediumseagreen: [
+		60,
+		179,
+		113
+	],
+	mediumslateblue: [
+		123,
+		104,
+		238
+	],
+	mediumspringgreen: [
+		0,
+		250,
+		154
+	],
+	mediumturquoise: [
+		72,
+		209,
+		204
+	],
+	mediumvioletred: [
+		199,
+		21,
+		133
+	],
+	midnightblue: [
+		25,
+		25,
+		112
+	],
+	mintcream: [
+		245,
+		255,
+		250
+	],
+	mistyrose: [
+		255,
+		228,
+		225
+	],
+	moccasin: [
+		255,
+		228,
+		181
+	],
+	navajowhite: [
+		255,
+		222,
+		173
+	],
+	navy: [
+		0,
+		0,
+		128
+	],
+	oldlace: [
+		253,
+		245,
+		230
+	],
+	olive: [
+		128,
+		128,
+		0
+	],
+	olivedrab: [
+		107,
+		142,
+		35
+	],
+	orange: [
+		255,
+		165,
+		0
+	],
+	orangered: [
+		255,
+		69,
+		0
+	],
+	orchid: [
+		218,
+		112,
+		214
+	],
+	palegoldenrod: [
+		238,
+		232,
+		170
+	],
+	palegreen: [
+		152,
+		251,
+		152
+	],
+	paleturquoise: [
+		175,
+		238,
+		238
+	],
+	palevioletred: [
+		219,
+		112,
+		147
+	],
+	papayawhip: [
+		255,
+		239,
+		213
+	],
+	peachpuff: [
+		255,
+		218,
+		185
+	],
+	peru: [
+		205,
+		133,
+		63
+	],
+	pink: [
+		255,
+		192,
+		203
+	],
+	plum: [
+		221,
+		160,
+		221
+	],
+	powderblue: [
+		176,
+		224,
+		230
+	],
+	purple: [
+		128,
+		0,
+		128
+	],
+	rebeccapurple: [
+		102,
+		51,
+		153
+	],
+	red: [
+		255,
+		0,
+		0
+	],
+	rosybrown: [
+		188,
+		143,
+		143
+	],
+	royalblue: [
+		65,
+		105,
+		225
+	],
+	saddlebrown: [
+		139,
+		69,
+		19
+	],
+	salmon: [
+		250,
+		128,
+		114
+	],
+	sandybrown: [
+		244,
+		164,
+		96
+	],
+	seagreen: [
+		46,
+		139,
+		87
+	],
+	seashell: [
+		255,
+		245,
+		238
+	],
+	sienna: [
+		160,
+		82,
+		45
+	],
+	silver: [
+		192,
+		192,
+		192
+	],
+	skyblue: [
+		135,
+		206,
+		235
+	],
+	slateblue: [
+		106,
+		90,
+		205
+	],
+	slategray: [
+		112,
+		128,
+		144
+	],
+	slategrey: [
+		112,
+		128,
+		144
+	],
+	snow: [
+		255,
+		250,
+		250
+	],
+	springgreen: [
+		0,
+		255,
+		127
+	],
+	steelblue: [
+		70,
+		130,
+		180
+	],
+	tan: [
+		210,
+		180,
+		140
+	],
+	teal: [
+		0,
+		128,
+		128
+	],
+	thistle: [
+		216,
+		191,
+		216
+	],
+	tomato: [
+		255,
+		99,
+		71
+	],
+	turquoise: [
+		64,
+		224,
+		208
+	],
+	violet: [
+		238,
+		130,
+		238
+	],
+	wheat: [
+		245,
+		222,
+		179
+	],
+	white: [
+		255,
+		255,
+		255
+	],
+	whitesmoke: [
+		245,
+		245,
+		245
+	],
+	yellow: [
+		255,
+		255,
+		0
+	],
+	yellowgreen: [
+		154,
+		205,
+		50
+	]
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/util/interpolate-primitives.mjs
+function interpolateNumber(from, to, t) {
+	return from + t * (to - from);
+}
+function interpolateArray(from, to, t) {
+	return from.map((d, i) => {
+		return interpolateNumber(d, to[i], t);
+	});
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/types/color.mjs
+/**
+* Checks whether the specified color space is one of the supported interpolation color spaces.
+*
+* @param colorSpace Color space key to verify.
+* @returns `true` if the specified color space is one of the supported
+* interpolation color spaces, `false` otherwise
+*/
+function isSupportedInterpolationColorSpace(colorSpace) {
+	return colorSpace === "rgb" || colorSpace === "hcl" || colorSpace === "lab" || colorSpace === "oklch" || colorSpace === "oklab";
+}
+/**
+* Color representation used by WebGL.
+* Defined in sRGB color space and pre-blended with alpha.
+* A color outside sRGB is clipped to it channel by channel, and keeps its
+* unclipped value for `displayP3` and color interpolation.
+* @private
+*/
+var Color = class Color {
+	/**
+	* @param r Red component premultiplied by `alpha` 0..1
+	* @param g Green component premultiplied by `alpha` 0..1
+	* @param b Blue component premultiplied by `alpha` 0..1
+	* @param [alpha=1] Alpha component 0..1
+	* @param [premultiplied=true] Whether the `r`, `g` and `b` values have already
+	* been multiplied by alpha. If `true` nothing happens if `false` then they will
+	* be multiplied automatically.
+	*/
+	constructor(r, g, b, alpha = 1, premultiplied = true) {
+		if (!premultiplied && (Math.min(r, g, b) < 0 || Math.max(r, g, b) > 1)) {
+			this.overwriteGetter("unclippedRgb", [
+				r,
+				g,
+				b,
+				alpha
+			]);
+			r = Math.min(Math.max(r, 0), 1);
+			g = Math.min(Math.max(g, 0), 1);
+			b = Math.min(Math.max(b, 0), 1);
+		}
+		this.r = r;
+		this.g = g;
+		this.b = b;
+		this.a = alpha;
+		if (!premultiplied) {
+			this.r *= alpha;
+			this.g *= alpha;
+			this.b *= alpha;
+			if (!alpha) this.overwriteGetter("rgb", [
+				r,
+				g,
+				b,
+				alpha
+			]);
+		}
+	}
+	static {
+		this.black = new Color(0, 0, 0, 1);
+	}
+	static {
+		this.white = new Color(1, 1, 1, 1);
+	}
+	static {
+		this.transparent = new Color(0, 0, 0, 0);
+	}
+	static {
+		this.red = new Color(1, 0, 0, 1);
+	}
+	/**
+	* Parses CSS color strings and converts colors to sRGB color space if needed.
+	* Officially supported color formats:
+	* - keyword, e.g. 'aquamarine' or 'steelblue'
+	* - hex (with 3, 4, 6 or 8 digits), e.g. '#f0f' or '#e9bebea9'
+	* - rgb and rgba, e.g. 'rgb(0,240,120)' or 'rgba(0%,94%,47%,0.1)' or 'rgb(0 240 120 / .3)'
+	* - hsl and hsla, e.g. 'hsl(0,0%,83%)' or 'hsla(0,0%,83%,.5)' or 'hsl(0 0% 83% / 20%)'
+	* - oklch, e.g. 'oklch(62.8% 0.258 29.23)' or 'oklch(0.7 40% 0.5turn / 50%)'
+	* - oklab, e.g. 'oklab(62.8% 0.225 0.126)' or 'oklab(0.7 -40% 20% / 50%)'
+	* - display-p3, e.g. 'color(display-p3 1 0.5 0)' or 'color(display-p3 100% 50% 0% / 50%)'
+	*
+	* @param input CSS color string to parse.
+	* @returns A `Color` instance, or `undefined` if the input is not a valid color string.
+	*/
+	static parse(input) {
+		if (input instanceof Color) return input;
+		if (typeof input !== "string") return;
+		const rgba = parseCssColor(input);
+		if (rgba) return new Color(...rgba, false);
+	}
+	/**
+	* Used by 'to-rgba' expression.
+	*
+	* @returns Gien color, with reversed alpha blending, in sRGB color space.
+	*/
+	get rgb() {
+		const { r, g, b, a } = this;
+		const f = a || Infinity;
+		return this.overwriteGetter("rgb", [
+			r / f,
+			g / f,
+			b / f,
+			a
+		]);
+	}
+	/**
+	* Used in color interpolation.
+	*
+	* @returns Gien color, with reversed alpha blending, in HCL color space.
+	*/
+	get hcl() {
+		return this.overwriteGetter("hcl", rgbToHcl(this.unclippedRgb));
+	}
+	/**
+	* Used in color interpolation.
+	*
+	* @returns Gien color, with reversed alpha blending, in LAB color space.
+	*/
+	get lab() {
+		return this.overwriteGetter("lab", rgbToLab(this.unclippedRgb));
+	}
+	/**
+	* Used in color interpolation.
+	*
+	* @returns Given color, with reversed alpha blending, in OKLCH color space.
+	*/
+	get oklch() {
+		return this.overwriteGetter("oklch", rgbToOklch(this.unclippedRgb));
+	}
+	/**
+	* Used in color interpolation.
+	*
+	* @returns Given color, with reversed alpha blending, in OKLAB color space.
+	*/
+	get oklab() {
+		return this.overwriteGetter("oklab", rgbToOklab(this.unclippedRgb));
+	}
+	/**
+	* Used by a renderer that draws in Display P3.
+	*
+	* @returns Given color, with reversed alpha blending, in Display P3, clipped to it channel by channel.
+	*/
+	get displayP3() {
+		return this.overwriteGetter("displayP3", rgbToDisplayP3(this.unclippedRgb));
+	}
+	/**
+	* @returns Given color, with reversed alpha blending, in sRGB color space,
+	* with channels outside 0..1 for a color outside sRGB.
+	*/
+	get unclippedRgb() {
+		return this.rgb;
+	}
+	/**
+	* Lazy getter pattern. When getter is called for the first time lazy value
+	* is calculated and then overwrites getter function in given object instance.
+	*
+	* @example:
+	* const redColor = Color.parse('red');
+	* let x = redColor.hcl; // this will invoke `get hcl()`, which will calculate
+	* // the value of red in HCL space and invoke this `overwriteGetter` function
+	* // which in turn will set a field with a key 'hcl' in the `redColor` object.
+	* // In other words it will override `get hcl()` from its `Color` prototype
+	* // with its own property: hcl = [calculated red value in hcl].
+	* let y = redColor.hcl; // next call will no longer invoke getter but simply
+	* // return the previously calculated value
+	* x === y; // true - `x` is exactly the same object as `y`
+	*
+	* @param getterKey Getter key
+	* @param lazyValue Lazily calculated value to be memoized by current instance
+	* @private
+	*/
+	overwriteGetter(getterKey, lazyValue) {
+		Object.defineProperty(this, getterKey, { value: lazyValue });
+		return lazyValue;
+	}
+	/**
+	* Used by 'to-string' expression.
+	*
+	* @returns Serialized color in format `rgba(r,g,b,a)`
+	* where r,g,b are numbers within 0..255 and alpha is number within 1..0
+	*
+	* @example
+	* var purple = new Color.parse('purple');
+	* purple.toString; // = "rgba(128,0,128,1)"
+	* var translucentGreen = new Color.parse('rgba(26, 207, 26, .73)');
+	* translucentGreen.toString(); // = "rgba(26,207,26,0.73)"
+	*/
+	toString() {
+		const [r, g, b, a] = this.rgb;
+		return `rgba(${[
+			r,
+			g,
+			b
+		].map((n) => Math.round(n * 255)).join(",")},${a})`;
+	}
+	static interpolate(from, to, t, spaceKey = "rgb") {
+		switch (spaceKey) {
+			case "rgb": {
+				const [r, g, b, alpha] = interpolateArray(from.unclippedRgb, to.unclippedRgb, t);
+				return new Color(r, g, b, alpha, false);
+			}
+			case "hcl": {
+				const [hue0, chroma0, light0, alphaF] = from.hcl;
+				const [hue1, chroma1, light1, alphaT] = to.hcl;
+				let hue, chroma;
+				if (!isNaN(hue0) && !isNaN(hue1)) {
+					let dh = hue1 - hue0;
+					if (hue1 > hue0 && dh > 180) dh -= 360;
+					else if (hue1 < hue0 && hue0 - hue1 > 180) dh += 360;
+					hue = hue0 + t * dh;
+				} else if (!isNaN(hue0)) {
+					hue = hue0;
+					if (light1 === 1 || light1 === 0) chroma = chroma0;
+				} else if (!isNaN(hue1)) {
+					hue = hue1;
+					if (light0 === 1 || light0 === 0) chroma = chroma1;
+				} else hue = NaN;
+				const [r, g, b, alpha] = hclToRgb([
+					hue,
+					chroma ?? interpolateNumber(chroma0, chroma1, t),
+					interpolateNumber(light0, light1, t),
+					interpolateNumber(alphaF, alphaT, t)
+				]);
+				return new Color(r, g, b, alpha, false);
+			}
+			case "lab": {
+				const [r, g, b, alpha] = labToRgb(interpolateArray(from.lab, to.lab, t));
+				return new Color(r, g, b, alpha, false);
+			}
+			case "oklch": {
+				const [light0, chroma0, h0, alpha0] = from.oklch;
+				const [light1, chroma1, h1, alpha1] = to.oklch;
+				let hue0 = isNaN(h0) ? h1 : h0;
+				let hue1 = isNaN(h1) ? h0 : h1;
+				if (hue1 - hue0 > 180) hue0 += 360;
+				else if (hue1 - hue0 < -180) hue1 += 360;
+				const alpha = interpolateNumber(alpha0, alpha1, t);
+				const divisor = alpha === 0 ? 1 : alpha;
+				const [r, g, b] = oklchToRgb([
+					interpolateNumber(light0 * alpha0, light1 * alpha1, t) / divisor,
+					interpolateNumber(chroma0 * alpha0, chroma1 * alpha1, t) / divisor,
+					interpolateNumber(hue0, hue1, t),
+					alpha
+				]);
+				return new Color(r, g, b, alpha, false);
+			}
+			case "oklab": {
+				const [light0, a0, b0, alpha0] = from.oklab;
+				const [light1, a1, b1, alpha1] = to.oklab;
+				const alpha = interpolateNumber(alpha0, alpha1, t);
+				const divisor = alpha === 0 ? 1 : alpha;
+				const [r, g, b] = oklabToRgb([
+					interpolateNumber(light0 * alpha0, light1 * alpha1, t) / divisor,
+					interpolateNumber(a0 * alpha0, a1 * alpha1, t) / divisor,
+					interpolateNumber(b0 * alpha0, b1 * alpha1, t) / divisor,
+					alpha
+				]);
+				return new Color(r, g, b, alpha, false);
+			}
+		}
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/types/collator.mjs
+var Collator = class {
+	constructor(caseSensitive, diacriticSensitive, locale) {
+		if (caseSensitive) this.sensitivity = diacriticSensitive ? "variant" : "case";
+		else this.sensitivity = diacriticSensitive ? "accent" : "base";
+		this.locale = locale;
+		this.collator = new Intl.Collator(this.locale ? this.locale : [], {
+			sensitivity: this.sensitivity,
+			usage: "search"
+		});
+	}
+	compare(lhs, rhs) {
+		return this.collator.compare(lhs, rhs);
+	}
+	resolvedLocale() {
+		return new Intl.Collator(this.locale ? this.locale : []).resolvedOptions().locale;
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/types/formatted.mjs
+var VERTICAL_ALIGN_OPTIONS = [
+	"bottom",
+	"center",
+	"top"
+];
+var FormattedSection = class {
+	constructor(text, image, scale, fontStack, textColor, verticalAlign) {
+		this.text = text;
+		this.image = image;
+		this.scale = scale;
+		this.fontStack = fontStack;
+		this.textColor = textColor;
+		this.verticalAlign = verticalAlign;
+	}
+};
+var Formatted = class Formatted {
+	constructor(sections) {
+		this.sections = sections;
+	}
+	static fromString(unformatted) {
+		return new Formatted([new FormattedSection(unformatted, null, null, null, null, null)]);
+	}
+	isEmpty() {
+		if (this.sections.length === 0) return true;
+		return !this.sections.some((section) => section.text.length !== 0 || section.image && section.image.name.length !== 0);
+	}
+	static factory(text) {
+		if (text instanceof Formatted) return text;
+		else return Formatted.fromString(text);
+	}
+	toString() {
+		if (this.sections.length === 0) return "";
+		return this.sections.map((section) => section.text).join("");
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/types/padding.mjs
+/**
+* A set of four numbers representing padding around a box. Create instances from
+* bare arrays or numeric values using the static method `Padding.parse`.
+* @private
+*/
+var Padding = class Padding {
+	constructor(values) {
+		this.values = values.slice();
+	}
+	/**
+	* Numeric padding values
+	* @param input A padding value
+	* @returns A `Padding` instance, or `undefined` if the input is not a valid padding value.
+	*/
+	static parse(input) {
+		if (input instanceof Padding) return input;
+		if (typeof input === "number") return new Padding([
+			input,
+			input,
+			input,
+			input
+		]);
+		if (!Array.isArray(input)) return;
+		if (input.length < 1 || input.length > 4) return;
+		for (const val of input) if (typeof val !== "number") return;
+		switch (input.length) {
+			case 1:
+				input = [
+					input[0],
+					input[0],
+					input[0],
+					input[0]
+				];
+				break;
+			case 2:
+				input = [
+					input[0],
+					input[1],
+					input[0],
+					input[1]
+				];
+				break;
+			case 3: input = [
+				input[0],
+				input[1],
+				input[2],
+				input[1]
+			];
+		}
+		return new Padding(input);
+	}
+	toString() {
+		return JSON.stringify(this.values);
+	}
+	static interpolate(from, to, t) {
+		return new Padding(interpolateArray(from.values, to.values, t));
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/types/number_array.mjs
+/**
+* An array of numbers. Create instances from
+* bare arrays or numeric values using the static method `NumberArray.parse`.
+* @private
+*/
+var NumberArray = class NumberArray {
+	constructor(values) {
+		this.values = values.slice();
+	}
+	/**
+	* Numeric NumberArray values
+	* @param input A NumberArray value
+	* @returns A `NumberArray` instance, or `undefined` if the input is not a valid NumberArray value.
+	*/
+	static parse(input) {
+		if (input instanceof NumberArray) return input;
+		if (typeof input === "number") return new NumberArray([input]);
+		if (!Array.isArray(input)) return;
+		for (const val of input) if (typeof val !== "number") return;
+		return new NumberArray(input);
+	}
+	toString() {
+		return JSON.stringify(this.values);
+	}
+	static interpolate(from, to, t) {
+		return new NumberArray(interpolateArray(from.values, to.values, t));
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/types/color_array.mjs
+/**
+* An array of colors. Create instances from
+* bare arrays or strings using the static method `ColorArray.parse`.
+* @private
+*/
+var ColorArray = class ColorArray {
+	constructor(values) {
+		this.values = values.slice();
+	}
+	/**
+	* ColorArray values
+	* @param input A ColorArray value
+	* @returns A `ColorArray` instance, or `undefined` if the input is not a valid ColorArray value.
+	*/
+	static parse(input) {
+		if (input instanceof ColorArray) return input;
+		if (typeof input === "string") {
+			const parsed_val = Color.parse(input);
+			if (!parsed_val) return;
+			return new ColorArray([parsed_val]);
+		}
+		if (!Array.isArray(input)) return;
+		const colors = [];
+		for (const val of input) {
+			if (typeof val !== "string") return;
+			const parsed_val = Color.parse(val);
+			if (!parsed_val) return;
+			colors.push(parsed_val);
+		}
+		return new ColorArray(colors);
+	}
+	toString() {
+		return JSON.stringify(this.values);
+	}
+	static interpolate(from, to, t, spaceKey = "rgb") {
+		const colors = [];
+		if (from.values.length != to.values.length) throw new Error(`colorArray: Arrays have mismatched length (${from.values.length} vs. ${to.values.length}), cannot interpolate.`);
+		for (let i = 0; i < from.values.length; i++) colors.push(Color.interpolate(from.values[i], to.values[i], t, spaceKey));
+		return new ColorArray(colors);
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/runtime_error.mjs
+var RuntimeError = class extends Error {
+	constructor(message, path) {
+		super(message);
+		this.name = "RuntimeError";
+		this.path = path;
+	}
+	toJSON() {
+		return this.message;
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/types/variable_anchor_offset_collection.mjs
+/** Set of valid anchor positions, as a set for validation */
+var anchors = /* @__PURE__ */ new Set([
+	"center",
+	"left",
+	"right",
+	"top",
+	"bottom",
+	"top-left",
+	"top-right",
+	"bottom-left",
+	"bottom-right"
+]);
+/**
+* Utility class to assist managing values for text-variable-anchor-offset property. Create instances from
+* bare arrays using the static method `VariableAnchorOffsetCollection.parse`.
+* @private
+*/
+var VariableAnchorOffsetCollection = class VariableAnchorOffsetCollection {
+	constructor(values) {
+		this.values = values.slice();
+	}
+	static parse(input) {
+		if (input instanceof VariableAnchorOffsetCollection) return input;
+		if (!Array.isArray(input) || input.length < 1 || input.length % 2 !== 0) return;
+		for (let i = 0; i < input.length; i += 2) {
+			const anchorValue = input[i];
+			const offsetValue = input[i + 1];
+			if (typeof anchorValue !== "string" || !anchors.has(anchorValue)) return;
+			if (!Array.isArray(offsetValue) || offsetValue.length !== 2 || typeof offsetValue[0] !== "number" || typeof offsetValue[1] !== "number") return;
+		}
+		return new VariableAnchorOffsetCollection(input);
+	}
+	toString() {
+		return JSON.stringify(this.values);
+	}
+	static interpolate(from, to, t, key) {
+		const fromValues = from.values;
+		const toValues = to.values;
+		if (fromValues.length !== toValues.length) throw new RuntimeError(`Cannot interpolate values of different length. from: ${from.toString()}, to: ${to.toString()}`, key);
+		const output = [];
+		for (let i = 0; i < fromValues.length; i += 2) {
+			if (fromValues[i] !== toValues[i]) throw new RuntimeError(`Cannot interpolate values containing mismatched anchors. from[${i}]: ${fromValues[i]}, to[${i}]: ${toValues[i]}`, key);
+			output.push(fromValues[i]);
+			const [fx, fy] = fromValues[i + 1];
+			const [tx, ty] = toValues[i + 1];
+			output.push([interpolateNumber(fx, tx, t), interpolateNumber(fy, ty, t)]);
+		}
+		return new VariableAnchorOffsetCollection(output);
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/types/resolved_image.mjs
+var ResolvedImage = class ResolvedImage {
+	constructor(options) {
+		this.name = options.name;
+		this.available = options.available;
+	}
+	toString() {
+		return this.name;
+	}
+	static fromString(name) {
+		if (!name) return null;
+		return new ResolvedImage({
+			name,
+			available: false
+		});
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/types/projection_definition.mjs
+var ProjectionDefinition = class ProjectionDefinition {
+	constructor(from, to, transition) {
+		this.from = from;
+		this.to = to;
+		this.transition = transition;
+	}
+	toString() {
+		if (this.from === this.to && this.transition === 1) return this.from;
+		return JSON.stringify([
+			this.from,
+			this.to,
+			this.transition
+		]);
+	}
+	static interpolate(from, to, t) {
+		return new ProjectionDefinition(from, to, t);
+	}
+	static parse(input) {
+		if (input instanceof ProjectionDefinition) return input;
+		if (Array.isArray(input) && input.length === 3 && typeof input[0] === "string" && typeof input[1] === "string" && typeof input[2] === "number") return new ProjectionDefinition(input[0], input[1], input[2]);
+		if (typeof input === "object" && typeof input.from === "string" && typeof input.to === "string" && typeof input.transition === "number") return new ProjectionDefinition(input.from, input.to, input.transition);
+		if (typeof input === "string") return new ProjectionDefinition(input, input, 1);
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/values.mjs
+function validateRGBA(r, g, b, a) {
+	if (!(typeof r === "number" && r >= 0 && r <= 255 && typeof g === "number" && g >= 0 && g <= 255 && typeof b === "number" && b >= 0 && b <= 255)) return `Invalid rgba value [${(typeof a === "number" ? [
+		r,
+		g,
+		b,
+		a
+	] : [
+		r,
+		g,
+		b
+	]).join(", ")}]: 'r', 'g', and 'b' must be between 0 and 255.`;
+	if (!(typeof a === "undefined" || typeof a === "number" && a >= 0 && a <= 1)) return `Invalid rgba value [${[
+		r,
+		g,
+		b,
+		a
+	].join(", ")}]: 'a' must be between 0 and 1.`;
+	return null;
+}
+function isValue(mixed) {
+	if (mixed === null || typeof mixed === "string" || typeof mixed === "boolean" || typeof mixed === "number" || mixed instanceof ProjectionDefinition || mixed instanceof Color || mixed instanceof Collator || mixed instanceof Formatted || mixed instanceof Padding || mixed instanceof NumberArray || mixed instanceof ColorArray || mixed instanceof VariableAnchorOffsetCollection || mixed instanceof ResolvedImage) return true;
+	else if (Array.isArray(mixed)) {
+		for (const item of mixed) if (!isValue(item)) return false;
+		return true;
+	} else if (typeof mixed === "object") {
+		for (const key in mixed) if (!isValue(mixed[key])) return false;
+		return true;
+	} else return false;
+}
+function typeOf(value) {
+	if (value === null) return NullType;
+	else if (typeof value === "string") return StringType;
+	else if (typeof value === "boolean") return BooleanType;
+	else if (typeof value === "number") return NumberType;
+	else if (value instanceof Color) return ColorType;
+	else if (value instanceof ProjectionDefinition) return ProjectionDefinitionType;
+	else if (value instanceof Collator) return CollatorType;
+	else if (value instanceof Formatted) return FormattedType;
+	else if (value instanceof Padding) return PaddingType;
+	else if (value instanceof NumberArray) return NumberArrayType;
+	else if (value instanceof ColorArray) return ColorArrayType;
+	else if (value instanceof VariableAnchorOffsetCollection) return VariableAnchorOffsetCollectionType;
+	else if (value instanceof ResolvedImage) return ResolvedImageType;
+	else if (Array.isArray(value)) {
+		const length = value.length;
+		let itemType;
+		for (const item of value) {
+			const t = typeOf(item);
+			if (!itemType) itemType = t;
+			else if (itemType === t) continue;
+			else {
+				itemType = ValueType;
+				break;
+			}
+		}
+		return array(itemType || ValueType, length);
+	} else return ObjectType;
+}
+function valueToString(value) {
+	const type = typeof value;
+	if (value === null) return "";
+	else if (type === "string" || type === "number" || type === "boolean") return String(value);
+	else if (value instanceof Color || value instanceof ProjectionDefinition || value instanceof Formatted || value instanceof Padding || value instanceof NumberArray || value instanceof ColorArray || value instanceof VariableAnchorOffsetCollection || value instanceof ResolvedImage) return value.toString();
+	else return JSON.stringify(value);
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/literal.mjs
+var Literal = class Literal {
+	constructor(type, value) {
+		this.type = type;
+		this.value = value;
+	}
+	static parse(args, context) {
+		if (args.length !== 2) return context.error(`'literal' expression requires exactly one argument, but found ${args.length - 1} instead.`);
+		if (!isValue(args[1])) return context.error(`invalid value of type "${typeof args[1]}"`);
+		const value = args[1];
+		let type = typeOf(value);
+		const expected = context.expectedType;
+		if (type.kind === "array" && type.N === 0 && expected && expected.kind === "array" && (typeof expected.N !== "number" || expected.N === 0)) type = expected;
+		return new Literal(type, value);
+	}
+	evaluate() {
+		return this.value;
+	}
+	eachChild() {}
+	outputDefined() {
+		return true;
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/assertion.mjs
+var types$2 = {
+	string: StringType,
+	number: NumberType,
+	boolean: BooleanType,
+	object: ObjectType
+};
+var Assertion = class Assertion {
+	constructor(type, args, key) {
+		this.type = type;
+		this.args = args;
+		this.key = key;
+	}
+	static parse(args, context) {
+		if (args.length < 2) return context.error("Expected at least one argument.");
+		let i = 1;
+		let type;
+		const name = args[0];
+		if (name === "array") {
+			let itemType;
+			if (args.length > 2) {
+				const type = args[1];
+				if (typeof type !== "string" || !(type in types$2) || type === "object") return context.error("The item type argument of \"array\" must be one of string, number, boolean", 1);
+				itemType = types$2[type];
+				i++;
+			} else itemType = ValueType;
+			let N;
+			if (args.length > 3) {
+				if (args[2] !== null && (typeof args[2] !== "number" || args[2] < 0 || args[2] !== Math.floor(args[2]))) return context.error("The length argument to \"array\" must be a positive integer literal", 2);
+				N = args[2];
+				i++;
+			}
+			type = array(itemType, N);
+		} else {
+			if (!types$2[name]) throw new Error(`Types doesn't contain name = ${name}`);
+			type = types$2[name];
+		}
+		const parsed = [];
+		for (; i < args.length; i++) {
+			const input = context.parse(args[i], i, ValueType);
+			if (!input) return null;
+			parsed.push(input);
+		}
+		return new Assertion(type, parsed, context.key);
+	}
+	evaluate(ctx) {
+		for (let i = 0; i < this.args.length; i++) {
+			const value = this.args[i].evaluate(ctx);
+			if (!checkSubtype(this.type, typeOf(value))) return value;
+			else if (i === this.args.length - 1) throw new RuntimeError(`Expected value to be of type ${typeToString(this.type)}, but found ${typeToString(typeOf(value))} instead.`, this.key);
+		}
+		throw new Error();
+	}
+	eachChild(fn) {
+		this.args.forEach(fn);
+	}
+	outputDefined() {
+		return this.args.every((arg) => arg.outputDefined());
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/coercion.mjs
+var types$1 = {
+	"to-boolean": BooleanType,
+	"to-color": ColorType,
+	"to-number": NumberType,
+	"to-string": StringType
+};
+/**
+* Special form for error-coalescing coercion expressions "to-number",
+* "to-color".  Since these coercions can fail at runtime, they accept multiple
+* arguments, only evaluating one at a time until one succeeds.
+*
+* @private
+*/
+var Coercion = class Coercion {
+	constructor(type, args, key) {
+		this.type = type;
+		this.args = args;
+		this.key = key;
+	}
+	static parse(args, context) {
+		if (args.length < 2) return context.error("Expected at least one argument.");
+		const name = args[0];
+		if (!types$1[name]) throw new Error(`Can't parse ${name} as it is not part of the known types`);
+		if ((name === "to-boolean" || name === "to-string") && args.length !== 2) return context.error("Expected one argument.");
+		const type = types$1[name];
+		const parsed = [];
+		for (let i = 1; i < args.length; i++) {
+			const input = context.parse(args[i], i, ValueType);
+			if (!input) return null;
+			parsed.push(input);
+		}
+		return new Coercion(type, parsed, context.key);
+	}
+	evaluate(ctx) {
+		switch (this.type.kind) {
+			case "boolean": return Boolean(this.args[0].evaluate(ctx));
+			case "color": {
+				let input;
+				let error;
+				for (const arg of this.args) {
+					input = arg.evaluate(ctx);
+					error = null;
+					if (input instanceof Color) return input;
+					else if (typeof input === "string") {
+						const c = ctx.parseColor(input);
+						if (c) return c;
+					} else if (Array.isArray(input)) {
+						if (input.length < 3 || input.length > 4) error = `Invalid rgba value ${JSON.stringify(input)}: expected an array containing either three or four numeric values.`;
+						else error = validateRGBA(input[0], input[1], input[2], input[3]);
+						if (!error) return new Color(input[0] / 255, input[1] / 255, input[2] / 255, input[3]);
+					}
+				}
+				throw new RuntimeError(error || `Could not parse color from value '${typeof input === "string" ? input : JSON.stringify(input)}'`, this.key);
+			}
+			case "padding": {
+				let input;
+				for (const arg of this.args) {
+					input = arg.evaluate(ctx);
+					const pad = Padding.parse(input);
+					if (pad) return pad;
+				}
+				throw new RuntimeError(`Could not parse padding from value '${typeof input === "string" ? input : JSON.stringify(input)}'`, this.key);
+			}
+			case "numberArray": {
+				let input;
+				for (const arg of this.args) {
+					input = arg.evaluate(ctx);
+					const val = NumberArray.parse(input);
+					if (val) return val;
+				}
+				throw new RuntimeError(`Could not parse numberArray from value '${typeof input === "string" ? input : JSON.stringify(input)}'`, this.key);
+			}
+			case "colorArray": {
+				let input;
+				for (const arg of this.args) {
+					input = arg.evaluate(ctx);
+					const val = ColorArray.parse(input);
+					if (val) return val;
+				}
+				throw new RuntimeError(`Could not parse colorArray from value '${typeof input === "string" ? input : JSON.stringify(input)}'`, this.key);
+			}
+			case "variableAnchorOffsetCollection": {
+				let input;
+				for (const arg of this.args) {
+					input = arg.evaluate(ctx);
+					const coll = VariableAnchorOffsetCollection.parse(input);
+					if (coll) return coll;
+				}
+				throw new RuntimeError(`Could not parse variableAnchorOffsetCollection from value '${typeof input === "string" ? input : JSON.stringify(input)}'`, this.key);
+			}
+			case "number": {
+				let value = null;
+				for (const arg of this.args) {
+					value = arg.evaluate(ctx);
+					if (value === null) return 0;
+					const num = Number(value);
+					if (isNaN(num)) continue;
+					return num;
+				}
+				throw new RuntimeError(`Could not convert ${JSON.stringify(value)} to number.`, this.key);
+			}
+			case "formatted": return Formatted.fromString(valueToString(this.args[0].evaluate(ctx)));
+			case "resolvedImage": return ResolvedImage.fromString(valueToString(this.args[0].evaluate(ctx)));
+			case "projectionDefinition": {
+				const input = this.args[0].evaluate(ctx);
+				if (ProjectionDefinition.parse(input)) return input;
+				throw new RuntimeError(`Could not parse projectionDefinition from value '${typeof input === "string" ? input : JSON.stringify(input)}'`, this.key);
+			}
+			default: return valueToString(this.args[0].evaluate(ctx));
+		}
+	}
+	eachChild(fn) {
+		this.args.forEach(fn);
+	}
+	outputDefined() {
+		return this.args.every((arg) => arg.outputDefined());
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/evaluation_context.mjs
+var geometryTypes = [
+	"Unknown",
+	"Point",
+	"LineString",
+	"Polygon"
+];
+var EvaluationContext = class {
+	constructor() {
+		this.globals = null;
+		this.feature = null;
+		this.featureState = null;
+		this.formattedSection = null;
+		this._parseColorCache = /* @__PURE__ */ new Map();
+		this.availableImages = null;
+		this.canonical = null;
+	}
+	id() {
+		return this.feature && "id" in this.feature ? this.feature.id : null;
+	}
+	geometryType() {
+		return this.feature ? typeof this.feature.type === "number" ? geometryTypes[this.feature.type] : this.feature.type : null;
+	}
+	geometry() {
+		return this.feature && "geometry" in this.feature ? this.feature.geometry : null;
+	}
+	canonicalID() {
+		return this.canonical;
+	}
+	properties() {
+		return this.feature && this.feature.properties || {};
+	}
+	parseColor(input) {
+		let cached = this._parseColorCache.get(input);
+		if (!cached) {
+			cached = Color.parse(input);
+			this._parseColorCache.set(input, cached);
+		}
+		return cached;
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/parsing_context.mjs
+/**
+* State associated parsing at a given point in an expression tree.
+* @private
+*/
+var ParsingContext = class ParsingContext {
+	constructor(registry, isConstantFunc, path = [], expectedType, scope = new Scope(), errors = []) {
+		this.registry = registry;
+		this.path = path;
+		this.key = path.map((part) => `[${part}]`).join("");
+		this.scope = scope;
+		this.errors = errors;
+		this.expectedType = expectedType;
+		this._isConstant = isConstantFunc;
+	}
+	/**
+	* @param expr the JSON expression to parse
+	* @param index the optional argument index if this expression is an argument of a parent expression that's being parsed
+	* @param options
+	* @param options.omitTypeAnnotations set true to omit inferred type annotations.  Caller beware: with this option set, the parsed expression's type will NOT satisfy `expectedType` if it would normally be wrapped in an inferred annotation.
+	* @private
+	*/
+	parse(expr, index, expectedType, bindings, options = {}) {
+		if (index != null) return this.concat(index, expectedType, bindings)._parse(expr, options);
+		return this._parse(expr, options);
+	}
+	_parse(expr, options) {
+		if (expr === null || typeof expr === "string" || typeof expr === "boolean" || typeof expr === "number") expr = ["literal", expr];
+		const key = this.key;
+		function annotate(parsed, type, typeAnnotation) {
+			if (typeAnnotation === "assert") return new Assertion(type, [parsed], key);
+			else if (typeAnnotation === "coerce") return new Coercion(type, [parsed], key);
+			else return parsed;
+		}
+		if (Array.isArray(expr)) {
+			if (expr.length === 0) return this.error("Expected an array with at least one element. If you wanted a literal array, use [\"literal\", []].");
+			const op = expr[0];
+			if (typeof op !== "string") {
+				this.error(`Expression name must be a string, but found ${typeof op} instead. If you wanted a literal array, use ["literal", [...]].`, 0);
+				return null;
+			}
+			const Expr = getOwn(this.registry, op);
+			if (Expr) {
+				let parsed = Expr.parse(expr, this);
+				if (!parsed) return null;
+				if (this.expectedType) {
+					const expected = this.expectedType;
+					const actual = parsed.type;
+					if ((expected.kind === "string" || expected.kind === "number" || expected.kind === "boolean" || expected.kind === "object" || expected.kind === "array") && actual.kind === "value") parsed = annotate(parsed, expected, options.typeAnnotation || "assert");
+					else if ("projectionDefinition" === expected.kind && [
+						"string",
+						"array",
+						"value"
+					].includes(actual.kind) || [
+						"color",
+						"formatted",
+						"resolvedImage"
+					].includes(expected.kind) && ["value", "string"].includes(actual.kind) || ["padding", "numberArray"].includes(expected.kind) && [
+						"value",
+						"number",
+						"array"
+					].includes(actual.kind) || "colorArray" === expected.kind && [
+						"value",
+						"string",
+						"array"
+					].includes(actual.kind) || "variableAnchorOffsetCollection" === expected.kind && ["value", "array"].includes(actual.kind)) parsed = annotate(parsed, expected, options.typeAnnotation || "coerce");
+					else if (this.checkSubtype(expected, actual)) return null;
+				}
+				if (!(parsed instanceof Literal) && parsed.type.kind !== "resolvedImage" && this._isConstant(parsed)) {
+					const ec = new EvaluationContext();
+					try {
+						parsed = new Literal(parsed.type, parsed.evaluate(ec));
+					} catch (e) {
+						this.error(e.message);
+						return null;
+					}
+				}
+				return parsed;
+			}
+			return this.error(`Unknown expression "${op}". If you wanted a literal array, use ["literal", [...]].`, 0);
+		} else if (typeof expr === "undefined") return this.error("'undefined' value invalid. Use null instead.");
+		else if (typeof expr === "object") return this.error("Bare objects invalid. Use [\"literal\", {...}] instead.");
+		else return this.error(`Expected an array, but found ${typeof expr} instead.`);
+	}
+	/**
+	* Returns a copy of this context suitable for parsing the subexpression at
+	* index `index`, optionally appending to 'let' binding map.
+	*
+	* Note that `errors` property, intended for collecting errors while
+	* parsing, is copied by reference rather than cloned.
+	* @private
+	*/
+	concat(index, expectedType, bindings) {
+		const path = typeof index === "number" ? this.path.concat(index) : this.path;
+		const scope = bindings ? this.scope.concat(bindings) : this.scope;
+		return new ParsingContext(this.registry, this._isConstant, path, expectedType || null, scope, this.errors);
+	}
+	/**
+	* Push a parsing (or type checking) error into the `this.errors`
+	* @param error The message
+	* @param keys Optionally specify the source of the error at a child
+	* of the current expression at `this.key`.
+	* @private
+	*/
+	error(error, ...keys) {
+		const key = `${this.key}${keys.map((k) => `[${k}]`).join("")}`;
+		this.errors.push(new ExpressionParsingError(key, error));
+	}
+	/**
+	* Returns null if `t` is a subtype of `expected`; otherwise returns an
+	* error message and also pushes it to `this.errors`.
+	* @param expected The expected type
+	* @param t The actual type
+	* @returns null if `t` is a subtype of `expected`; otherwise returns an error message
+	*/
+	checkSubtype(expected, t) {
+		const error = checkSubtype(expected, t);
+		if (error) this.error(error);
+		return error;
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/let.mjs
+var Let = class Let {
+	constructor(bindings, result) {
+		this.type = result.type;
+		this.bindings = [].concat(bindings);
+		this.result = result;
+	}
+	evaluate(ctx) {
+		return this.result.evaluate(ctx);
+	}
+	eachChild(fn) {
+		for (const binding of this.bindings) fn(binding[1]);
+		fn(this.result);
+	}
+	static parse(args, context) {
+		if (args.length < 4) return context.error(`Expected at least 3 arguments, but found ${args.length - 1} instead.`);
+		const bindings = [];
+		for (let i = 1; i < args.length - 1; i += 2) {
+			const name = args[i];
+			if (typeof name !== "string") return context.error(`Expected string, but found ${typeof name} instead.`, i);
+			if (/[^a-zA-Z0-9_]/.test(name)) return context.error("Variable names must contain only alphanumeric characters or '_'.", i);
+			const value = context.parse(args[i + 1], i + 1);
+			if (!value) return null;
+			bindings.push([name, value]);
+		}
+		const result = context.parse(args[args.length - 1], args.length - 1, context.expectedType, bindings);
+		if (!result) return null;
+		return new Let(bindings, result);
+	}
+	outputDefined() {
+		return this.result.outputDefined();
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/var.mjs
+var Var = class Var {
+	constructor(name, boundExpression) {
+		this.type = boundExpression.type;
+		this.name = name;
+		this.boundExpression = boundExpression;
+	}
+	static parse(args, context) {
+		if (args.length !== 2 || typeof args[1] !== "string") return context.error("'var' expression requires exactly one string literal argument.");
+		const name = args[1];
+		if (!context.scope.has(name)) return context.error(`Unknown variable "${name}". Make sure "${name}" has been bound in an enclosing "let" expression before using it.`, 1);
+		return new Var(name, context.scope.get(name));
+	}
+	evaluate(ctx) {
+		return this.boundExpression.evaluate(ctx);
+	}
+	eachChild() {}
+	outputDefined() {
+		return false;
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/at.mjs
+var At = class At {
+	constructor(type, index, input, key) {
+		this.type = type;
+		this.index = index;
+		this.input = input;
+		this.key = key;
+	}
+	static parse(args, context) {
+		if (args.length !== 3) return context.error(`Expected 2 arguments, but found ${args.length - 1} instead.`);
+		const index = context.parse(args[1], 1, NumberType);
+		const input = context.parse(args[2], 2, array(context.expectedType || ValueType));
+		if (!index || !input) return null;
+		const t = input.type;
+		return new At(t.itemType, index, input, context.key);
+	}
+	evaluate(ctx) {
+		const index = this.index.evaluate(ctx);
+		const array = this.input.evaluate(ctx);
+		if (index < 0) throw new RuntimeError(`Array index out of bounds: ${index} < 0.`, this.key);
+		if (index >= array.length) throw new RuntimeError(`Array index out of bounds: ${index} > ${array.length - 1}.`, this.key);
+		if (index !== Math.floor(index)) throw new RuntimeError(`Array index must be an integer, but found ${index} instead.`, this.key);
+		return array[index];
+	}
+	eachChild(fn) {
+		fn(this.index);
+		fn(this.input);
+	}
+	outputDefined() {
+		return false;
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/in.mjs
+var In = class In {
+	constructor(needle, haystack, key) {
+		this.needle = needle;
+		this.haystack = haystack;
+		this.key = key;
+		this.type = BooleanType;
+	}
+	static parse(args, context) {
+		if (args.length !== 3) return context.error(`Expected 2 arguments, but found ${args.length - 1} instead.`);
+		const needle = context.parse(args[1], 1, ValueType);
+		const haystack = context.parse(args[2], 2, ValueType);
+		if (!needle || !haystack) return null;
+		if (!isValidType(needle.type, [
+			BooleanType,
+			StringType,
+			NumberType,
+			NullType,
+			ValueType
+		])) return context.error(`Expected first argument to be of type boolean, string, number or null, but found ${typeToString(needle.type)} instead`);
+		return new In(needle, haystack, context.key);
+	}
+	evaluate(ctx) {
+		const needle = this.needle.evaluate(ctx);
+		const haystack = this.haystack.evaluate(ctx);
+		if (!haystack) return false;
+		if (!isValidNativeType(needle, [
+			"boolean",
+			"string",
+			"number",
+			"null"
+		])) throw new RuntimeError(`Expected first argument to be of type boolean, string, number or null, but found ${typeToString(typeOf(needle))} instead.`, this.key);
+		if (!isValidNativeType(haystack, ["string", "array"])) throw new RuntimeError(`Expected second argument to be of type array or string, but found ${typeToString(typeOf(haystack))} instead.`, this.key);
+		return haystack.indexOf(needle) >= 0;
+	}
+	eachChild(fn) {
+		fn(this.needle);
+		fn(this.haystack);
+	}
+	outputDefined() {
+		return true;
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/index_of.mjs
+var IndexOf = class IndexOf {
+	constructor(needle, haystack, key, fromIndex) {
+		this.needle = needle;
+		this.haystack = haystack;
+		this.key = key;
+		this.fromIndex = fromIndex;
+		this.type = NumberType;
+	}
+	static parse(args, context) {
+		if (args.length <= 2 || args.length >= 5) return context.error(`Expected 2 or 3 arguments, but found ${args.length - 1} instead.`);
+		const needle = context.parse(args[1], 1, ValueType);
+		const haystack = context.parse(args[2], 2, ValueType);
+		if (!needle || !haystack) return null;
+		if (!isValidType(needle.type, [
+			BooleanType,
+			StringType,
+			NumberType,
+			NullType,
+			ValueType
+		])) return context.error(`Expected first argument to be of type boolean, string, number or null, but found ${typeToString(needle.type)} instead`);
+		if (args.length === 4) {
+			const fromIndex = context.parse(args[3], 3, NumberType);
+			if (!fromIndex) return null;
+			return new IndexOf(needle, haystack, context.key, fromIndex);
+		} else return new IndexOf(needle, haystack, context.key);
+	}
+	evaluate(ctx) {
+		const needle = this.needle.evaluate(ctx);
+		const haystack = this.haystack.evaluate(ctx);
+		if (!isValidNativeType(needle, [
+			"boolean",
+			"string",
+			"number",
+			"null"
+		])) throw new RuntimeError(`Expected first argument to be of type boolean, string, number or null, but found ${typeToString(typeOf(needle))} instead.`, this.key);
+		let fromIndex;
+		if (this.fromIndex) fromIndex = this.fromIndex.evaluate(ctx);
+		if (isValidNativeType(haystack, ["string"])) {
+			const rawIndex = haystack.indexOf(needle, fromIndex);
+			if (rawIndex === -1) return -1;
+			else return [...haystack.slice(0, rawIndex)].length;
+		} else if (isValidNativeType(haystack, ["array"])) return haystack.indexOf(needle, fromIndex);
+		else throw new RuntimeError(`Expected second argument to be of type array or string, but found ${typeToString(typeOf(haystack))} instead.`, this.key);
+	}
+	eachChild(fn) {
+		fn(this.needle);
+		fn(this.haystack);
+		if (this.fromIndex) fn(this.fromIndex);
+	}
+	outputDefined() {
+		return false;
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/match.mjs
+var Match = class Match {
+	constructor(inputType, outputType, input, cases, outputs, otherwise) {
+		this.inputType = inputType;
+		this.type = outputType;
+		this.input = input;
+		this.cases = cases;
+		this.outputs = outputs;
+		this.otherwise = otherwise;
+	}
+	static parse(args, context) {
+		if (args.length < 5) return context.error(`Expected at least 4 arguments, but found only ${args.length - 1}.`);
+		if (args.length % 2 !== 1) return context.error("Expected an even number of arguments.");
+		let inputType;
+		let outputType;
+		if (context.expectedType && context.expectedType.kind !== "value") outputType = context.expectedType;
+		const cases = {};
+		const outputs = [];
+		for (let i = 2; i < args.length - 1; i += 2) {
+			let labels = args[i];
+			const value = args[i + 1];
+			if (!Array.isArray(labels)) labels = [labels];
+			const labelContext = context.concat(i);
+			if (labels.length === 0) return labelContext.error("Expected at least one branch label.");
+			for (const label of labels) {
+				if (typeof label !== "number" && typeof label !== "string") return labelContext.error("Branch labels must be numbers or strings.");
+				else if (typeof label === "number" && Math.abs(label) > Number.MAX_SAFE_INTEGER) return labelContext.error(`Branch labels must be integers no larger than ${Number.MAX_SAFE_INTEGER}.`);
+				else if (typeof label === "number" && Math.floor(label) !== label) return labelContext.error("Numeric branch labels must be integer values.");
+				else if (!inputType) inputType = typeOf(label);
+				else if (labelContext.checkSubtype(inputType, typeOf(label))) return null;
+				if (typeof cases[String(label)] !== "undefined") return labelContext.error("Branch labels must be unique.");
+				cases[String(label)] = outputs.length;
+			}
+			const result = context.parse(value, i, outputType);
+			if (!result) return null;
+			outputType = outputType || result.type;
+			outputs.push(result);
+		}
+		const input = context.parse(args[1], 1, ValueType);
+		if (!input) return null;
+		const otherwise = context.parse(args[args.length - 1], args.length - 1, outputType);
+		if (!otherwise) return null;
+		if (input.type.kind !== "value" && context.concat(1).checkSubtype(inputType, input.type)) return null;
+		return new Match(inputType, outputType, input, cases, outputs, otherwise);
+	}
+	evaluate(ctx) {
+		const input = this.input.evaluate(ctx);
+		return (typeOf(input) === this.inputType && this.outputs[this.cases[input]] || this.otherwise).evaluate(ctx);
+	}
+	eachChild(fn) {
+		fn(this.input);
+		this.outputs.forEach(fn);
+		fn(this.otherwise);
+	}
+	outputDefined() {
+		return this.outputs.every((out) => out.outputDefined()) && this.otherwise.outputDefined();
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/case.mjs
+var Case = class Case {
+	constructor(type, branches, otherwise) {
+		this.type = type;
+		this.branches = branches;
+		this.otherwise = otherwise;
+	}
+	static parse(args, context) {
+		if (args.length < 4) return context.error(`Expected at least 3 arguments, but found only ${args.length - 1}.`);
+		if (args.length % 2 !== 0) return context.error("Expected an odd number of arguments.");
+		let outputType;
+		if (context.expectedType && context.expectedType.kind !== "value") outputType = context.expectedType;
+		const branches = [];
+		for (let i = 1; i < args.length - 1; i += 2) {
+			const test = context.parse(args[i], i, BooleanType);
+			if (!test) return null;
+			const result = context.parse(args[i + 1], i + 1, outputType);
+			if (!result) return null;
+			branches.push([test, result]);
+			outputType = outputType || result.type;
+		}
+		const otherwise = context.parse(args[args.length - 1], args.length - 1, outputType);
+		if (!otherwise) return null;
+		if (!outputType) throw new Error("Can't infer output type");
+		return new Case(outputType, branches, otherwise);
+	}
+	evaluate(ctx) {
+		for (const [test, expression] of this.branches) if (test.evaluate(ctx)) return expression.evaluate(ctx);
+		return this.otherwise.evaluate(ctx);
+	}
+	eachChild(fn) {
+		for (const [test, expression] of this.branches) {
+			fn(test);
+			fn(expression);
+		}
+		fn(this.otherwise);
+	}
+	outputDefined() {
+		return this.branches.every(([_, out]) => out.outputDefined()) && this.otherwise.outputDefined();
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/slice.mjs
+var Slice = class Slice {
+	constructor(type, input, beginIndex, key, endIndex) {
+		this.type = type;
+		this.input = input;
+		this.beginIndex = beginIndex;
+		this.key = key;
+		this.endIndex = endIndex;
+	}
+	static parse(args, context) {
+		if (args.length <= 2 || args.length >= 5) return context.error(`Expected 2 or 3 arguments, but found ${args.length - 1} instead.`);
+		const input = context.parse(args[1], 1, ValueType);
+		const beginIndex = context.parse(args[2], 2, NumberType);
+		if (!input || !beginIndex) return null;
+		if (!isValidType(input.type, [
+			array(ValueType),
+			StringType,
+			ValueType
+		])) return context.error(`Expected first argument to be of type array or string, but found ${typeToString(input.type)} instead`);
+		if (args.length === 4) {
+			const endIndex = context.parse(args[3], 3, NumberType);
+			if (!endIndex) return null;
+			return new Slice(input.type, input, beginIndex, context.key, endIndex);
+		} else return new Slice(input.type, input, beginIndex, context.key);
+	}
+	evaluate(ctx) {
+		const input = this.input.evaluate(ctx);
+		const beginIndex = this.beginIndex.evaluate(ctx);
+		let endIndex;
+		if (this.endIndex) endIndex = this.endIndex.evaluate(ctx);
+		if (isValidNativeType(input, ["string"])) return [...input].slice(beginIndex, endIndex).join("");
+		else if (isValidNativeType(input, ["array"])) return input.slice(beginIndex, endIndex);
+		else throw new RuntimeError(`Expected first argument to be of type array or string, but found ${typeToString(typeOf(input))} instead.`, this.key);
+	}
+	eachChild(fn) {
+		fn(this.input);
+		fn(this.beginIndex);
+		if (this.endIndex) fn(this.endIndex);
+	}
+	outputDefined() {
+		return false;
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/stops.mjs
+/**
+* Returns the index of the last stop <= input, or 0 if it doesn't exist.
+* @private
+*/
+function findStopLessThanOrEqualTo(stops, input, key) {
+	const lastIndex = stops.length - 1;
+	let lowerIndex = 0;
+	let upperIndex = lastIndex;
+	let currentIndex = 0;
+	let currentValue, nextValue;
+	while (lowerIndex <= upperIndex) {
+		currentIndex = Math.floor((lowerIndex + upperIndex) / 2);
+		currentValue = stops[currentIndex];
+		nextValue = stops[currentIndex + 1];
+		if (currentValue <= input) {
+			if (currentIndex === lastIndex || input < nextValue) return currentIndex;
+			lowerIndex = currentIndex + 1;
+		} else if (currentValue > input) upperIndex = currentIndex - 1;
+		else throw new RuntimeError("Input is not a number.", key);
+	}
+	return 0;
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/step.mjs
+var Step = class Step {
+	constructor(type, input, stops, key) {
+		this.type = type;
+		this.input = input;
+		this.key = key;
+		this.labels = [];
+		this.outputs = [];
+		for (const [label, expression] of stops) {
+			this.labels.push(label);
+			this.outputs.push(expression);
+		}
+	}
+	static parse(args, context) {
+		if (args.length - 1 < 4) return context.error(`Expected at least 4 arguments, but found only ${args.length - 1}.`);
+		if ((args.length - 1) % 2 !== 0) return context.error("Expected an even number of arguments.");
+		const input = context.parse(args[1], 1, NumberType);
+		if (!input) return null;
+		const stops = [];
+		let outputType = null;
+		if (context.expectedType && context.expectedType.kind !== "value") outputType = context.expectedType;
+		for (let i = 1; i < args.length; i += 2) {
+			const label = i === 1 ? -Infinity : args[i];
+			const value = args[i + 1];
+			const labelKey = i;
+			const valueKey = i + 1;
+			if (typeof label !== "number") return context.error("Input/output pairs for \"step\" expressions must be defined using literal numeric values (not computed expressions) for the input values.", labelKey);
+			if (stops.length && stops[stops.length - 1][0] >= label) return context.error("Input/output pairs for \"step\" expressions must be arranged with input values in strictly ascending order.", labelKey);
+			const parsed = context.parse(value, valueKey, outputType);
+			if (!parsed) return null;
+			outputType = outputType || parsed.type;
+			stops.push([label, parsed]);
+		}
+		return new Step(outputType, input, stops, context.key);
+	}
+	evaluate(ctx) {
+		const labels = this.labels;
+		const outputs = this.outputs;
+		if (labels.length === 1) return outputs[0].evaluate(ctx);
+		const value = this.input.evaluate(ctx);
+		if (value <= labels[0]) return outputs[0].evaluate(ctx);
+		const stopCount = labels.length;
+		if (value >= labels[stopCount - 1]) return outputs[stopCount - 1].evaluate(ctx);
+		return outputs[findStopLessThanOrEqualTo(labels, value, this.key)].evaluate(ctx);
+	}
+	eachChild(fn) {
+		fn(this.input);
+		for (const expression of this.outputs) fn(expression);
+	}
+	outputDefined() {
+		return this.outputs.every((out) => out.outputDefined());
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/node_modules/@mapbox/unitbezier/index.mjs
+function unitBezier(p1x, p1y, p2x, p2y) {
+	const cx = 3 * p1x;
+	const bx = 3 * (p2x - p1x) - cx;
+	const ax = 1 - cx - bx;
+	const cy = 3 * p1y;
+	const by = 3 * (p2y - p1y) - cy;
+	const ay = 1 - cy - by;
+	return function solve(x, epsilon = 1e-6) {
+		if (x <= 0) return 0;
+		if (x >= 1) return 1;
+		let t = x;
+		for (let i = 0; i < 8; i++) {
+			const x2 = ((ax * t + bx) * t + cx) * t - x;
+			if (Math.abs(x2) < epsilon) return ((ay * t + by) * t + cy) * t;
+			const d2 = (3 * ax * t + 2 * bx) * t + cx;
+			if (Math.abs(d2) < 1e-6) break;
+			t -= x2 / d2;
+		}
+		let t0 = 0;
+		let t1 = 1;
+		t = x;
+		for (let i = 0; i < 20; i++) {
+			const x2 = ((ax * t + bx) * t + cx) * t;
+			if (Math.abs(x2 - x) < epsilon) break;
+			if (x > x2) t0 = t;
+			else t1 = t;
+			t = (t0 + t1) * .5;
+		}
+		return ((ay * t + by) * t + cy) * t;
+	};
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/util/unbundle_jsonlint.mjs
+/**
+* Checks whether a value is a boxed `Number`, `String` or `Boolean`, as created by jsonlint-lines-primitives.
+* `instanceof` on its own is not enough: given `{"__proto__": 1}` jsonlint creates an object that merely
+* inherits from a boxed primitive, on which e.g. `valueOf()` throws.
+* @param value - the value to check
+* @param constructor - the constructor of the boxed type to check for
+* @returns true if the value is a boxed primitive of the given type
+*/
+function isBoxed(value, constructor) {
+	if (!(value instanceof constructor)) return false;
+	try {
+		constructor.prototype.valueOf.call(value);
+		return true;
+	} catch {
+		return false;
+	}
+}
+function unbundle(value) {
+	if (isBoxed(value, Number) || isBoxed(value, String) || isBoxed(value, Boolean)) return value.valueOf();
+	else return value;
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/util/to_display_string.mjs
+/**
+* Formats an untrusted style value for use in an error message.
+*
+* Unlike `String(value)` or a template literal, this doesn't throw when the value is an object without
+* a usable `toString`, e.g. `{"toString": null}` or an object with a null prototype.
+* @param value - the value to format
+* @returns the string representation of primitives, JSON for everything else
+*/
+function toDisplayString(value) {
+	const unbundled = unbundle(value);
+	return typeof unbundled === "object" && unbundled !== null ? JSON.stringify(unbundled) : String(unbundled);
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/interpolate.mjs
+var Interpolate = class Interpolate {
+	constructor(type, operator, interpolation, input, stops, key) {
+		this.type = type;
+		this.operator = operator;
+		this.interpolation = interpolation;
+		this.input = input;
+		this.key = key;
+		this.labels = [];
+		this.outputs = [];
+		for (const [label, expression] of stops) {
+			this.labels.push(label);
+			this.outputs.push(expression);
+		}
+	}
+	static interpolationFactor(interpolation, input, lower, upper) {
+		let t = 0;
+		if (interpolation.name === "exponential") t = exponentialInterpolation(input, interpolation.base, lower, upper);
+		else if (interpolation.name === "linear") t = exponentialInterpolation(input, 1, lower, upper);
+		else if (interpolation.name === "cubic-bezier") {
+			const c = interpolation.controlPoints;
+			t = unitBezier(c[0], c[1], c[2], c[3])(exponentialInterpolation(input, 1, lower, upper));
+		}
+		return t;
+	}
+	static parse(args, context) {
+		let [operator, interpolation, input, ...rest] = args;
+		if (!Array.isArray(interpolation) || interpolation.length === 0) return context.error("Expected an interpolation type expression.", 1);
+		if (interpolation[0] === "linear") interpolation = { name: "linear" };
+		else if (interpolation[0] === "exponential") {
+			const base = interpolation[1];
+			if (typeof base !== "number") return context.error("Exponential interpolation requires a numeric base.", 1, 1);
+			interpolation = {
+				name: "exponential",
+				base
+			};
+		} else if (interpolation[0] === "cubic-bezier") {
+			const controlPoints = interpolation.slice(1);
+			if (controlPoints.length !== 4 || controlPoints.some((t) => typeof t !== "number" || t < 0 || t > 1)) return context.error("Cubic bezier interpolation requires four numeric arguments with values between 0 and 1.", 1);
+			interpolation = {
+				name: "cubic-bezier",
+				controlPoints
+			};
+		} else return context.error(`Unknown interpolation type ${toDisplayString(interpolation[0])}`, 1, 0);
+		if (args.length - 1 < 4) return context.error(`Expected at least 4 arguments, but found only ${args.length - 1}.`);
+		if ((args.length - 1) % 2 !== 0) return context.error("Expected an even number of arguments.");
+		input = context.parse(input, 2, NumberType);
+		if (!input) return null;
+		const stops = [];
+		let outputType = null;
+		if ((operator === "interpolate-hcl" || operator === "interpolate-lab" || operator === "interpolate-oklch" || operator === "interpolate-oklab") && context.expectedType != ColorArrayType) outputType = ColorType;
+		else if (context.expectedType && context.expectedType.kind !== "value") outputType = context.expectedType;
+		for (let i = 0; i < rest.length; i += 2) {
+			const label = rest[i];
+			const value = rest[i + 1];
+			const labelKey = i + 3;
+			const valueKey = i + 4;
+			if (typeof label !== "number") return context.error("Input/output pairs for \"interpolate\" expressions must be defined using literal numeric values (not computed expressions) for the input values.", labelKey);
+			if (stops.length && stops[stops.length - 1][0] >= label) return context.error("Input/output pairs for \"interpolate\" expressions must be arranged with input values in strictly ascending order.", labelKey);
+			const parsed = context.parse(value, valueKey, outputType);
+			if (!parsed) return null;
+			outputType = outputType || parsed.type;
+			stops.push([label, parsed]);
+		}
+		if (!verifyType(outputType, NumberType) && !verifyType(outputType, ProjectionDefinitionType) && !verifyType(outputType, ColorType) && !verifyType(outputType, PaddingType) && !verifyType(outputType, NumberArrayType) && !verifyType(outputType, ColorArrayType) && !verifyType(outputType, VariableAnchorOffsetCollectionType) && !verifyType(outputType, array(NumberType))) return context.error(`Type ${typeToString(outputType)} is not interpolatable.`);
+		return new Interpolate(outputType, operator, interpolation, input, stops, context.key);
+	}
+	evaluate(ctx) {
+		const labels = this.labels;
+		const outputs = this.outputs;
+		if (labels.length === 1) return outputs[0].evaluate(ctx);
+		const value = this.input.evaluate(ctx);
+		if (value <= labels[0]) return outputs[0].evaluate(ctx);
+		const stopCount = labels.length;
+		if (value >= labels[stopCount - 1]) return outputs[stopCount - 1].evaluate(ctx);
+		const index = findStopLessThanOrEqualTo(labels, value, this.key);
+		const lower = labels[index];
+		const upper = labels[index + 1];
+		const t = Interpolate.interpolationFactor(this.interpolation, value, lower, upper);
+		const outputLower = outputs[index].evaluate(ctx);
+		const outputUpper = outputs[index + 1].evaluate(ctx);
+		switch (this.operator) {
+			case "interpolate": switch (this.type.kind) {
+				case "number": return interpolateNumber(outputLower, outputUpper, t);
+				case "color": return Color.interpolate(outputLower, outputUpper, t);
+				case "padding": return Padding.interpolate(outputLower, outputUpper, t);
+				case "colorArray": return ColorArray.interpolate(outputLower, outputUpper, t);
+				case "numberArray": return NumberArray.interpolate(outputLower, outputUpper, t);
+				case "variableAnchorOffsetCollection": return VariableAnchorOffsetCollection.interpolate(outputLower, outputUpper, t, this.key);
+				case "array": return interpolateArray(outputLower, outputUpper, t);
+				case "projectionDefinition": return ProjectionDefinition.interpolate(outputLower, outputUpper, t);
+			}
+			case "interpolate-hcl": switch (this.type.kind) {
+				case "color": return Color.interpolate(outputLower, outputUpper, t, "hcl");
+				case "colorArray": return ColorArray.interpolate(outputLower, outputUpper, t, "hcl");
+			}
+			case "interpolate-lab": switch (this.type.kind) {
+				case "color": return Color.interpolate(outputLower, outputUpper, t, "lab");
+				case "colorArray": return ColorArray.interpolate(outputLower, outputUpper, t, "lab");
+			}
+			case "interpolate-oklch": switch (this.type.kind) {
+				case "color": return Color.interpolate(outputLower, outputUpper, t, "oklch");
+				case "colorArray": return ColorArray.interpolate(outputLower, outputUpper, t, "oklch");
+			}
+			case "interpolate-oklab": switch (this.type.kind) {
+				case "color": return Color.interpolate(outputLower, outputUpper, t, "oklab");
+				case "colorArray": return ColorArray.interpolate(outputLower, outputUpper, t, "oklab");
+			}
+		}
+	}
+	eachChild(fn) {
+		fn(this.input);
+		for (const expression of this.outputs) fn(expression);
+	}
+	outputDefined() {
+		return this.outputs.every((out) => out.outputDefined());
+	}
+};
+/**
+* Returns a ratio that can be used to interpolate between exponential function
+* stops.
+* How it works: Two consecutive stop values define a (scaled and shifted) exponential function `f(x) = a * base^x + b`, where `base` is the user-specified base,
+* and `a` and `b` are constants affording sufficient degrees of freedom to fit
+* the function to the given stops.
+*
+* Here's a bit of algebra that lets us compute `f(x)` directly from the stop
+* values without explicitly solving for `a` and `b`:
+*
+* First stop value: `f(x0) = y0 = a * base^x0 + b`
+* Second stop value: `f(x1) = y1 = a * base^x1 + b`
+* => `y1 - y0 = a(base^x1 - base^x0)`
+* => `a = (y1 - y0)/(base^x1 - base^x0)`
+*
+* Desired value: `f(x) = y = a * base^x + b`
+* => `f(x) = y0 + a * (base^x - base^x0)`
+*
+* From the above, we can replace the `a` in `a * (base^x - base^x0)` and do a
+* little algebra:
+* ```
+* a * (base^x - base^x0) = (y1 - y0)/(base^x1 - base^x0) * (base^x - base^x0)
+*                     = (y1 - y0) * (base^x - base^x0) / (base^x1 - base^x0)
+* ```
+*
+* If we let `(base^x - base^x0) / (base^x1 base^x0)`, then we have
+* `f(x) = y0 + (y1 - y0) * ratio`.  In other words, `ratio` may be treated as
+* an interpolation factor between the two stops' output values.
+*
+* (Note: a slightly different form for `ratio`,
+* `(base^(x-x0) - 1) / (base^(x1-x0) - 1) `, is equivalent, but requires fewer
+* expensive `Math.pow()` operations.)
+*
+* @private
+*/
+function exponentialInterpolation(input, base, lowerValue, upperValue) {
+	const difference = upperValue - lowerValue;
+	const progress = input - lowerValue;
+	if (difference === 0) return 0;
+	else if (base === 1) return progress / difference;
+	else return (Math.pow(base, progress) - 1) / (Math.pow(base, difference) - 1);
+}
+var interpolateFactory = {
+	color: Color.interpolate,
+	number: interpolateNumber,
+	padding: Padding.interpolate,
+	numberArray: NumberArray.interpolate,
+	colorArray: ColorArray.interpolate,
+	variableAnchorOffsetCollection: VariableAnchorOffsetCollection.interpolate,
+	array: interpolateArray
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/coalesce.mjs
+var Coalesce = class Coalesce {
+	constructor(type, args) {
+		this.type = type;
+		this.args = args;
+	}
+	static parse(args, context) {
+		if (args.length < 2) return context.error("Expected at least one argument.");
+		let outputType = null;
+		const expectedType = context.expectedType;
+		if (expectedType && expectedType.kind !== "value") outputType = expectedType;
+		const parsedArgs = [];
+		for (const arg of args.slice(1)) {
+			const parsed = context.parse(arg, 1 + parsedArgs.length, outputType, void 0, { typeAnnotation: "omit" });
+			if (!parsed) return null;
+			outputType = outputType || parsed.type;
+			parsedArgs.push(parsed);
+		}
+		if (!outputType) throw new Error("No output type");
+		return expectedType && parsedArgs.some((arg) => checkSubtype(expectedType, arg.type)) ? new Coalesce(ValueType, parsedArgs) : new Coalesce(outputType, parsedArgs);
+	}
+	evaluate(ctx) {
+		let result = null;
+		let argCount = 0;
+		let requestedImageName;
+		for (const arg of this.args) {
+			argCount++;
+			result = arg.evaluate(ctx);
+			if (result && result instanceof ResolvedImage && !result.available) {
+				if (!requestedImageName) requestedImageName = result.name;
+				result = null;
+				if (argCount === this.args.length) result = requestedImageName;
+			}
+			if (result !== null) break;
+		}
+		return result;
+	}
+	eachChild(fn) {
+		this.args.forEach(fn);
+	}
+	outputDefined() {
+		return this.args.every((arg) => arg.outputDefined());
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/comparison.mjs
+function isComparableType(op, type) {
+	if (op === "==" || op === "!=") return type.kind === "boolean" || type.kind === "string" || type.kind === "number" || type.kind === "null" || type.kind === "value";
+	else return type.kind === "string" || type.kind === "number" || type.kind === "value";
+}
+function eq(ctx, a, b) {
+	return a === b;
+}
+function neq(ctx, a, b) {
+	return a !== b;
+}
+function lt(ctx, a, b) {
+	return a < b;
+}
+function gt(ctx, a, b) {
+	return a > b;
+}
+function lteq(ctx, a, b) {
+	return a <= b;
+}
+function gteq(ctx, a, b) {
+	return a >= b;
+}
+function eqCollate(ctx, a, b, c) {
+	return c.compare(a, b) === 0;
+}
+function neqCollate(ctx, a, b, c) {
+	return !eqCollate(ctx, a, b, c);
+}
+function ltCollate(ctx, a, b, c) {
+	return c.compare(a, b) < 0;
+}
+function gtCollate(ctx, a, b, c) {
+	return c.compare(a, b) > 0;
+}
+function lteqCollate(ctx, a, b, c) {
+	return c.compare(a, b) <= 0;
+}
+function gteqCollate(ctx, a, b, c) {
+	return c.compare(a, b) >= 0;
+}
+/**
+* Special form for comparison operators, implementing the signatures:
+* - (T, T, ?Collator) => boolean
+* - (T, value, ?Collator) => boolean
+* - (value, T, ?Collator) => boolean
+*
+* For inequalities, T must be either value, string, or number. For ==/!=, it
+* can also be boolean or null.
+*
+* Equality semantics are equivalent to Javascript's strict equality (===/!==)
+* -- i.e., when the arguments' types don't match, == evaluates to false, != to
+* true.
+*
+* When types don't match in an ordering comparison, a runtime error is thrown.
+*
+* @private
+*/
+function makeComparison(op, compareBasic, compareWithCollator) {
+	const isOrderComparison = op !== "==" && op !== "!=";
+	return class Comparison {
+		constructor(lhs, rhs, key, collator) {
+			this.lhs = lhs;
+			this.rhs = rhs;
+			this.key = key;
+			this.collator = collator;
+			this.type = BooleanType;
+			this.hasUntypedArgument = lhs.type.kind === "value" || rhs.type.kind === "value";
+		}
+		static parse(args, context) {
+			if (args.length !== 3 && args.length !== 4) return context.error("Expected two or three arguments.");
+			const op = args[0];
+			let lhs = context.parse(args[1], 1, ValueType);
+			if (!lhs) return null;
+			if (!isComparableType(op, lhs.type)) return context.concat(1).error(`"${op}" comparisons are not supported for type '${typeToString(lhs.type)}'.`);
+			let rhs = context.parse(args[2], 2, ValueType);
+			if (!rhs) return null;
+			if (!isComparableType(op, rhs.type)) return context.concat(2).error(`"${op}" comparisons are not supported for type '${typeToString(rhs.type)}'.`);
+			if (lhs.type.kind !== rhs.type.kind && lhs.type.kind !== "value" && rhs.type.kind !== "value") return context.error(`Cannot compare types '${typeToString(lhs.type)}' and '${typeToString(rhs.type)}'.`);
+			if (isOrderComparison) {
+				if (lhs.type.kind === "value" && rhs.type.kind !== "value") lhs = new Assertion(rhs.type, [lhs], context.key);
+				else if (lhs.type.kind !== "value" && rhs.type.kind === "value") rhs = new Assertion(lhs.type, [rhs], context.key);
+			}
+			let collator = null;
+			if (args.length === 4) {
+				if (lhs.type.kind !== "string" && rhs.type.kind !== "string" && lhs.type.kind !== "value" && rhs.type.kind !== "value") return context.error("Cannot use collator to compare non-string types.");
+				collator = context.parse(args[3], 3, CollatorType);
+				if (!collator) return null;
+			}
+			return new Comparison(lhs, rhs, context.key, collator);
+		}
+		evaluate(ctx) {
+			const lhs = this.lhs.evaluate(ctx);
+			const rhs = this.rhs.evaluate(ctx);
+			if (isOrderComparison && this.hasUntypedArgument) {
+				const lt = typeOf(lhs);
+				const rt = typeOf(rhs);
+				if (lt.kind !== rt.kind || !(lt.kind === "string" || lt.kind === "number")) throw new RuntimeError(`Expected arguments for "${op}" to be (string, string) or (number, number), but found (${lt.kind}, ${rt.kind}) instead.`, this.key);
+			}
+			if (this.collator && !isOrderComparison && this.hasUntypedArgument) {
+				const lt = typeOf(lhs);
+				const rt = typeOf(rhs);
+				if (lt.kind !== "string" || rt.kind !== "string") return compareBasic(ctx, lhs, rhs);
+			}
+			return this.collator ? compareWithCollator(ctx, lhs, rhs, this.collator.evaluate(ctx)) : compareBasic(ctx, lhs, rhs);
+		}
+		eachChild(fn) {
+			fn(this.lhs);
+			fn(this.rhs);
+			if (this.collator) fn(this.collator);
+		}
+		outputDefined() {
+			return true;
+		}
+	};
+}
+var Equals = makeComparison("==", eq, eqCollate);
+var NotEquals = makeComparison("!=", neq, neqCollate);
+var LessThan = makeComparison("<", lt, ltCollate);
+var GreaterThan = makeComparison(">", gt, gtCollate);
+var LessThanOrEqual = makeComparison("<=", lteq, lteqCollate);
+var GreaterThanOrEqual = makeComparison(">=", gteq, gteqCollate);
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/collator.mjs
+var CollatorExpression = class CollatorExpression {
+	constructor(caseSensitive, diacriticSensitive, locale) {
+		this.type = CollatorType;
+		this.locale = locale;
+		this.caseSensitive = caseSensitive;
+		this.diacriticSensitive = diacriticSensitive;
+	}
+	static parse(args, context) {
+		if (args.length !== 2) return context.error("Expected one argument.");
+		const options = args[1];
+		if (typeof options !== "object" || options === null || Array.isArray(options)) return context.error("Collator options argument must be an object.");
+		const caseSensitive = context.parse(options["case-sensitive"] === void 0 ? false : options["case-sensitive"], 1, BooleanType);
+		if (!caseSensitive) return null;
+		const diacriticSensitive = context.parse(options["diacritic-sensitive"] === void 0 ? false : options["diacritic-sensitive"], 1, BooleanType);
+		if (!diacriticSensitive) return null;
+		let locale = null;
+		if (options["locale"]) {
+			locale = context.parse(options["locale"], 1, StringType);
+			if (!locale) return null;
+		}
+		return new CollatorExpression(caseSensitive, diacriticSensitive, locale);
+	}
+	evaluate(ctx) {
+		return new Collator(this.caseSensitive.evaluate(ctx), this.diacriticSensitive.evaluate(ctx), this.locale ? this.locale.evaluate(ctx) : null);
+	}
+	eachChild(fn) {
+		fn(this.caseSensitive);
+		fn(this.diacriticSensitive);
+		if (this.locale) fn(this.locale);
+	}
+	outputDefined() {
+		return false;
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/number_format.mjs
+var NumberFormat = class NumberFormat {
+	constructor(number, locale, currency, unit, minFractionDigits, maxFractionDigits) {
+		this.type = StringType;
+		this.number = number;
+		this.locale = locale;
+		this.currency = currency;
+		this.unit = unit;
+		this.minFractionDigits = minFractionDigits;
+		this.maxFractionDigits = maxFractionDigits;
+	}
+	static parse(args, context) {
+		if (args.length !== 3) return context.error("Expected two arguments.");
+		const number = context.parse(args[1], 1, NumberType);
+		if (!number) return null;
+		const options = args[2];
+		if (typeof options !== "object" || options === null || Array.isArray(options)) return context.error("NumberFormat options argument must be an object.");
+		let locale = null;
+		if (options["locale"]) {
+			locale = context.parse(options["locale"], 1, StringType);
+			if (!locale) return null;
+		}
+		let currency = null;
+		if (options["currency"]) {
+			currency = context.parse(options["currency"], 1, StringType);
+			if (!currency) return null;
+		}
+		let unit = null;
+		if (options["unit"]) {
+			unit = context.parse(options["unit"], 1, StringType);
+			if (!unit) return null;
+		}
+		if (currency && unit) return context.error("NumberFormat options `currency` and `unit` are mutually exclusive");
+		let minFractionDigits = null;
+		if (options["min-fraction-digits"]) {
+			minFractionDigits = context.parse(options["min-fraction-digits"], 1, NumberType);
+			if (!minFractionDigits) return null;
+		}
+		let maxFractionDigits = null;
+		if (options["max-fraction-digits"]) {
+			maxFractionDigits = context.parse(options["max-fraction-digits"], 1, NumberType);
+			if (!maxFractionDigits) return null;
+		}
+		return new NumberFormat(number, locale, currency, unit, minFractionDigits, maxFractionDigits);
+	}
+	evaluate(ctx) {
+		return new Intl.NumberFormat(this.locale ? this.locale.evaluate(ctx) : [], {
+			style: this.currency ? "currency" : this.unit ? "unit" : "decimal",
+			currency: this.currency ? this.currency.evaluate(ctx) : void 0,
+			unit: this.unit ? this.unit.evaluate(ctx) : void 0,
+			minimumFractionDigits: this.minFractionDigits ? this.minFractionDigits.evaluate(ctx) : void 0,
+			maximumFractionDigits: this.maxFractionDigits ? this.maxFractionDigits.evaluate(ctx) : void 0
+		}).format(this.number.evaluate(ctx));
+	}
+	eachChild(fn) {
+		fn(this.number);
+		if (this.locale) fn(this.locale);
+		if (this.currency) fn(this.currency);
+		if (this.unit) fn(this.unit);
+		if (this.minFractionDigits) fn(this.minFractionDigits);
+		if (this.maxFractionDigits) fn(this.maxFractionDigits);
+	}
+	outputDefined() {
+		return false;
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/format.mjs
+var FormatExpression = class FormatExpression {
+	constructor(sections) {
+		this.type = FormattedType;
+		this.sections = sections;
+	}
+	static parse(args, context) {
+		if (args.length < 2) return context.error("Expected at least one argument.");
+		const firstArg = args[1];
+		if (!Array.isArray(firstArg) && typeof firstArg === "object") return context.error("First argument must be an image or text section.");
+		const sections = [];
+		let nextTokenMayBeObject = false;
+		for (let i = 1; i <= args.length - 1; ++i) {
+			const arg = args[i];
+			if (nextTokenMayBeObject && typeof arg === "object" && arg !== null && !Array.isArray(arg)) {
+				nextTokenMayBeObject = false;
+				let scale = null;
+				if (arg["font-scale"]) {
+					scale = context.parse(arg["font-scale"], 1, NumberType);
+					if (!scale) return null;
+				}
+				let font = null;
+				if (arg["text-font"]) {
+					font = context.parse(arg["text-font"], 1, array(StringType));
+					if (!font) return null;
+				}
+				let textColor = null;
+				if (arg["text-color"]) {
+					textColor = context.parse(arg["text-color"], 1, ColorType);
+					if (!textColor) return null;
+				}
+				let verticalAlign = null;
+				if (arg["vertical-align"]) {
+					if (typeof arg["vertical-align"] === "string" && !VERTICAL_ALIGN_OPTIONS.includes(arg["vertical-align"])) return context.error(`'vertical-align' must be one of: 'bottom', 'center', 'top' but found '${arg["vertical-align"]}' instead.`);
+					verticalAlign = context.parse(arg["vertical-align"], 1, StringType);
+					if (!verticalAlign) return null;
+				}
+				const lastExpression = sections[sections.length - 1];
+				lastExpression.scale = scale;
+				lastExpression.font = font;
+				lastExpression.textColor = textColor;
+				lastExpression.verticalAlign = verticalAlign;
+			} else {
+				const content = context.parse(args[i], 1, ValueType);
+				if (!content) return null;
+				const kind = content.type.kind;
+				if (kind !== "string" && kind !== "value" && kind !== "null" && kind !== "resolvedImage") return context.error("Formatted text type must be 'string', 'value', 'image' or 'null'.");
+				nextTokenMayBeObject = true;
+				sections.push({
+					content,
+					scale: null,
+					font: null,
+					textColor: null,
+					verticalAlign: null
+				});
+			}
+		}
+		return new FormatExpression(sections);
+	}
+	evaluate(ctx) {
+		const evaluateSection = (section) => {
+			const evaluatedContent = section.content.evaluate(ctx);
+			if (typeOf(evaluatedContent) === ResolvedImageType) return new FormattedSection("", evaluatedContent, null, null, null, section.verticalAlign ? section.verticalAlign.evaluate(ctx) : null);
+			return new FormattedSection(valueToString(evaluatedContent), null, section.scale ? section.scale.evaluate(ctx) : null, section.font ? section.font.evaluate(ctx).join(",") : null, section.textColor ? section.textColor.evaluate(ctx) : null, section.verticalAlign ? section.verticalAlign.evaluate(ctx) : null);
+		};
+		return new Formatted(this.sections.map(evaluateSection));
+	}
+	eachChild(fn) {
+		for (const section of this.sections) {
+			fn(section.content);
+			if (section.scale) fn(section.scale);
+			if (section.font) fn(section.font);
+			if (section.textColor) fn(section.textColor);
+			if (section.verticalAlign) fn(section.verticalAlign);
+		}
+	}
+	outputDefined() {
+		return false;
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/image.mjs
+var ImageExpression = class ImageExpression {
+	constructor(input) {
+		this.type = ResolvedImageType;
+		this.input = input;
+	}
+	static parse(args, context) {
+		if (args.length !== 2) return context.error("Expected two arguments.");
+		const name = context.parse(args[1], 1, StringType);
+		if (!name) return context.error("No image name provided.");
+		return new ImageExpression(name);
+	}
+	evaluate(ctx) {
+		const evaluatedImageName = this.input.evaluate(ctx);
+		const value = ResolvedImage.fromString(evaluatedImageName);
+		if (value && ctx.availableImages) value.available = ctx.availableImages.indexOf(evaluatedImageName) > -1;
+		return value;
+	}
+	eachChild(fn) {
+		fn(this.input);
+	}
+	outputDefined() {
+		return false;
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/length.mjs
+var Length = class Length {
+	constructor(input, key) {
+		this.input = input;
+		this.key = key;
+		this.type = NumberType;
+	}
+	static parse(args, context) {
+		if (args.length !== 2) return context.error(`Expected 1 argument, but found ${args.length - 1} instead.`);
+		const input = context.parse(args[1], 1);
+		if (!input) return null;
+		if (input.type.kind !== "array" && input.type.kind !== "string" && input.type.kind !== "value") return context.error(`Expected argument of type string or array, but found ${typeToString(input.type)} instead.`);
+		return new Length(input, context.key);
+	}
+	evaluate(ctx) {
+		const input = this.input.evaluate(ctx);
+		if (typeof input === "string") return [...input].length;
+		else if (Array.isArray(input)) return input.length;
+		else throw new RuntimeError(`Expected value to be of type string or array, but found ${typeToString(typeOf(input))} instead.`, this.key);
+	}
+	eachChild(fn) {
+		fn(this.input);
+	}
+	outputDefined() {
+		return false;
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/util/geojson.mjs
+/**
+* How deep positions are nested in the `coordinates` of each geometry type.
+*/
+var COORDINATES_DEPTH = {
+	Point: 0,
+	MultiPoint: 1,
+	LineString: 1,
+	MultiLineString: 2,
+	Polygon: 2,
+	MultiPolygon: 3
+};
+function areValidCoordinates(coordinates, depth) {
+	if (!Array.isArray(coordinates)) return false;
+	if (depth === 0) return coordinates.length >= 2 && coordinates.every((c) => typeof c === "number");
+	return coordinates.every((c) => areValidCoordinates(c, depth - 1));
+}
+/**
+* Checks that an untrusted value is a geometry whose `coordinates` have the structure its `type` requires.
+* @param geometry - the value to check
+* @returns true if the value is a well-formed geometry. Geometry collections are not supported.
+*/
+function isSimpleGeometry(geometry) {
+	if (typeof geometry !== "object" || geometry === null) return false;
+	const { type, coordinates } = geometry;
+	return typeof type === "string" && Object.keys(COORDINATES_DEPTH).includes(type) && areValidCoordinates(coordinates, COORDINATES_DEPTH[type]);
+}
+/**
+* Extracts the geometries of an untrusted value that is expected to be GeoJSON.
+* Unlocated features (having a `null` geometry) and geometry collections are skipped.
+* @param geojson - the value to extract geometries from
+* @returns the geometries, or null if the value isn't well-formed GeoJSON
+*/
+function getSimpleGeometries(geojson) {
+	if (typeof geojson !== "object" || geojson === null) return null;
+	const { type, geometry, features } = geojson;
+	let candidates;
+	if (type === "FeatureCollection") {
+		if (!Array.isArray(features)) return null;
+		candidates = [];
+		for (const feature of features) {
+			if (typeof feature !== "object" || feature === null) return null;
+			if (feature.geometry !== null) candidates.push(feature.geometry);
+		}
+	} else if (type === "Feature") candidates = [geometry];
+	else return isSimpleGeometry(geojson) ? [geojson] : null;
+	const geometries = [];
+	for (const candidate of candidates) if (isSimpleGeometry(candidate)) geometries.push(candidate);
+	else if (candidate?.type !== "GeometryCollection") return null;
+	return geometries;
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/util/geometry_util.mjs
+var EXTENT = 8192;
+function getTileCoordinates(p, canonical) {
+	const x = mercatorXfromLng(p[0]);
+	const y = mercatorYfromLat(p[1]);
+	const tilesAtZoom = Math.pow(2, canonical.z);
+	return [Math.round(x * tilesAtZoom * EXTENT), Math.round(y * tilesAtZoom * EXTENT)];
+}
+function getLngLatFromTileCoord(coord, canonical) {
+	const tilesAtZoom = Math.pow(2, canonical.z);
+	const x = (coord[0] / EXTENT + canonical.x) / tilesAtZoom;
+	const y = (coord[1] / EXTENT + canonical.y) / tilesAtZoom;
+	return [lngFromMercatorXfromLng(x), latFromMercatorY(y)];
+}
+function mercatorXfromLng(lng) {
+	return (180 + lng) / 360;
+}
+function lngFromMercatorXfromLng(mercatorX) {
+	return mercatorX * 360 - 180;
+}
+function mercatorYfromLat(lat) {
+	return (180 - 180 / Math.PI * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))) / 360;
+}
+function latFromMercatorY(mercatorY) {
+	return 360 / Math.PI * Math.atan(Math.exp((180 - mercatorY * 360) * Math.PI / 180)) - 90;
+}
+function updateBBox(bbox, coord) {
+	bbox[0] = Math.min(bbox[0], coord[0]);
+	bbox[1] = Math.min(bbox[1], coord[1]);
+	bbox[2] = Math.max(bbox[2], coord[0]);
+	bbox[3] = Math.max(bbox[3], coord[1]);
+}
+function boxWithinBox(bbox1, bbox2) {
+	if (bbox1[0] <= bbox2[0]) return false;
+	if (bbox1[2] >= bbox2[2]) return false;
+	if (bbox1[1] <= bbox2[1]) return false;
+	if (bbox1[3] >= bbox2[3]) return false;
+	return true;
+}
+function rayIntersect(p, p1, p2) {
+	return p1[1] > p[1] !== p2[1] > p[1] && p[0] < (p2[0] - p1[0]) * (p[1] - p1[1]) / (p2[1] - p1[1]) + p1[0];
+}
+function pointOnBoundary(p, p1, p2) {
+	const x1 = p[0] - p1[0];
+	const y1 = p[1] - p1[1];
+	const x2 = p[0] - p2[0];
+	const y2 = p[1] - p2[1];
+	return x1 * y2 - x2 * y1 === 0 && x1 * x2 <= 0 && y1 * y2 <= 0;
+}
+function segmentIntersectSegment(a, b, c, d) {
+	const vectorP = [b[0] - a[0], b[1] - a[1]];
+	if (perp([d[0] - c[0], d[1] - c[1]], vectorP) === 0) return false;
+	if (twoSided(a, b, c, d) && twoSided(c, d, a, b)) return true;
+	return false;
+}
+function lineIntersectPolygon(p1, p2, polygon) {
+	for (const ring of polygon) for (let j = 0; j < ring.length - 1; ++j) if (segmentIntersectSegment(p1, p2, ring[j], ring[j + 1])) return true;
+	return false;
+}
+function pointWithinPolygon(point, rings, trueIfOnBoundary = false) {
+	let inside = false;
+	for (const ring of rings) for (let j = 0; j < ring.length - 1; j++) {
+		if (pointOnBoundary(point, ring[j], ring[j + 1])) return trueIfOnBoundary;
+		if (rayIntersect(point, ring[j], ring[j + 1])) inside = !inside;
+	}
+	return inside;
+}
+function pointWithinPolygons(point, polygons) {
+	for (const polygon of polygons) if (pointWithinPolygon(point, polygon)) return true;
+	return false;
+}
+function lineStringWithinPolygon(line, polygon) {
+	for (const point of line) if (!pointWithinPolygon(point, polygon)) return false;
+	for (let i = 0; i < line.length - 1; ++i) if (lineIntersectPolygon(line[i], line[i + 1], polygon)) return false;
+	return true;
+}
+function lineStringWithinPolygons(line, polygons) {
+	for (const polygon of polygons) if (lineStringWithinPolygon(line, polygon)) return true;
+	return false;
+}
+function perp(v1, v2) {
+	return v1[0] * v2[1] - v1[1] * v2[0];
+}
+function twoSided(p1, p2, q1, q2) {
+	const x1 = p1[0] - q1[0];
+	const y1 = p1[1] - q1[1];
+	const x2 = p2[0] - q1[0];
+	const y2 = p2[1] - q1[1];
+	const x3 = q2[0] - q1[0];
+	const y3 = q2[1] - q1[1];
+	const det1 = x1 * y3 - x3 * y1;
+	const det2 = x2 * y3 - x3 * y2;
+	if (det1 > 0 && det2 < 0 || det1 < 0 && det2 > 0) return true;
+	return false;
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/within.mjs
+function getTilePolygon(coordinates, bbox, canonical) {
+	const polygon = [];
+	for (let i = 0; i < coordinates.length; i++) {
+		const ring = [];
+		for (let j = 0; j < coordinates[i].length; j++) {
+			const coord = getTileCoordinates(coordinates[i][j], canonical);
+			updateBBox(bbox, coord);
+			ring.push(coord);
+		}
+		polygon.push(ring);
+	}
+	return polygon;
+}
+function getTilePolygons(coordinates, bbox, canonical) {
+	const polygons = [];
+	for (let i = 0; i < coordinates.length; i++) {
+		const polygon = getTilePolygon(coordinates[i], bbox, canonical);
+		polygons.push(polygon);
+	}
+	return polygons;
+}
+function updatePoint(p, bbox, polyBBox, worldSize) {
+	if (p[0] < polyBBox[0] || p[0] > polyBBox[2]) {
+		const halfWorldSize = worldSize * .5;
+		let shift = p[0] - polyBBox[0] > halfWorldSize ? -worldSize : polyBBox[0] - p[0] > halfWorldSize ? worldSize : 0;
+		if (shift === 0) shift = p[0] - polyBBox[2] > halfWorldSize ? -worldSize : polyBBox[2] - p[0] > halfWorldSize ? worldSize : 0;
+		p[0] += shift;
+	}
+	updateBBox(bbox, p);
+}
+function resetBBox(bbox) {
+	bbox[0] = bbox[1] = Infinity;
+	bbox[2] = bbox[3] = -Infinity;
+}
+function getTilePoints(geometry, pointBBox, polyBBox, canonical) {
+	const worldSize = Math.pow(2, canonical.z) * EXTENT;
+	const shifts = [canonical.x * EXTENT, canonical.y * EXTENT];
+	const tilePoints = [];
+	for (const points of geometry) for (const point of points) {
+		const p = [point.x + shifts[0], point.y + shifts[1]];
+		updatePoint(p, pointBBox, polyBBox, worldSize);
+		tilePoints.push(p);
+	}
+	return tilePoints;
+}
+function getTileLines(geometry, lineBBox, polyBBox, canonical) {
+	const worldSize = Math.pow(2, canonical.z) * EXTENT;
+	const shifts = [canonical.x * EXTENT, canonical.y * EXTENT];
+	const tileLines = [];
+	for (const line of geometry) {
+		const tileLine = [];
+		for (const point of line) {
+			const p = [point.x + shifts[0], point.y + shifts[1]];
+			updateBBox(lineBBox, p);
+			tileLine.push(p);
+		}
+		tileLines.push(tileLine);
+	}
+	if (lineBBox[2] - lineBBox[0] <= worldSize / 2) {
+		resetBBox(lineBBox);
+		for (const line of tileLines) for (const p of line) updatePoint(p, lineBBox, polyBBox, worldSize);
+	}
+	return tileLines;
+}
+function pointsWithinPolygons(ctx, polygonGeometry) {
+	const pointBBox = [
+		Infinity,
+		Infinity,
+		-Infinity,
+		-Infinity
+	];
+	const polyBBox = [
+		Infinity,
+		Infinity,
+		-Infinity,
+		-Infinity
+	];
+	const canonical = ctx.canonicalID();
+	if (polygonGeometry.type === "Polygon") {
+		const tilePolygon = getTilePolygon(polygonGeometry.coordinates, polyBBox, canonical);
+		const tilePoints = getTilePoints(ctx.geometry(), pointBBox, polyBBox, canonical);
+		if (!boxWithinBox(pointBBox, polyBBox)) return false;
+		for (const point of tilePoints) if (!pointWithinPolygon(point, tilePolygon)) return false;
+	}
+	if (polygonGeometry.type === "MultiPolygon") {
+		const tilePolygons = getTilePolygons(polygonGeometry.coordinates, polyBBox, canonical);
+		const tilePoints = getTilePoints(ctx.geometry(), pointBBox, polyBBox, canonical);
+		if (!boxWithinBox(pointBBox, polyBBox)) return false;
+		for (const point of tilePoints) if (!pointWithinPolygons(point, tilePolygons)) return false;
+	}
+	return true;
+}
+function linesWithinPolygons(ctx, polygonGeometry) {
+	const lineBBox = [
+		Infinity,
+		Infinity,
+		-Infinity,
+		-Infinity
+	];
+	const polyBBox = [
+		Infinity,
+		Infinity,
+		-Infinity,
+		-Infinity
+	];
+	const canonical = ctx.canonicalID();
+	if (polygonGeometry.type === "Polygon") {
+		const tilePolygon = getTilePolygon(polygonGeometry.coordinates, polyBBox, canonical);
+		const tileLines = getTileLines(ctx.geometry(), lineBBox, polyBBox, canonical);
+		if (!boxWithinBox(lineBBox, polyBBox)) return false;
+		for (const line of tileLines) if (!lineStringWithinPolygon(line, tilePolygon)) return false;
+	}
+	if (polygonGeometry.type === "MultiPolygon") {
+		const tilePolygons = getTilePolygons(polygonGeometry.coordinates, polyBBox, canonical);
+		const tileLines = getTileLines(ctx.geometry(), lineBBox, polyBBox, canonical);
+		if (!boxWithinBox(lineBBox, polyBBox)) return false;
+		for (const line of tileLines) if (!lineStringWithinPolygons(line, tilePolygons)) return false;
+	}
+	return true;
+}
+var Within = class Within {
+	constructor(geojson, geometries) {
+		this.type = BooleanType;
+		this.geojson = geojson;
+		this.geometries = geometries;
+	}
+	static parse(args, context) {
+		if (args.length !== 2) return context.error(`'within' expression requires exactly one argument, but found ${args.length - 1} instead.`);
+		const geometries = isValue(args[1]) ? getSimpleGeometries(args[1]) : null;
+		if (geometries) {
+			const geojson = args[1];
+			if (geojson.type === "FeatureCollection") {
+				const polygonsCoords = [];
+				for (const { type, coordinates } of geometries) {
+					if (type === "Polygon") polygonsCoords.push(coordinates);
+					if (type === "MultiPolygon") polygonsCoords.push(...coordinates);
+				}
+				if (polygonsCoords.length) return new Within(geojson, {
+					type: "MultiPolygon",
+					coordinates: polygonsCoords
+				});
+			} else {
+				const geometry = geometries[0];
+				if (geometry?.type === "Polygon" || geometry?.type === "MultiPolygon") return new Within(geojson, geometry);
+			}
+		}
+		return context.error("'within' expression requires valid geojson object that contains polygon geometry type.");
+	}
+	evaluate(ctx) {
+		if (ctx.geometry() != null && ctx.canonicalID() != null) {
+			if (ctx.geometryType() === "Point") return pointsWithinPolygons(ctx, this.geometries);
+			else if (ctx.geometryType() === "LineString") return linesWithinPolygons(ctx, this.geometries);
+		}
+		return false;
+	}
+	eachChild() {}
+	outputDefined() {
+		return true;
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/node_modules/tinyqueue/index.mjs
+var TinyQueue = class {
+	constructor(data = [], compare = (a, b) => a < b ? -1 : a > b ? 1 : 0) {
+		this.data = data;
+		this.length = this.data.length;
+		this.compare = compare;
+		if (this.length > 0) for (let i = (this.length >> 1) - 1; i >= 0; i--) this._down(i);
+	}
+	push(item) {
+		this.data.push(item);
+		this._up(this.length++);
+	}
+	pop() {
+		if (this.length === 0) return void 0;
+		const top = this.data[0];
+		const bottom = this.data.pop();
+		if (--this.length > 0) {
+			this.data[0] = bottom;
+			this._down(0);
+		}
+		return top;
+	}
+	peek() {
+		return this.data[0];
+	}
+	_up(pos) {
+		const { data, compare } = this;
+		const item = data[pos];
+		while (pos > 0) {
+			const parent = pos - 1 >> 1;
+			const current = data[parent];
+			if (compare(item, current) >= 0) break;
+			data[pos] = current;
+			pos = parent;
+		}
+		data[pos] = item;
+	}
+	_down(pos) {
+		const { data, compare } = this;
+		const halfLength = this.length >> 1;
+		const item = data[pos];
+		while (pos < halfLength) {
+			let bestChild = (pos << 1) + 1;
+			const right = bestChild + 1;
+			if (right < this.length && compare(data[right], data[bestChild]) < 0) bestChild = right;
+			if (compare(data[bestChild], item) >= 0) break;
+			data[pos] = data[bestChild];
+			pos = bestChild;
+		}
+		data[pos] = item;
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/node_modules/quickselect/index.mjs
+/**
+* Rearranges items so that all items in the [left, k] are the smallest.
+* The k-th element will have the (k - left + 1)-th smallest value in [left, right].
+*
+* @template T
+* @param {T[]} arr the array to partially sort (in place)
+* @param {number} k middle index for partial sorting (as defined above)
+* @param {number} [left=0] left index of the range to sort
+* @param {number} [right=arr.length-1] right index
+* @param {(a: T, b: T) => number} [compare = (a, b) => a - b] compare function
+*/
+function quickselect(arr, k, left = 0, right = arr.length - 1, compare = defaultCompare) {
+	while (right > left) {
+		if (right - left > 600) {
+			const n = right - left + 1;
+			const m = k - left + 1;
+			const z = Math.log(n);
+			const s = .5 * Math.exp(2 * z / 3);
+			const sd = .5 * Math.sqrt(z * s * (n - s) / n) * (m - n / 2 < 0 ? -1 : 1);
+			quickselect(arr, k, Math.max(left, Math.floor(k - m * s / n + sd)), Math.min(right, Math.floor(k + (n - m) * s / n + sd)), compare);
+		}
+		const t = arr[k];
+		let i = left;
+		/** @type {number} */
+		let j = right;
+		swap(arr, left, k);
+		if (compare(arr[right], t) > 0) swap(arr, left, right);
+		while (i < j) {
+			swap(arr, i, j);
+			i++;
+			j--;
+			while (compare(arr[i], t) < 0) i++;
+			while (compare(arr[j], t) > 0) j--;
+		}
+		if (compare(arr[left], t) === 0) swap(arr, left, j);
+		else {
+			j++;
+			swap(arr, j, right);
+		}
+		if (j <= k) left = j + 1;
+		if (k <= j) right = j - 1;
+	}
+}
+/**
+* @template T
+* @param {T[]} arr
+* @param {number} i
+* @param {number} j
+*/
+function swap(arr, i, j) {
+	const tmp = arr[i];
+	arr[i] = arr[j];
+	arr[j] = tmp;
+}
+/**
+* @template T
+* @param {T} a
+* @param {T} b
+* @returns {number}
+*/
+function defaultCompare(a, b) {
+	return a < b ? -1 : a > b ? 1 : 0;
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/util/classify_rings.mjs
+/**
+* Classifies an array of rings into polygons with outer rings and holes
+* @param rings - the rings to classify
+* @param maxRings - the maximum number of rings to include in a polygon, use 0 to include all rings
+* @returns an array of polygons with internal rings as holes
+*/
+function classifyRings(rings, maxRings) {
+	if (rings.length <= 1) return [rings];
+	const polygons = [];
+	let polygon;
+	let ccw;
+	for (const ring of rings) {
+		const area = calculateSignedArea(ring);
+		if (area === 0) continue;
+		ring.area = Math.abs(area);
+		if (ccw === void 0) ccw = area < 0;
+		if (ccw === area < 0) {
+			if (polygon) polygons.push(polygon);
+			polygon = [ring];
+		} else polygon.push(ring);
+	}
+	if (polygon) polygons.push(polygon);
+	if (maxRings > 1) for (let j = 0; j < polygons.length; j++) {
+		if (polygons[j].length <= maxRings) continue;
+		quickselect(polygons[j], maxRings, 1, polygons[j].length - 1, compareAreas);
+		polygons[j] = polygons[j].slice(0, maxRings);
+	}
+	return polygons;
+}
+function compareAreas(a, b) {
+	return b.area - a.area;
+}
+/**
+* Returns the signed area for the polygon ring.  Positive areas are exterior rings and
+* have a clockwise winding.  Negative areas are interior rings and have a counter clockwise
+* ordering.
+*
+* @param ring - Exterior or interior ring
+* @returns Signed area
+*/
+function calculateSignedArea(ring) {
+	let sum = 0;
+	for (let i = 0, len = ring.length, j = len - 1, p1, p2; i < len; j = i++) {
+		p1 = ring[i];
+		p2 = ring[j];
+		sum += (p2.x - p1.x) * (p1.y + p2.y);
+	}
+	return sum;
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/util/cheap_ruler.mjs
+var RE = 6378.137;
+var E2 = .0066943799901413165;
+var RAD = Math.PI / 180;
+var CheapRuler = class {
+	constructor(lat) {
+		const m = RAD * RE * 1e3;
+		const coslat = Math.cos(lat * RAD);
+		const w2 = 1 / (1 - E2 * (1 - coslat * coslat));
+		const w = Math.sqrt(w2);
+		this.kx = m * w * coslat;
+		this.ky = m * w * w2 * .9933056200098587;
+	}
+	/**
+	* Given two points of the form [longitude, latitude], returns the distance.
+	*
+	* @param a - point [longitude, latitude]
+	* @param b - point [longitude, latitude]
+	* @returns distance
+	* @example
+	* const distance = ruler.distance([30.5, 50.5], [30.51, 50.49]);
+	* //=distance
+	*/
+	distance(a, b) {
+		const dx = this.wrap(a[0] - b[0]) * this.kx;
+		const dy = (a[1] - b[1]) * this.ky;
+		return Math.sqrt(dx * dx + dy * dy);
+	}
+	/**
+	* Returns an object of the form {point, index, t}, where point is closest point on the line
+	* from the given point, index is the start index of the segment with the closest point,
+	* and t is a parameter from 0 to 1 that indicates where the closest point is on that segment.
+	*
+	* @param line - an array of points that form the line
+	* @param p - point [longitude, latitude]
+	* @returns the nearest point, its index in the array and the proportion along the line
+	* @example
+	* const point = ruler.pointOnLine(line, [-67.04, 50.5]).point;
+	* //=point
+	*/
+	pointOnLine(line, p) {
+		let minDist = Infinity;
+		let minX, minY, minI, minT;
+		for (let i = 0; i < line.length - 1; i++) {
+			let x = line[i][0];
+			let y = line[i][1];
+			let dx = this.wrap(line[i + 1][0] - x) * this.kx;
+			let dy = (line[i + 1][1] - y) * this.ky;
+			let t = 0;
+			if (dx !== 0 || dy !== 0) {
+				t = (this.wrap(p[0] - x) * this.kx * dx + (p[1] - y) * this.ky * dy) / (dx * dx + dy * dy);
+				if (t > 1) {
+					x = line[i + 1][0];
+					y = line[i + 1][1];
+				} else if (t > 0) {
+					x += dx / this.kx * t;
+					y += dy / this.ky * t;
+				}
+			}
+			dx = this.wrap(p[0] - x) * this.kx;
+			dy = (p[1] - y) * this.ky;
+			const sqDist = dx * dx + dy * dy;
+			if (sqDist < minDist) {
+				minDist = sqDist;
+				minX = x;
+				minY = y;
+				minI = i;
+				minT = t;
+			}
+		}
+		return {
+			point: [minX, minY],
+			index: minI,
+			t: Math.max(0, Math.min(1, minT))
+		};
+	}
+	wrap(deg) {
+		while (deg < -180) deg += 360;
+		while (deg > 180) deg -= 360;
+		return deg;
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/distance.mjs
+var MinPointsSize = 100;
+var MinLinePointsSize = 50;
+function compareDistPair(a, b) {
+	return b[0] - a[0];
+}
+function getRangeSize(range) {
+	return range[1] - range[0] + 1;
+}
+function isRangeSafe(range, threshold) {
+	return range[1] >= range[0] && range[1] < threshold;
+}
+function splitRange(range, isLine) {
+	if (range[0] > range[1]) return [null, null];
+	const size = getRangeSize(range);
+	if (isLine) {
+		if (size === 2) return [range, null];
+		const size1 = Math.floor(size / 2);
+		return [[range[0], range[0] + size1], [range[0] + size1, range[1]]];
+	}
+	if (size === 1) return [range, null];
+	const size1 = Math.floor(size / 2) - 1;
+	return [[range[0], range[0] + size1], [range[0] + size1 + 1, range[1]]];
+}
+function getBBox(coords, range) {
+	if (!isRangeSafe(range, coords.length)) return [
+		Infinity,
+		Infinity,
+		-Infinity,
+		-Infinity
+	];
+	const bbox = [
+		Infinity,
+		Infinity,
+		-Infinity,
+		-Infinity
+	];
+	for (let i = range[0]; i <= range[1]; ++i) updateBBox(bbox, coords[i]);
+	return bbox;
+}
+function getPolygonBBox(polygon) {
+	const bbox = [
+		Infinity,
+		Infinity,
+		-Infinity,
+		-Infinity
+	];
+	for (const ring of polygon) for (const coord of ring) updateBBox(bbox, coord);
+	return bbox;
+}
+function isValidBBox(bbox) {
+	return bbox[0] !== -Infinity && bbox[1] !== -Infinity && bbox[2] !== Infinity && bbox[3] !== Infinity;
+}
+function bboxToBBoxDistance(bbox1, bbox2, ruler) {
+	if (!isValidBBox(bbox1) || !isValidBBox(bbox2)) return NaN;
+	let dx = 0;
+	let dy = 0;
+	if (bbox1[2] < bbox2[0]) dx = bbox2[0] - bbox1[2];
+	if (bbox1[0] > bbox2[2]) dx = bbox1[0] - bbox2[2];
+	if (bbox1[1] > bbox2[3]) dy = bbox1[1] - bbox2[3];
+	if (bbox1[3] < bbox2[1]) dy = bbox2[1] - bbox1[3];
+	return ruler.distance([0, 0], [dx, dy]);
+}
+function pointToLineDistance(point, line, ruler) {
+	const nearestPoint = ruler.pointOnLine(line, point);
+	return ruler.distance(point, nearestPoint.point);
+}
+function segmentToSegmentDistance(p1, p2, q1, q2, ruler) {
+	const dist1 = Math.min(pointToLineDistance(p1, [q1, q2], ruler), pointToLineDistance(p2, [q1, q2], ruler));
+	const dist2 = Math.min(pointToLineDistance(q1, [p1, p2], ruler), pointToLineDistance(q2, [p1, p2], ruler));
+	return Math.min(dist1, dist2);
+}
+function lineToLineDistance(line1, range1, line2, range2, ruler) {
+	if (!(isRangeSafe(range1, line1.length) && isRangeSafe(range2, line2.length))) return Infinity;
+	let dist = Infinity;
+	for (let i = range1[0]; i < range1[1]; ++i) {
+		const p1 = line1[i];
+		const p2 = line1[i + 1];
+		for (let j = range2[0]; j < range2[1]; ++j) {
+			const q1 = line2[j];
+			const q2 = line2[j + 1];
+			if (segmentIntersectSegment(p1, p2, q1, q2)) return 0;
+			dist = Math.min(dist, segmentToSegmentDistance(p1, p2, q1, q2, ruler));
+		}
+	}
+	return dist;
+}
+function pointsToPointsDistance(points1, range1, points2, range2, ruler) {
+	if (!(isRangeSafe(range1, points1.length) && isRangeSafe(range2, points2.length))) return NaN;
+	let dist = Infinity;
+	for (let i = range1[0]; i <= range1[1]; ++i) for (let j = range2[0]; j <= range2[1]; ++j) {
+		dist = Math.min(dist, ruler.distance(points1[i], points2[j]));
+		if (dist === 0) return dist;
+	}
+	return dist;
+}
+function pointToPolygonDistance(point, polygon, ruler) {
+	if (pointWithinPolygon(point, polygon, true)) return 0;
+	let dist = Infinity;
+	for (const ring of polygon) {
+		const front = ring[0];
+		const back = ring[ring.length - 1];
+		if (front !== back) {
+			dist = Math.min(dist, pointToLineDistance(point, [back, front], ruler));
+			if (dist === 0) return dist;
+		}
+		const nearestPoint = ruler.pointOnLine(ring, point);
+		dist = Math.min(dist, ruler.distance(point, nearestPoint.point));
+		if (dist === 0) return dist;
+	}
+	return dist;
+}
+function lineToPolygonDistance(line, range, polygon, ruler) {
+	if (!isRangeSafe(range, line.length)) return NaN;
+	for (let i = range[0]; i <= range[1]; ++i) if (pointWithinPolygon(line[i], polygon, true)) return 0;
+	let dist = Infinity;
+	for (let i = range[0]; i < range[1]; ++i) {
+		const p1 = line[i];
+		const p2 = line[i + 1];
+		for (const ring of polygon) for (let j = 0, len = ring.length, k = len - 1; j < len; k = j++) {
+			const q1 = ring[k];
+			const q2 = ring[j];
+			if (segmentIntersectSegment(p1, p2, q1, q2)) return 0;
+			dist = Math.min(dist, segmentToSegmentDistance(p1, p2, q1, q2, ruler));
+		}
+	}
+	return dist;
+}
+function polygonIntersect(poly1, poly2) {
+	for (const ring of poly1) for (const point of ring) if (pointWithinPolygon(point, poly2, true)) return true;
+	return false;
+}
+function polygonToPolygonDistance(polygon1, polygon2, ruler, currentMiniDist = Infinity) {
+	const bbox1 = getPolygonBBox(polygon1);
+	const bbox2 = getPolygonBBox(polygon2);
+	if (currentMiniDist !== Infinity && bboxToBBoxDistance(bbox1, bbox2, ruler) >= currentMiniDist) return currentMiniDist;
+	if (boxWithinBox(bbox1, bbox2)) {
+		if (polygonIntersect(polygon1, polygon2)) return 0;
+	} else if (polygonIntersect(polygon2, polygon1)) return 0;
+	let dist = Infinity;
+	for (const ring1 of polygon1) for (let i = 0, len1 = ring1.length, l = len1 - 1; i < len1; l = i++) {
+		const p1 = ring1[l];
+		const p2 = ring1[i];
+		for (const ring2 of polygon2) for (let j = 0, len2 = ring2.length, k = len2 - 1; j < len2; k = j++) {
+			const q1 = ring2[k];
+			const q2 = ring2[j];
+			if (segmentIntersectSegment(p1, p2, q1, q2)) return 0;
+			dist = Math.min(dist, segmentToSegmentDistance(p1, p2, q1, q2, ruler));
+		}
+	}
+	return dist;
+}
+function updateQueue(distQueue, miniDist, ruler, points, polyBBox, rangeA) {
+	if (!rangeA) return;
+	const tempDist = bboxToBBoxDistance(getBBox(points, rangeA), polyBBox, ruler);
+	if (tempDist < miniDist) distQueue.push([
+		tempDist,
+		rangeA,
+		[0, 0]
+	]);
+}
+function updateQueueTwoSets(distQueue, miniDist, ruler, pointSet1, pointSet2, range1, range2) {
+	if (!range1 || !range2) return;
+	const tempDist = bboxToBBoxDistance(getBBox(pointSet1, range1), getBBox(pointSet2, range2), ruler);
+	if (tempDist < miniDist) distQueue.push([
+		tempDist,
+		range1,
+		range2
+	]);
+}
+function pointsToPolygonDistance(points, isLine, polygon, ruler, currentMiniDist = Infinity) {
+	let miniDist = Math.min(ruler.distance(points[0], polygon[0][0]), currentMiniDist);
+	if (miniDist === 0) return miniDist;
+	const distQueue = new TinyQueue([[
+		0,
+		[0, points.length - 1],
+		[0, 0]
+	]], compareDistPair);
+	const polyBBox = getPolygonBBox(polygon);
+	while (distQueue.length > 0) {
+		const distPair = distQueue.pop();
+		if (distPair[0] >= miniDist) continue;
+		const range = distPair[1];
+		const threshold = isLine ? MinLinePointsSize : MinPointsSize;
+		if (getRangeSize(range) <= threshold) {
+			if (!isRangeSafe(range, points.length)) return NaN;
+			if (isLine) {
+				const tempDist = lineToPolygonDistance(points, range, polygon, ruler);
+				if (isNaN(tempDist) || tempDist === 0) return tempDist;
+				miniDist = Math.min(miniDist, tempDist);
+			} else for (let i = range[0]; i <= range[1]; ++i) {
+				const tempDist = pointToPolygonDistance(points[i], polygon, ruler);
+				miniDist = Math.min(miniDist, tempDist);
+				if (miniDist === 0) return 0;
+			}
+		} else {
+			const newRangesA = splitRange(range, isLine);
+			updateQueue(distQueue, miniDist, ruler, points, polyBBox, newRangesA[0]);
+			updateQueue(distQueue, miniDist, ruler, points, polyBBox, newRangesA[1]);
+		}
+	}
+	return miniDist;
+}
+function pointSetToPointSetDistance(pointSet1, isLine1, pointSet2, isLine2, ruler, currentMiniDist = Infinity) {
+	let miniDist = Math.min(currentMiniDist, ruler.distance(pointSet1[0], pointSet2[0]));
+	if (miniDist === 0) return miniDist;
+	const distQueue = new TinyQueue([[
+		0,
+		[0, pointSet1.length - 1],
+		[0, pointSet2.length - 1]
+	]], compareDistPair);
+	while (distQueue.length > 0) {
+		const distPair = distQueue.pop();
+		if (distPair[0] >= miniDist) continue;
+		const rangeA = distPair[1];
+		const rangeB = distPair[2];
+		const threshold1 = isLine1 ? MinLinePointsSize : MinPointsSize;
+		const threshold2 = isLine2 ? MinLinePointsSize : MinPointsSize;
+		if (getRangeSize(rangeA) <= threshold1 && getRangeSize(rangeB) <= threshold2) {
+			if (!isRangeSafe(rangeA, pointSet1.length) && isRangeSafe(rangeB, pointSet2.length)) return NaN;
+			let tempDist;
+			if (isLine1 && isLine2) {
+				tempDist = lineToLineDistance(pointSet1, rangeA, pointSet2, rangeB, ruler);
+				miniDist = Math.min(miniDist, tempDist);
+			} else if (isLine1 && !isLine2) {
+				const sublibe = pointSet1.slice(rangeA[0], rangeA[1] + 1);
+				for (let i = rangeB[0]; i <= rangeB[1]; ++i) {
+					tempDist = pointToLineDistance(pointSet2[i], sublibe, ruler);
+					miniDist = Math.min(miniDist, tempDist);
+					if (miniDist === 0) return miniDist;
+				}
+			} else if (!isLine1 && isLine2) {
+				const sublibe = pointSet2.slice(rangeB[0], rangeB[1] + 1);
+				for (let i = rangeA[0]; i <= rangeA[1]; ++i) {
+					tempDist = pointToLineDistance(pointSet1[i], sublibe, ruler);
+					miniDist = Math.min(miniDist, tempDist);
+					if (miniDist === 0) return miniDist;
+				}
+			} else {
+				tempDist = pointsToPointsDistance(pointSet1, rangeA, pointSet2, rangeB, ruler);
+				miniDist = Math.min(miniDist, tempDist);
+			}
+		} else {
+			const newRangesA = splitRange(rangeA, isLine1);
+			const newRangesB = splitRange(rangeB, isLine2);
+			updateQueueTwoSets(distQueue, miniDist, ruler, pointSet1, pointSet2, newRangesA[0], newRangesB[0]);
+			updateQueueTwoSets(distQueue, miniDist, ruler, pointSet1, pointSet2, newRangesA[0], newRangesB[1]);
+			updateQueueTwoSets(distQueue, miniDist, ruler, pointSet1, pointSet2, newRangesA[1], newRangesB[0]);
+			updateQueueTwoSets(distQueue, miniDist, ruler, pointSet1, pointSet2, newRangesA[1], newRangesB[1]);
+		}
+	}
+	return miniDist;
+}
+function pointToGeometryDistance(ctx, geometries) {
+	const tilePoints = ctx.geometry();
+	const pointPosition = tilePoints.flat().map((p) => getLngLatFromTileCoord([p.x, p.y], ctx.canonical));
+	if (tilePoints.length === 0) return NaN;
+	const ruler = new CheapRuler(pointPosition[0][1]);
+	let dist = Infinity;
+	for (const geometry of geometries) {
+		switch (geometry.type) {
+			case "Point":
+				dist = Math.min(dist, pointSetToPointSetDistance(pointPosition, false, [geometry.coordinates], false, ruler, dist));
+				break;
+			case "LineString":
+				dist = Math.min(dist, pointSetToPointSetDistance(pointPosition, false, geometry.coordinates, true, ruler, dist));
+				break;
+			case "Polygon": dist = Math.min(dist, pointsToPolygonDistance(pointPosition, false, geometry.coordinates, ruler, dist));
+		}
+		if (dist === 0) return dist;
+	}
+	return dist;
+}
+function lineStringToGeometryDistance(ctx, geometries) {
+	const tileLine = ctx.geometry();
+	const linePositions = tileLine.flat().map((p) => getLngLatFromTileCoord([p.x, p.y], ctx.canonical));
+	if (tileLine.length === 0) return NaN;
+	const ruler = new CheapRuler(linePositions[0][1]);
+	let dist = Infinity;
+	for (const geometry of geometries) {
+		switch (geometry.type) {
+			case "Point":
+				dist = Math.min(dist, pointSetToPointSetDistance(linePositions, true, [geometry.coordinates], false, ruler, dist));
+				break;
+			case "LineString":
+				dist = Math.min(dist, pointSetToPointSetDistance(linePositions, true, geometry.coordinates, true, ruler, dist));
+				break;
+			case "Polygon": dist = Math.min(dist, pointsToPolygonDistance(linePositions, true, geometry.coordinates, ruler, dist));
+		}
+		if (dist === 0) return dist;
+	}
+	return dist;
+}
+function polygonToGeometryDistance(ctx, geometries) {
+	const tilePolygon = ctx.geometry();
+	if (tilePolygon.length === 0 || tilePolygon[0].length === 0) return NaN;
+	const polygons = classifyRings(tilePolygon, 0).map((polygon) => {
+		return polygon.map((ring) => {
+			return ring.map((p) => getLngLatFromTileCoord([p.x, p.y], ctx.canonical));
+		});
+	});
+	const ruler = new CheapRuler(polygons[0][0][0][1]);
+	let dist = Infinity;
+	for (const geometry of geometries) for (const polygon of polygons) {
+		switch (geometry.type) {
+			case "Point":
+				dist = Math.min(dist, pointsToPolygonDistance([geometry.coordinates], false, polygon, ruler, dist));
+				break;
+			case "LineString":
+				dist = Math.min(dist, pointsToPolygonDistance(geometry.coordinates, true, polygon, ruler, dist));
+				break;
+			case "Polygon": dist = Math.min(dist, polygonToPolygonDistance(polygon, geometry.coordinates, ruler, dist));
+		}
+		if (dist === 0) return dist;
+	}
+	return dist;
+}
+function toSimpleGeometry(geometry) {
+	if (geometry.type === "MultiPolygon") return geometry.coordinates.map((polygon) => {
+		return {
+			type: "Polygon",
+			coordinates: polygon
+		};
+	});
+	if (geometry.type === "MultiLineString") return geometry.coordinates.map((lineString) => {
+		return {
+			type: "LineString",
+			coordinates: lineString
+		};
+	});
+	if (geometry.type === "MultiPoint") return geometry.coordinates.map((point) => {
+		return {
+			type: "Point",
+			coordinates: point
+		};
+	});
+	return [geometry];
+}
+var Distance = class Distance {
+	constructor(geojson, geometries) {
+		this.type = NumberType;
+		this.geojson = geojson;
+		this.geometries = geometries;
+	}
+	static parse(args, context) {
+		if (args.length !== 2) return context.error(`'distance' expression requires exactly one argument, but found ${args.length - 1} instead.`);
+		const geometries = isValue(args[1]) ? getSimpleGeometries(args[1]) : null;
+		if (geometries) return new Distance(args[1], geometries.flatMap((geometry) => toSimpleGeometry(geometry)));
+		return context.error("'distance' expression requires valid geojson object that contains polygon geometry type.");
+	}
+	evaluate(ctx) {
+		if (ctx.geometry() != null && ctx.canonicalID() != null) {
+			if (ctx.geometryType() === "Point") return pointToGeometryDistance(ctx, this.geometries);
+			else if (ctx.geometryType() === "LineString") return lineStringToGeometryDistance(ctx, this.geometries);
+			else if (ctx.geometryType() === "Polygon") return polygonToGeometryDistance(ctx, this.geometries);
+		}
+		return NaN;
+	}
+	eachChild() {}
+	outputDefined() {
+		return true;
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/semiliteral.mjs
+var Semiliteral = class Semiliteral {
+	constructor(arr) {
+		let elementType = null;
+		for (const expr of arr) if (!elementType) elementType = expr.type;
+		else if (elementType === expr.type) continue;
+		else {
+			elementType = ValueType;
+			break;
+		}
+		this.type = array(elementType ?? ValueType, arr.length);
+		this.arr = arr;
+	}
+	static parse(args, context) {
+		if (args.length !== 2) return context.error(`'semiliteral' expression requires exactly one argument, but found ${args.length - 1} instead.`);
+		if (!isValue(args[1])) return context.error(`invalid value of type "${typeof args[1]}"`);
+		const value = args[1];
+		const type = typeOf(value);
+		if (type.kind === "array") {
+			const arr = value;
+			const arrayContext = context.concat(1);
+			const parsed = [];
+			for (let i = 0; i < arr.length; i++) {
+				const item = arrayContext.parse(arr[i], i, ValueType);
+				if (!item) return null;
+				parsed.push(item);
+			}
+			return new Semiliteral(parsed);
+		} else return new Literal(type, value);
+	}
+	evaluate(ctx) {
+		return this.arr.map((arg) => arg.evaluate(ctx));
+	}
+	eachChild(fn) {
+		this.arr.forEach(fn);
+	}
+	outputDefined() {
+		return this.arr.every((arg) => arg.outputDefined());
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/global_state.mjs
+var GlobalState = class GlobalState {
+	constructor(key) {
+		this.key = key;
+		this.type = ValueType;
+	}
+	static parse(args, context) {
+		if (args.length !== 2) return context.error(`Expected 1 argument, but found ${args.length - 1} instead.`);
+		const key = args[1];
+		if (key === void 0 || key === null) return context.error("Global state property must be defined.");
+		if (typeof key !== "string") return context.error(`Global state property must be string, but found ${typeof args[1]} instead.`);
+		return new GlobalState(key);
+	}
+	evaluate(ctx) {
+		const globalState = ctx.globals?.globalState;
+		if (!globalState || Object.keys(globalState).length === 0) return null;
+		return getOwn(globalState, this.key) ?? null;
+	}
+	eachChild() {}
+	outputDefined() {
+		return false;
+	}
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/definitions/index.mjs
+var expressions = {
+	"==": Equals,
+	"!=": NotEquals,
+	">": GreaterThan,
+	"<": LessThan,
+	">=": GreaterThanOrEqual,
+	"<=": LessThanOrEqual,
+	array: Assertion,
+	at: At,
+	boolean: Assertion,
+	case: Case,
+	coalesce: Coalesce,
+	collator: CollatorExpression,
+	format: FormatExpression,
+	image: ImageExpression,
+	in: In,
+	"index-of": IndexOf,
+	interpolate: Interpolate,
+	"interpolate-hcl": Interpolate,
+	"interpolate-lab": Interpolate,
+	"interpolate-oklch": Interpolate,
+	"interpolate-oklab": Interpolate,
+	length: Length,
+	let: Let,
+	literal: Literal,
+	match: Match,
+	number: Assertion,
+	"number-format": NumberFormat,
+	object: Assertion,
+	semiliteral: Semiliteral,
+	slice: Slice,
+	step: Step,
+	string: Assertion,
+	"to-boolean": Coercion,
+	"to-color": Coercion,
+	"to-number": Coercion,
+	"to-string": Coercion,
+	var: Var,
+	within: Within,
+	distance: Distance,
+	"global-state": GlobalState
+};
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/compound_expression.mjs
+var CompoundExpression = class CompoundExpression {
+	constructor(name, type, evaluate, args, key) {
+		this.name = name;
+		this.type = type;
+		this._evaluate = evaluate;
+		this.args = args;
+		this.key = key;
+	}
+	evaluate(ctx) {
+		return this._evaluate(ctx, this.args, this.key);
+	}
+	eachChild(fn) {
+		this.args.forEach(fn);
+	}
+	outputDefined() {
+		return false;
+	}
+	static parse(args, context) {
+		const op = args[0];
+		const definition = CompoundExpression.definitions[op];
+		if (!definition) return context.error(`Unknown expression "${op}". If you wanted a literal array, use ["literal", [...]].`, 0);
+		const type = Array.isArray(definition) ? definition[0] : definition.type;
+		const availableOverloads = Array.isArray(definition) ? [[definition[1], definition[2]]] : definition.overloads;
+		const overloads = availableOverloads.filter(([signature]) => !Array.isArray(signature) || signature.length === args.length - 1);
+		let signatureContext = null;
+		for (const [params, evaluate] of overloads) {
+			signatureContext = new ParsingContext(context.registry, isExpressionConstant, context.path, null, context.scope);
+			const parsedArgs = [];
+			let argParseFailed = false;
+			for (let i = 1; i < args.length; i++) {
+				const arg = args[i];
+				const expectedType = Array.isArray(params) ? params[i - 1] : params.type;
+				const parsed = signatureContext.parse(arg, 1 + parsedArgs.length, expectedType);
+				if (!parsed) {
+					argParseFailed = true;
+					break;
+				}
+				parsedArgs.push(parsed);
+			}
+			if (argParseFailed) continue;
+			if (Array.isArray(params)) {
+				if (params.length !== parsedArgs.length) {
+					signatureContext.error(`Expected ${params.length} arguments, but found ${parsedArgs.length} instead.`);
+					continue;
+				}
+			}
+			for (let i = 0; i < parsedArgs.length; i++) {
+				const expected = Array.isArray(params) ? params[i] : params.type;
+				const arg = parsedArgs[i];
+				signatureContext.concat(i + 1).checkSubtype(expected, arg.type);
+			}
+			if (signatureContext.errors.length === 0) return new CompoundExpression(op, type, evaluate, parsedArgs, context.key);
+		}
+		if (overloads.length === 1) context.errors.push(...signatureContext.errors);
+		else {
+			const signatures = (overloads.length ? overloads : availableOverloads).map(([params]) => stringifySignature(params)).join(" | ");
+			const actualTypes = [];
+			for (let i = 1; i < args.length; i++) {
+				const parsed = context.parse(args[i], 1 + actualTypes.length);
+				if (!parsed) return null;
+				actualTypes.push(typeToString(parsed.type));
+			}
+			context.error(`Expected arguments of type ${signatures}, but found (${actualTypes.join(", ")}) instead.`);
+		}
+		return null;
+	}
+	static register(registry, definitions) {
+		CompoundExpression.definitions = definitions;
+		for (const name in definitions) registry[name] = CompoundExpression;
+	}
+};
+function rgba(ctx, [r, g, b, a], key) {
+	r = r.evaluate(ctx);
+	g = g.evaluate(ctx);
+	b = b.evaluate(ctx);
+	const alpha = a ? a.evaluate(ctx) : 1;
+	const error = validateRGBA(r, g, b, alpha);
+	if (error) throw new RuntimeError(error, key);
+	return new Color(r / 255, g / 255, b / 255, alpha, false);
+}
+function has(key, obj) {
+	return key in obj && obj[key] !== void 0;
+}
+function get$2(key, obj) {
+	const v = obj[key];
+	return typeof v === "undefined" ? null : v;
+}
+function binarySearch(v, a, i, j) {
+	while (i <= j) {
+		const m = i + j >> 1;
+		if (a[m] === v) return true;
+		if (a[m] > v) j = m - 1;
+		else i = m + 1;
+	}
+	return false;
+}
+function varargs(type) {
+	return { type };
+}
+CompoundExpression.register(expressions, {
+	error: [
+		ErrorType,
+		[StringType],
+		(ctx, [v], key) => {
+			throw new RuntimeError(v.evaluate(ctx), key);
+		}
+	],
+	typeof: [
+		StringType,
+		[ValueType],
+		(ctx, [v]) => typeToString(typeOf(v.evaluate(ctx)))
+	],
+	"to-rgba": [
+		array(NumberType, 4),
+		[ColorType],
+		(ctx, [v]) => {
+			const [r, g, b, a] = v.evaluate(ctx).rgb;
+			return [
+				r * 255,
+				g * 255,
+				b * 255,
+				a
+			];
+		}
+	],
+	rgb: [
+		ColorType,
+		[
+			NumberType,
+			NumberType,
+			NumberType
+		],
+		rgba
+	],
+	rgba: [
+		ColorType,
+		[
+			NumberType,
+			NumberType,
+			NumberType,
+			NumberType
+		],
+		rgba
+	],
+	has: {
+		type: BooleanType,
+		overloads: [[[StringType], (ctx, [key]) => has(key.evaluate(ctx), ctx.properties())], [[StringType, ObjectType], (ctx, [key, obj]) => has(key.evaluate(ctx), obj.evaluate(ctx))]]
+	},
+	get: {
+		type: ValueType,
+		overloads: [[[StringType], (ctx, [key]) => get$2(key.evaluate(ctx), ctx.properties())], [[StringType, ObjectType], (ctx, [key, obj]) => get$2(key.evaluate(ctx), obj.evaluate(ctx))]]
+	},
+	"feature-state": [
+		ValueType,
+		[StringType],
+		(ctx, [key]) => get$2(key.evaluate(ctx), ctx.featureState || {})
+	],
+	properties: [
+		ObjectType,
+		[],
+		(ctx) => ctx.properties()
+	],
+	"geometry-type": [
+		StringType,
+		[],
+		(ctx) => ctx.geometryType()
+	],
+	id: [
+		ValueType,
+		[],
+		(ctx) => ctx.id()
+	],
+	zoom: [
+		NumberType,
+		[],
+		(ctx) => ctx.globals.zoom
+	],
+	pitch: [
+		NumberType,
+		[],
+		(ctx) => ctx.globals.pitch || 0
+	],
+	bearing: [
+		NumberType,
+		[],
+		(ctx) => ctx.globals.bearing || 0
+	],
+	"heatmap-density": [
+		NumberType,
+		[],
+		(ctx) => ctx.globals.heatmapDensity || 0
+	],
+	elevation: [
+		NumberType,
+		[],
+		(ctx) => ctx.globals.elevation || 0
+	],
+	"line-progress": [
+		NumberType,
+		[],
+		(ctx) => ctx.globals.lineProgress || 0
+	],
+	accumulated: [
+		ValueType,
+		[],
+		(ctx) => ctx.globals.accumulated === void 0 ? null : ctx.globals.accumulated
+	],
+	"+": [
+		NumberType,
+		varargs(NumberType),
+		(ctx, args) => {
+			let result = 0;
+			for (const arg of args) result += arg.evaluate(ctx);
+			return result;
+		}
+	],
+	"*": [
+		NumberType,
+		varargs(NumberType),
+		(ctx, args) => {
+			let result = 1;
+			for (const arg of args) result *= arg.evaluate(ctx);
+			return result;
+		}
+	],
+	"-": {
+		type: NumberType,
+		overloads: [[[NumberType, NumberType], (ctx, [a, b]) => a.evaluate(ctx) - b.evaluate(ctx)], [[NumberType], (ctx, [a]) => -a.evaluate(ctx)]]
+	},
+	"/": [
+		NumberType,
+		[NumberType, NumberType],
+		(ctx, [a, b]) => a.evaluate(ctx) / b.evaluate(ctx)
+	],
+	"%": [
+		NumberType,
+		[NumberType, NumberType],
+		(ctx, [a, b]) => a.evaluate(ctx) % b.evaluate(ctx)
+	],
+	ln2: [
+		NumberType,
+		[],
+		() => Math.LN2
+	],
+	pi: [
+		NumberType,
+		[],
+		() => Math.PI
+	],
+	e: [
+		NumberType,
+		[],
+		() => Math.E
+	],
+	"^": [
+		NumberType,
+		[NumberType, NumberType],
+		(ctx, [b, e]) => Math.pow(b.evaluate(ctx), e.evaluate(ctx))
+	],
+	sqrt: [
+		NumberType,
+		[NumberType],
+		(ctx, [x]) => Math.sqrt(x.evaluate(ctx))
+	],
+	log10: [
+		NumberType,
+		[NumberType],
+		(ctx, [n]) => Math.log(n.evaluate(ctx)) / Math.LN10
+	],
+	ln: [
+		NumberType,
+		[NumberType],
+		(ctx, [n]) => Math.log(n.evaluate(ctx))
+	],
+	log2: [
+		NumberType,
+		[NumberType],
+		(ctx, [n]) => Math.log(n.evaluate(ctx)) / Math.LN2
+	],
+	sin: [
+		NumberType,
+		[NumberType],
+		(ctx, [n]) => Math.sin(n.evaluate(ctx))
+	],
+	cos: [
+		NumberType,
+		[NumberType],
+		(ctx, [n]) => Math.cos(n.evaluate(ctx))
+	],
+	tan: [
+		NumberType,
+		[NumberType],
+		(ctx, [n]) => Math.tan(n.evaluate(ctx))
+	],
+	asin: [
+		NumberType,
+		[NumberType],
+		(ctx, [n]) => Math.asin(n.evaluate(ctx))
+	],
+	acos: [
+		NumberType,
+		[NumberType],
+		(ctx, [n]) => Math.acos(n.evaluate(ctx))
+	],
+	atan: [
+		NumberType,
+		[NumberType],
+		(ctx, [n]) => Math.atan(n.evaluate(ctx))
+	],
+	min: [
+		NumberType,
+		varargs(NumberType),
+		(ctx, args) => Math.min(...args.map((arg) => arg.evaluate(ctx)))
+	],
+	max: [
+		NumberType,
+		varargs(NumberType),
+		(ctx, args) => Math.max(...args.map((arg) => arg.evaluate(ctx)))
+	],
+	abs: [
+		NumberType,
+		[NumberType],
+		(ctx, [n]) => Math.abs(n.evaluate(ctx))
+	],
+	round: [
+		NumberType,
+		[NumberType],
+		(ctx, [n]) => {
+			const v = n.evaluate(ctx);
+			return v < 0 ? -Math.round(-v) : Math.round(v);
+		}
+	],
+	floor: [
+		NumberType,
+		[NumberType],
+		(ctx, [n]) => Math.floor(n.evaluate(ctx))
+	],
+	ceil: [
+		NumberType,
+		[NumberType],
+		(ctx, [n]) => Math.ceil(n.evaluate(ctx))
+	],
+	"filter-==": [
+		BooleanType,
+		[StringType, ValueType],
+		(ctx, [k, v]) => ctx.properties()[k.value] === v.value
+	],
+	"filter-id-==": [
+		BooleanType,
+		[ValueType],
+		(ctx, [v]) => ctx.id() === v.value
+	],
+	"filter-type-==": [
+		BooleanType,
+		[StringType],
+		(ctx, [v]) => ctx.geometryType() === v.value
+	],
+	"filter-<": [
+		BooleanType,
+		[StringType, ValueType],
+		(ctx, [k, v]) => {
+			const a = ctx.properties()[k.value];
+			const b = v.value;
+			return typeof a === typeof b && a < b;
+		}
+	],
+	"filter-id-<": [
+		BooleanType,
+		[ValueType],
+		(ctx, [v]) => {
+			const a = ctx.id();
+			const b = v.value;
+			return typeof a === typeof b && a < b;
+		}
+	],
+	"filter->": [
+		BooleanType,
+		[StringType, ValueType],
+		(ctx, [k, v]) => {
+			const a = ctx.properties()[k.value];
+			const b = v.value;
+			return typeof a === typeof b && a > b;
+		}
+	],
+	"filter-id->": [
+		BooleanType,
+		[ValueType],
+		(ctx, [v]) => {
+			const a = ctx.id();
+			const b = v.value;
+			return typeof a === typeof b && a > b;
+		}
+	],
+	"filter-<=": [
+		BooleanType,
+		[StringType, ValueType],
+		(ctx, [k, v]) => {
+			const a = ctx.properties()[k.value];
+			const b = v.value;
+			return typeof a === typeof b && a <= b;
+		}
+	],
+	"filter-id-<=": [
+		BooleanType,
+		[ValueType],
+		(ctx, [v]) => {
+			const a = ctx.id();
+			const b = v.value;
+			return typeof a === typeof b && a <= b;
+		}
+	],
+	"filter->=": [
+		BooleanType,
+		[StringType, ValueType],
+		(ctx, [k, v]) => {
+			const a = ctx.properties()[k.value];
+			const b = v.value;
+			return typeof a === typeof b && a >= b;
+		}
+	],
+	"filter-id->=": [
+		BooleanType,
+		[ValueType],
+		(ctx, [v]) => {
+			const a = ctx.id();
+			const b = v.value;
+			return typeof a === typeof b && a >= b;
+		}
+	],
+	"filter-has": [
+		BooleanType,
+		[ValueType],
+		(ctx, [k]) => {
+			const key = k.value;
+			const props = ctx.properties();
+			return key in props && props[key] !== void 0;
+		}
+	],
+	"filter-has-id": [
+		BooleanType,
+		[],
+		(ctx) => ctx.id() !== null && ctx.id() !== void 0
+	],
+	"filter-type-in": [
+		BooleanType,
+		[array(StringType)],
+		(ctx, [v]) => v.value.indexOf(ctx.geometryType()) >= 0
+	],
+	"filter-id-in": [
+		BooleanType,
+		[array(ValueType)],
+		(ctx, [v]) => v.value.indexOf(ctx.id()) >= 0
+	],
+	"filter-in-small": [
+		BooleanType,
+		[StringType, array(ValueType)],
+		(ctx, [k, v]) => v.value.indexOf(ctx.properties()[k.value]) >= 0
+	],
+	"filter-in-large": [
+		BooleanType,
+		[StringType, array(ValueType)],
+		(ctx, [k, v]) => binarySearch(ctx.properties()[k.value], v.value, 0, v.value.length - 1)
+	],
+	all: {
+		type: BooleanType,
+		overloads: [[[BooleanType, BooleanType], (ctx, [a, b]) => a.evaluate(ctx) && b.evaluate(ctx)], [varargs(BooleanType), (ctx, args) => {
+			for (const arg of args) if (!arg.evaluate(ctx)) return false;
+			return true;
+		}]]
+	},
+	any: {
+		type: BooleanType,
+		overloads: [[[BooleanType, BooleanType], (ctx, [a, b]) => a.evaluate(ctx) || b.evaluate(ctx)], [varargs(BooleanType), (ctx, args) => {
+			for (const arg of args) if (arg.evaluate(ctx)) return true;
+			return false;
+		}]]
+	},
+	"!": [
+		BooleanType,
+		[BooleanType],
+		(ctx, [b]) => !b.evaluate(ctx)
+	],
+	"is-supported-script": [
+		BooleanType,
+		[StringType],
+		(ctx, [s]) => {
+			const isSupportedScript = ctx.globals && ctx.globals.isSupportedScript;
+			if (isSupportedScript) return isSupportedScript(s.evaluate(ctx));
+			return true;
+		}
+	],
+	upcase: [
+		StringType,
+		[StringType],
+		(ctx, [s]) => s.evaluate(ctx).toUpperCase()
+	],
+	downcase: [
+		StringType,
+		[StringType],
+		(ctx, [s]) => s.evaluate(ctx).toLowerCase()
+	],
+	concat: [
+		StringType,
+		varargs(ValueType),
+		(ctx, args) => args.map((arg) => valueToString(arg.evaluate(ctx))).join("")
+	],
+	split: [
+		array(StringType),
+		[StringType, StringType],
+		(ctx, [s, delim]) => s.evaluate(ctx).split(delim.evaluate(ctx))
+	],
+	join: [
+		StringType,
+		[array(StringType), StringType],
+		(ctx, [arr, delim]) => arr.evaluate(ctx).join(delim.evaluate(ctx))
+	],
+	"resolved-locale": [
+		StringType,
+		[CollatorType],
+		(ctx, [collator]) => collator.evaluate(ctx).resolvedLocale()
+	]
+});
+function stringifySignature(signature) {
+	if (Array.isArray(signature)) return `(${signature.map(typeToString).join(", ")})`;
+	else return `(${typeToString(signature.type)}...)`;
+}
+function isExpressionConstant(expression) {
+	if (expression instanceof Var) return isExpressionConstant(expression.boundExpression);
+	else if (expression instanceof CompoundExpression && expression.name === "error") return false;
+	else if (expression instanceof CollatorExpression) return false;
+	else if (expression instanceof Within) return false;
+	else if (expression instanceof Distance) return false;
+	else if (expression instanceof GlobalState) return false;
+	const isTypeAnnotation = expression instanceof Coercion || expression instanceof Assertion;
+	let childrenConstant = true;
+	expression.eachChild((child) => {
+		if (isTypeAnnotation) childrenConstant = childrenConstant && isExpressionConstant(child);
+		else childrenConstant = childrenConstant && child instanceof Literal;
+	});
+	if (!childrenConstant) return false;
+	return isFeatureConstant(expression) && isGlobalPropertyConstant(expression, [
+		"zoom",
+		"pitch",
+		"bearing",
+		"heatmap-density",
+		"elevation",
+		"line-progress",
+		"accumulated",
+		"is-supported-script"
+	]);
+}
+function isFeatureConstant(e) {
+	if (e instanceof CompoundExpression) {
+		if (e.name === "get" && e.args.length === 1) return false;
+		else if (e.name === "feature-state") return false;
+		else if (e.name === "has" && e.args.length === 1) return false;
+		else if (e.name === "properties" || e.name === "geometry-type" || e.name === "id") return false;
+		else if (/^filter-/.test(e.name)) return false;
+	}
+	if (e instanceof Within) return false;
+	if (e instanceof Distance) return false;
+	let result = true;
+	e.eachChild((arg) => {
+		if (result && !isFeatureConstant(arg)) result = false;
+	});
+	return result;
+}
+function isStateConstant(e) {
+	if (e instanceof CompoundExpression) {
+		if (e.name === "feature-state") return false;
+	}
+	let result = true;
+	e.eachChild((arg) => {
+		if (result && !isStateConstant(arg)) result = false;
+	});
+	return result;
+}
+function isGlobalPropertyConstant(e, properties) {
+	if (e instanceof CompoundExpression && properties.indexOf(e.name) >= 0) return false;
+	let result = true;
+	e.eachChild((arg) => {
+		if (result && !isGlobalPropertyConstant(arg, properties)) result = false;
+	});
+	return result;
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/util/result.mjs
+function success(value) {
+	return {
+		result: "success",
+		value
+	};
+}
+function error(value) {
+	return {
+		result: "error",
+		value
+	};
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/util/properties.mjs
+function supportsPropertyExpression(spec) {
+	return spec["property-type"] === "data-driven" || spec["property-type"] === "cross-faded-data-driven";
+}
+function supportsZoomExpression(spec) {
+	return !!spec.expression && spec.expression.parameters.indexOf("zoom") > -1;
+}
+function supportsInterpolation(spec) {
+	return !!spec.expression && spec.expression.interpolated;
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/util/get_type.mjs
+function getType(val) {
+	if (isBoxed(val, Number)) return "number";
+	else if (isBoxed(val, String)) return "string";
+	else if (isBoxed(val, Boolean)) return "boolean";
+	else if (Array.isArray(val)) return "array";
+	else if (val === null) return "null";
+	else return typeof val;
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/function/index.mjs
+function isFunction(value) {
+	return typeof value === "object" && value !== null && !Array.isArray(value) && typeOf(value) === ObjectType;
+}
+function identityFunction(x) {
+	return x;
+}
+function getParseFunction(propertySpec) {
+	switch (propertySpec.type) {
+		case "color": return Color.parse;
+		case "padding": return Padding.parse;
+		case "numberArray": return NumberArray.parse;
+		case "colorArray": return ColorArray.parse;
+		default: return null;
+	}
+}
+function getInnerFunction(type) {
+	switch (type) {
+		case "exponential": return evaluateExponentialFunction;
+		case "interval": return evaluateIntervalFunction;
+		case "categorical": return evaluateCategoricalFunction;
+		case "identity": return evaluateIdentityFunction;
+		default: throw new Error(`Unknown function type "${type}"`);
+	}
+}
+function createFunction(parameters, propertySpec) {
+	const zoomAndFeatureDependent = parameters.stops && typeof parameters.stops[0][0] === "object";
+	const featureDependent = zoomAndFeatureDependent || parameters.property !== void 0;
+	const zoomDependent = zoomAndFeatureDependent || !featureDependent;
+	const type = parameters.type || (supportsInterpolation(propertySpec) ? "exponential" : "interval");
+	const parseFn = getParseFunction(propertySpec);
+	if (parseFn) {
+		parameters = { ...parameters };
+		if (parameters.stops) parameters.stops = parameters.stops.map((stop) => {
+			return [stop[0], parseFn(stop[1])];
+		});
+		if (parameters.default) parameters.default = parseFn(parameters.default);
+		else parameters.default = parseFn(propertySpec.default);
+	}
+	if (parameters.colorSpace && !isSupportedInterpolationColorSpace(parameters.colorSpace)) throw new Error(`Unknown color space: "${parameters.colorSpace}"`);
+	const innerFun = getInnerFunction(type);
+	let hashedStops;
+	let categoricalKeyType;
+	if (type === "categorical") {
+		hashedStops = Object.create(null);
+		for (const stop of parameters.stops) hashedStops[stop[0]] = stop[1];
+		categoricalKeyType = typeof parameters.stops[0][0];
+	}
+	if (zoomAndFeatureDependent) {
+		const featureFunctions = {};
+		const zoomStops = [];
+		for (let s = 0; s < parameters.stops.length; s++) {
+			const stop = parameters.stops[s];
+			const zoom = stop[0].zoom;
+			if (featureFunctions[zoom] === void 0) {
+				featureFunctions[zoom] = {
+					zoom,
+					type: parameters.type,
+					property: parameters.property,
+					default: parameters.default,
+					colorSpace: parameters.colorSpace,
+					stops: []
+				};
+				zoomStops.push(zoom);
+			}
+			featureFunctions[zoom].stops.push([stop[0].value, stop[1]]);
+		}
+		const featureFunctionStops = [];
+		for (const z of zoomStops) featureFunctionStops.push([featureFunctions[z].zoom, createFunction(featureFunctions[z], propertySpec)]);
+		const interpolationType = { name: "linear" };
+		return {
+			kind: "composite",
+			interpolationType,
+			interpolationFactor: Interpolate.interpolationFactor.bind(void 0, interpolationType),
+			zoomStops: featureFunctionStops.map((s) => s[0]),
+			evaluate({ zoom }, properties) {
+				return evaluateExponentialFunction({
+					stops: featureFunctionStops,
+					base: parameters.base,
+					colorSpace: parameters.colorSpace
+				}, propertySpec, zoom).evaluate(zoom, properties);
+			}
+		};
+	} else if (zoomDependent) {
+		const interpolationType = type === "exponential" ? {
+			name: "exponential",
+			base: parameters.base !== void 0 ? parameters.base : 1
+		} : null;
+		return {
+			kind: "camera",
+			interpolationType,
+			interpolationFactor: Interpolate.interpolationFactor.bind(void 0, interpolationType),
+			zoomStops: parameters.stops.map((s) => s[0]),
+			evaluate: ({ zoom }) => innerFun(parameters, propertySpec, zoom, hashedStops, categoricalKeyType)
+		};
+	} else return {
+		kind: "source",
+		evaluate(_, feature) {
+			const value = feature && feature.properties ? feature.properties[parameters.property] : void 0;
+			if (value === void 0) return coalesce$1(parameters.default, propertySpec.default);
+			return innerFun(parameters, propertySpec, value, hashedStops, categoricalKeyType);
+		}
+	};
+}
+function coalesce$1(a, b, c) {
+	if (a !== void 0) return a;
+	if (b !== void 0) return b;
+	if (c !== void 0) return c;
+}
+function evaluateCategoricalFunction(parameters, propertySpec, input, hashedStops, keyType) {
+	return coalesce$1(typeof input === keyType ? hashedStops[input] : void 0, parameters.default, propertySpec.default);
+}
+function evaluateIntervalFunction(parameters, propertySpec, input) {
+	if (getType(input) !== "number") return coalesce$1(parameters.default, propertySpec.default);
+	const n = parameters.stops.length;
+	if (n === 1) return parameters.stops[0][1];
+	if (input <= parameters.stops[0][0]) return parameters.stops[0][1];
+	if (input >= parameters.stops[n - 1][0]) return parameters.stops[n - 1][1];
+	const index = findStopLessThanOrEqualTo(parameters.stops.map((stop) => stop[0]), input, "");
+	return parameters.stops[index][1];
+}
+function evaluateExponentialFunction(parameters, propertySpec, input) {
+	const base = parameters.base !== void 0 ? parameters.base : 1;
+	if (getType(input) !== "number") return coalesce$1(parameters.default, propertySpec.default);
+	const n = parameters.stops.length;
+	if (n === 1) return parameters.stops[0][1];
+	if (input <= parameters.stops[0][0]) return parameters.stops[0][1];
+	if (input >= parameters.stops[n - 1][0]) return parameters.stops[n - 1][1];
+	const index = findStopLessThanOrEqualTo(parameters.stops.map((stop) => stop[0]), input, "");
+	const t = interpolationFactor(input, base, parameters.stops[index][0], parameters.stops[index + 1][0]);
+	const outputLower = parameters.stops[index][1];
+	const outputUpper = parameters.stops[index + 1][1];
+	const interp = interpolateFactory[propertySpec.type] || identityFunction;
+	if (typeof outputLower.evaluate === "function") return { evaluate(...args) {
+		const evaluatedLower = outputLower.evaluate.apply(void 0, args);
+		const evaluatedUpper = outputUpper.evaluate.apply(void 0, args);
+		if (evaluatedLower === void 0 || evaluatedUpper === void 0) return;
+		return interp(evaluatedLower, evaluatedUpper, t, parameters.colorSpace);
+	} };
+	return interp(outputLower, outputUpper, t, parameters.colorSpace);
+}
+function evaluateIdentityFunction(parameters, propertySpec, input) {
+	switch (propertySpec.type) {
+		case "color":
+			input = Color.parse(input);
+			break;
+		case "formatted":
+			input = Formatted.fromString(input.toString());
+			break;
+		case "resolvedImage":
+			input = ResolvedImage.fromString(input.toString());
+			break;
+		case "padding":
+			input = Padding.parse(input);
+			break;
+		case "colorArray":
+			input = ColorArray.parse(input);
+			break;
+		case "numberArray":
+			input = NumberArray.parse(input);
+			break;
+		default: if (getType(input) !== propertySpec.type && (propertySpec.type !== "enum" || !propertySpec.values[input])) input = void 0;
+	}
+	return coalesce$1(input, parameters.default, propertySpec.default);
+}
+/**
+* Returns a ratio that can be used to interpolate between exponential function
+* stops.
+*
+* How it works:
+* Two consecutive stop values define a (scaled and shifted) exponential
+* function `f(x) = a * base^x + b`, where `base` is the user-specified base,
+* and `a` and `b` are constants affording sufficient degrees of freedom to fit
+* the function to the given stops.
+*
+* Here's a bit of algebra that lets us compute `f(x)` directly from the stop
+* values without explicitly solving for `a` and `b`:
+*
+* First stop value: `f(x0) = y0 = a * base^x0 + b`
+* Second stop value: `f(x1) = y1 = a * base^x1 + b`
+* => `y1 - y0 = a(base^x1 - base^x0)`
+* => `a = (y1 - y0)/(base^x1 - base^x0)`
+*
+* Desired value: `f(x) = y = a * base^x + b`
+* => `f(x) = y0 + a * (base^x - base^x0)`
+*
+* From the above, we can replace the `a` in `a * (base^x - base^x0)` and do a
+* little algebra:
+* ```
+* a * (base^x - base^x0) = (y1 - y0)/(base^x1 - base^x0) * (base^x - base^x0)
+*                     = (y1 - y0) * (base^x - base^x0) / (base^x1 - base^x0)
+* ```
+*
+* If we let `(base^x - base^x0) / (base^x1 base^x0)`, then we have
+* `f(x) = y0 + (y1 - y0) * ratio`.  In other words, `ratio` may be treated as
+* an interpolation factor between the two stops' output values.
+*
+* (Note: a slightly different form for `ratio`,
+* `(base^(x-x0) - 1) / (base^(x1-x0) - 1) `, is equivalent, but requires fewer
+* expensive `Math.pow()` operations.)
+*
+* @private
+*/
+function interpolationFactor(input, base, lowerValue, upperValue) {
+	const difference = upperValue - lowerValue;
+	const progress = input - lowerValue;
+	if (difference === 0) return 0;
+	else if (base === 1) return progress / difference;
+	else return (Math.pow(base, progress) - 1) / (Math.pow(base, difference) - 1);
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/expression/index.mjs
+var StyleExpression = class {
+	constructor(expression, rootKey, propertySpec, globalState) {
+		this.expression = expression;
+		this._warningHistory = {};
+		this._evaluator = new EvaluationContext();
+		this._defaultValue = propertySpec ? getDefaultValue(propertySpec) : null;
+		this._enumValues = propertySpec && propertySpec.type === "enum" ? propertySpec.values : null;
+		this._globalState = globalState;
+		this._rootKey = rootKey;
+	}
+	evaluateWithoutErrorHandling(globals, feature, featureState, canonical, availableImages, formattedSection) {
+		if (this._globalState) globals = addGlobalState(globals, this._globalState);
+		this._evaluator.globals = globals;
+		this._evaluator.feature = feature;
+		this._evaluator.featureState = featureState;
+		this._evaluator.canonical = canonical;
+		this._evaluator.availableImages = availableImages || null;
+		this._evaluator.formattedSection = formattedSection;
+		return this.expression.evaluate(this._evaluator);
+	}
+	evaluate(globals, feature, featureState, canonical, availableImages, formattedSection) {
+		if (this._globalState) globals = addGlobalState(globals, this._globalState);
+		this._evaluator.globals = globals;
+		this._evaluator.feature = feature || null;
+		this._evaluator.featureState = featureState || null;
+		this._evaluator.canonical = canonical;
+		this._evaluator.availableImages = availableImages || null;
+		this._evaluator.formattedSection = formattedSection || null;
+		try {
+			const val = this.expression.evaluate(this._evaluator);
+			if (val === null || val === void 0 || typeof val === "number" && val !== val) return this._defaultValue;
+			if (this._enumValues && !(val in this._enumValues)) throw new RuntimeError(`Expected value to be one of ${Object.keys(this._enumValues).map((v) => JSON.stringify(v)).join(", ")}, but found ${JSON.stringify(val)} instead.`, "");
+			return val;
+		} catch (e) {
+			const path = e instanceof RuntimeError ? e.path : "";
+			const dedupKey = `${path}|${e.message}`;
+			if (!this._warningHistory[dedupKey]) {
+				this._warningHistory[dedupKey] = true;
+				if (typeof console !== "undefined") console.warn(formatRuntimeWarning(this._rootKey, path, e.message, this._defaultValue));
+			}
+			return this._defaultValue;
+		}
+	}
+};
+/**
+* Builds the warning logged when an expression or legacy function fails at
+* evaluation: a `rootKey + index path` location prefix, plus the fallback
+* value being used.
+* @param rootKey Caller-supplied location of the expression in the style JSON
+* @param path Index path of the throwing sub-expression ('' for the root)
+* @param message The error message from the failed evaluation
+* @param defaultValue The value being fallen back to
+* @returns The formatted warning string
+*/
+function formatRuntimeWarning(rootKey, path, message, defaultValue) {
+	return `${rootKey}${path}: ${message}${defaultValue == null ? "" : ` Falling back to ${String(defaultValue)}.`}`;
+}
+/**
+* Rejects a missing or empty root key. The location prefix is what makes
+* runtime warnings actionable, so callers must always supply one; failing
+* here surfaces the programmer error at style load instead of producing
+* unattributable warnings at render time.
+* @param rootKey The root key to check
+*/
+function assertRootKey(rootKey) {
+	if (!rootKey) throw new Error("rootKey must identify the location of the expression in the style JSON, e.g. \"layers[3].paint.line-width\".");
+}
+function isExpression(expression) {
+	return Array.isArray(expression) && expression.length > 0 && typeof expression[0] === "string" && getOwn(expressions, expression[0]) !== void 0;
+}
+/**
+* Parse and typecheck the given style spec JSON expression.  If
+* options.defaultValue is provided, then the resulting StyleExpression's
+* `evaluate()` method will handle errors by logging a warning (once per
+* message) and returning the default value.  Otherwise, it will throw
+* evaluation errors.
+*
+* @private
+*/
+function createExpression(expression, rootKey, propertySpec, globalState) {
+	assertRootKey(rootKey);
+	const parser = new ParsingContext(expressions, isExpressionConstant, [], propertySpec ? getExpectedType(propertySpec) : void 0);
+	const parsed = parser.parse(expression, void 0, void 0, void 0, propertySpec && propertySpec.type === "string" ? { typeAnnotation: "coerce" } : void 0);
+	if (!parsed) return error(parser.errors);
+	return success(new StyleExpression(parsed, rootKey, propertySpec, globalState));
+}
+var ZoomConstantExpression = class {
+	constructor(kind, expression, globalState) {
+		this.kind = kind;
+		this._styleExpression = expression;
+		this.isStateDependent = kind !== "constant" && !isStateConstant(expression.expression);
+		this.globalStateRefs = findGlobalStateRefs(expression.expression);
+		this._globalState = globalState;
+	}
+	evaluateWithoutErrorHandling(globals, feature, featureState, canonical, availableImages, formattedSection) {
+		if (this._globalState) globals = addGlobalState(globals, this._globalState);
+		return this._styleExpression.evaluateWithoutErrorHandling(globals, feature, featureState, canonical, availableImages, formattedSection);
+	}
+	evaluate(globals, feature, featureState, canonical, availableImages, formattedSection) {
+		if (this._globalState) globals = addGlobalState(globals, this._globalState);
+		return this._styleExpression.evaluate(globals, feature, featureState, canonical, availableImages, formattedSection);
+	}
+};
+var ZoomDependentExpression = class {
+	constructor(kind, expression, zoomStops, interpolationType, globalState) {
+		this.kind = kind;
+		this.zoomStops = zoomStops;
+		this._styleExpression = expression;
+		this.isStateDependent = kind !== "camera" && !isStateConstant(expression.expression);
+		this.globalStateRefs = findGlobalStateRefs(expression.expression);
+		this.interpolationType = interpolationType;
+		this._globalState = globalState;
+	}
+	evaluateWithoutErrorHandling(globals, feature, featureState, canonical, availableImages, formattedSection) {
+		if (this._globalState) globals = addGlobalState(globals, this._globalState);
+		return this._styleExpression.evaluateWithoutErrorHandling(globals, feature, featureState, canonical, availableImages, formattedSection);
+	}
+	evaluate(globals, feature, featureState, canonical, availableImages, formattedSection) {
+		if (this._globalState) globals = addGlobalState(globals, this._globalState);
+		return this._styleExpression.evaluate(globals, feature, featureState, canonical, availableImages, formattedSection);
+	}
+	interpolationFactor(input, lower, upper) {
+		if (this.interpolationType) return Interpolate.interpolationFactor(this.interpolationType, input, lower, upper);
+		else return 0;
+	}
+};
+function isZoomExpression(expression) {
+	return expression._styleExpression !== void 0;
+}
+function createPropertyExpression(expressionInput, rootKey, propertySpec, globalState) {
+	const expression = createExpression(expressionInput, rootKey, propertySpec, globalState);
+	if (expression.result === "error") return expression;
+	const parsed = expression.value.expression;
+	const isFeatureConstantResult = isFeatureConstant(parsed);
+	if (!isFeatureConstantResult && !supportsPropertyExpression(propertySpec)) return error([new ExpressionParsingError("", "data expressions not supported")]);
+	const isZoomConstant = isGlobalPropertyConstant(parsed, ["zoom"]);
+	if (!isZoomConstant && !supportsZoomExpression(propertySpec)) return error([new ExpressionParsingError("", "zoom expressions not supported")]);
+	if (!isGlobalPropertyConstant(parsed, ["pitch", "bearing"])) return error([new ExpressionParsingError("", "\"pitch\" and \"bearing\" expressions are only supported in symbol layer filters.")]);
+	const zoomCurve = findZoomCurve(parsed);
+	if (!zoomCurve && !isZoomConstant) return error([new ExpressionParsingError("", "\"zoom\" expression may only be used as input to a top-level \"step\" or \"interpolate\" expression.")]);
+	else if (zoomCurve instanceof ExpressionParsingError) return error([zoomCurve]);
+	else if (zoomCurve instanceof Interpolate && !supportsInterpolation(propertySpec)) return error([new ExpressionParsingError("", "\"interpolate\" expressions cannot be used with this property")]);
+	if (!zoomCurve) return success(isFeatureConstantResult ? new ZoomConstantExpression("constant", expression.value, globalState) : new ZoomConstantExpression("source", expression.value, globalState));
+	const interpolationType = zoomCurve instanceof Interpolate ? zoomCurve.interpolation : void 0;
+	return success(isFeatureConstantResult ? new ZoomDependentExpression("camera", expression.value, zoomCurve.labels, interpolationType, globalState) : new ZoomDependentExpression("composite", expression.value, zoomCurve.labels, interpolationType, globalState));
+}
+var StylePropertyFunction = class StylePropertyFunction {
+	constructor(parameters, rootKey, specification) {
+		this.isStateDependent = false;
+		this.globalStateRefs = /* @__PURE__ */ new Set();
+		this._globalState = null;
+		assertRootKey(rootKey);
+		this._parameters = parameters;
+		this._specification = specification;
+		this._rootKey = rootKey;
+		this._defaultValue = getDefaultValue(specification);
+		this._warningHistory = {};
+		const fn = createFunction(this._parameters, this._specification);
+		this.kind = fn.kind;
+		this.interpolationFactor = fn.interpolationFactor;
+		this.zoomStops = fn.zoomStops;
+		this.interpolationType = fn.interpolationType;
+		this._innerEvaluate = fn.evaluate;
+	}
+	/**
+	* Evaluates the legacy function, handling a runtime throw (e.g. interpolating
+	* mismatched value types) by warning with the property location and falling
+	* back to the spec default, mirroring {@link StyleExpression.evaluate}.
+	* @param globals Global evaluation properties (e.g. zoom)
+	* @param feature The feature being evaluated, if any
+	* @returns The function result, or the spec default if evaluation throws
+	*/
+	evaluate(globals, feature) {
+		try {
+			return this._innerEvaluate(globals, feature);
+		} catch (e) {
+			const message = e instanceof Error ? e.message : String(e);
+			const dedupKey = `|${message}`;
+			if (!this._warningHistory[dedupKey]) {
+				this._warningHistory[dedupKey] = true;
+				if (typeof console !== "undefined") console.warn(formatRuntimeWarning(this._rootKey, "", message, this._defaultValue));
+			}
+			return this._defaultValue;
+		}
+	}
+	static deserialize(serialized) {
+		return new StylePropertyFunction(serialized._parameters, serialized._rootKey, serialized._specification);
+	}
+	static serialize(input) {
+		return {
+			_parameters: input._parameters,
+			_specification: input._specification,
+			_rootKey: input._rootKey
+		};
+	}
+};
+function normalizePropertyExpression(value, rootKey, specification, globalState) {
+	if (isFunction(value)) return new StylePropertyFunction(value, rootKey, specification);
+	else if (isExpression(value)) {
+		const expression = createPropertyExpression(value, rootKey, specification, globalState);
+		if (expression.result === "error") throw new Error(expression.value.map((err) => `${err.key}: ${err.message}`).join(", "));
+		return expression.value;
+	} else {
+		let constant = value;
+		if (specification.type === "color" && typeof value === "string") constant = Color.parse(value);
+		else if (specification.type === "padding" && (typeof value === "number" || Array.isArray(value))) constant = Padding.parse(value);
+		else if (specification.type === "numberArray" && (typeof value === "number" || Array.isArray(value))) constant = NumberArray.parse(value);
+		else if (specification.type === "colorArray" && (typeof value === "string" || Array.isArray(value))) constant = ColorArray.parse(value);
+		else if (specification.type === "variableAnchorOffsetCollection" && Array.isArray(value)) constant = VariableAnchorOffsetCollection.parse(value);
+		else if (specification.type === "projectionDefinition" && typeof value === "string") constant = ProjectionDefinition.parse(value);
+		return {
+			globalStateRefs: /* @__PURE__ */ new Set(),
+			_globalState: null,
+			kind: "constant",
+			evaluate: () => constant
+		};
+	}
+}
+function findZoomCurve(expression, seen = /* @__PURE__ */ new Map()) {
+	if (seen.has(expression)) return seen.get(expression);
+	let result = null;
+	if (expression instanceof Let) result = findZoomCurve(expression.result, seen);
+	else if (expression instanceof Coalesce) for (const arg of expression.args) {
+		result = findZoomCurve(arg, seen);
+		if (result) break;
+	}
+	else if ((expression instanceof Step || expression instanceof Interpolate) && expression.input instanceof CompoundExpression && expression.input.name === "zoom") result = expression;
+	if (result instanceof ExpressionParsingError) {
+		seen.set(expression, result);
+		return result;
+	}
+	expression.eachChild((child) => {
+		const childResult = findZoomCurve(child, seen);
+		if (childResult instanceof ExpressionParsingError) result = childResult;
+		else if (!result && childResult) result = new ExpressionParsingError("", "\"zoom\" expression may only be used as input to a top-level \"step\" or \"interpolate\" expression.");
+		else if (result && childResult && result !== childResult) result = new ExpressionParsingError("", "Only one zoom-based \"step\" or \"interpolate\" subexpression may be used in an expression.");
+	});
+	seen.set(expression, result);
+	return result;
+}
+function findGlobalStateRefs(expression, results = /* @__PURE__ */ new Set()) {
+	if (expression instanceof GlobalState) results.add(expression.key);
+	expression.eachChild((childExpression) => {
+		findGlobalStateRefs(childExpression, results);
+	});
+	return results;
+}
+function getExpectedType(spec) {
+	const types = {
+		color: ColorType,
+		string: StringType,
+		number: NumberType,
+		enum: StringType,
+		boolean: BooleanType,
+		formatted: FormattedType,
+		padding: PaddingType,
+		numberArray: NumberArrayType,
+		colorArray: ColorArrayType,
+		projectionDefinition: ProjectionDefinitionType,
+		resolvedImage: ResolvedImageType,
+		variableAnchorOffsetCollection: VariableAnchorOffsetCollectionType
+	};
+	if (spec.type === "array") return array(types[spec.value] || ValueType, spec.length);
+	return types[spec.type];
+}
+function getDefaultValue(spec) {
+	if (spec.type === "color" && isFunction(spec.default)) return new Color(0, 0, 0, 0);
+	switch (spec.type) {
+		case "color": return Color.parse(spec.default) || null;
+		case "padding": return Padding.parse(spec.default) || null;
+		case "numberArray": return NumberArray.parse(spec.default) || null;
+		case "colorArray": return ColorArray.parse(spec.default) || null;
+		case "variableAnchorOffsetCollection": return VariableAnchorOffsetCollection.parse(spec.default) || null;
+		case "projectionDefinition": return ProjectionDefinition.parse(spec.default) || null;
+		default: return spec.default === void 0 ? null : spec.default;
+	}
+}
+function addGlobalState(globals, globalState) {
+	const { zoom, pitch, bearing, heatmapDensity, elevation, lineProgress, isSupportedScript, accumulated } = globals ?? {};
+	return {
+		zoom,
+		pitch,
+		bearing,
+		heatmapDensity,
+		elevation,
+		lineProgress,
+		isSupportedScript,
+		accumulated,
+		globalState
+	};
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/feature_filter/index.mjs
+function classifyChildren(children) {
+	let sawLegacy = false;
+	for (const child of children) {
+		const classification = classifyFilter(child);
+		if (classification === "expression") return "expression";
+		if (classification === "legacy") sawLegacy = true;
+	}
+	return sawLegacy ? "legacy" : "neutral";
+}
+function classifyFilter(filter) {
+	if (typeof filter === "boolean") return "neutral";
+	if (!Array.isArray(filter) || filter.length === 0) return "legacy";
+	switch (filter[0]) {
+		case "has":
+			if (filter.length < 2 || filter[1] === "$id" || filter[1] === "$type") return "legacy";
+			return filter.length === 2 ? "neutral" : "expression";
+		case "in": return filter.length >= 3 && (typeof filter[1] !== "string" || Array.isArray(filter[2])) ? "expression" : "legacy";
+		case "!in":
+		case "!has": return "legacy";
+		case "==":
+		case "!=":
+		case ">":
+		case ">=":
+		case "<":
+		case "<=": return filter.length !== 3 || Array.isArray(filter[1]) || Array.isArray(filter[2]) ? "expression" : "legacy";
+		case "none": return "legacy";
+		case "any":
+		case "all": return classifyChildren(filter.slice(1));
+		default: return "expression";
+	}
+}
+function isExpressionFilter(filter) {
+	return classifyFilter(filter) !== "legacy";
+}
+function getFilterPropertyExpression(property) {
+	if (property === "$type") return ["geometry-type"];
+	if (property === "$id") return ["id"];
+	return ["get", property];
+}
+function getLegacyFilterExpressionSuggestion(filter) {
+	switch (filter[0]) {
+		case "==":
+		case "!=":
+		case "<":
+		case "<=":
+		case ">":
+		case ">=":
+			if (filter.length !== 3 || typeof filter[1] !== "string") return null;
+			return [
+				filter[0],
+				getFilterPropertyExpression(filter[1]),
+				filter[2]
+			];
+		case "in":
+		case "!in": {
+			if (filter.length < 2 || typeof filter[1] !== "string") return null;
+			const expression = [
+				"in",
+				getFilterPropertyExpression(filter[1]),
+				["literal", filter.slice(2)]
+			];
+			return filter[0] === "!in" ? ["!", expression] : expression;
+		}
+		case "has":
+		case "!has": {
+			if (filter.length !== 2 || typeof filter[1] !== "string") return null;
+			if (filter[1] === "$type" || filter[1] === "$id") return null;
+			const expression = ["has", filter[1]];
+			return filter[0] === "!has" ? ["!", expression] : expression;
+		}
+		default: return null;
+	}
+}
+function getMixedFilterMessage(filter) {
+	if ((filter[0] === "<" || filter[0] === "<=" || filter[0] === ">" || filter[0] === ">=") && filter[1] === "$type") return `"$type" cannot be use with operator "${filter[0]}"`;
+	const suggestion = getLegacyFilterExpressionSuggestion(filter);
+	if (suggestion) return `Mixing deprecated filter syntax with expression syntax is not supported. Replace ${JSON.stringify(filter)} with ${JSON.stringify(suggestion)}.`;
+	return `Mixing deprecated filter syntax with expression syntax is not supported. Convert ${JSON.stringify(filter)} to expression syntax.`;
+}
+function checkChild(index, path, filter) {
+	const child = filter[index];
+	if (!Array.isArray(child)) return null;
+	if (!isExpressionFilter(child)) return {
+		path: path.concat(index),
+		legacyFilter: child
+	};
+	return findMixedLegacyFilter(child, path.concat(index));
+}
+function findMixedLegacyFilter(filter, path = []) {
+	if (!Array.isArray(filter) || filter.length < 1) return null;
+	switch (filter[0]) {
+		case "all":
+		case "any":
+		case "none":
+			for (let i = 1; i < filter.length; i++) {
+				const diagnostic = checkChild(i, path, filter);
+				if (diagnostic) return diagnostic;
+			}
+			break;
+		case "!": {
+			const diagnostic = checkChild(1, path, filter);
+			if (diagnostic) return diagnostic;
+			break;
+		}
+		case "case": for (let i = 1; i < filter.length - 1; i += 2) {
+			const diagnostic = checkChild(i, path, filter);
+			if (diagnostic) return diagnostic;
+		}
+	}
+	return null;
+}
+function warnAboutMixedLegacyFilter(filter, rootKey) {
+	const diagnostic = findMixedLegacyFilter(filter);
+	if (!diagnostic || typeof console === "undefined") return;
+	const path = diagnostic.path.map((index) => `[${index}]`).join("");
+	console.warn(`${rootKey}${path}: ${getMixedFilterMessage(diagnostic.legacyFilter)}`);
+}
+var filterSpec = {
+	type: "boolean",
+	default: false,
+	transition: false,
+	"property-type": "data-driven",
+	expression: {
+		interpolated: false,
+		parameters: [
+			"zoom",
+			"feature",
+			"pitch",
+			"bearing"
+		]
+	}
+};
+/**
+* Given a filter expressed as nested arrays, return a new function
+* that evaluates whether a given feature (with a .properties or .tags property)
+* passes its test.
+*
+* @private
+* @param filter MapLibre filter
+* @param rootKey Location of the filter in the style JSON (e.g. `layers[3].filter`),
+* used to prefix runtime warnings
+* @param [globalState] Global state object to be used for evaluating 'global-state' expressions
+* @returns filter-evaluating function
+*/
+function featureFilter(filter, rootKey, globalState) {
+	if (filter === null || filter === void 0) return {
+		filter: () => true,
+		needGeometry: false,
+		needCamera: false,
+		getGlobalStateRefs: () => /* @__PURE__ */ new Set()
+	};
+	if (!isExpressionFilter(filter)) filter = convertFilter$1(filter);
+	else warnAboutMixedLegacyFilter(filter, rootKey);
+	const compiled = createExpression(filter, rootKey, filterSpec, globalState);
+	if (compiled.result === "error") throw new Error(compiled.value.map((err) => `${err.key}: ${err.message}`).join(", "));
+	else return {
+		filter: (globalProperties, feature, canonical) => compiled.value.evaluate(globalProperties, feature, {}, canonical),
+		needGeometry: geometryNeeded(filter),
+		needCamera: !isGlobalPropertyConstant(compiled.value.expression, ["pitch", "bearing"]),
+		getGlobalStateRefs: () => findGlobalStateRefs(compiled.value.expression)
+	};
+}
+function compare(a, b) {
+	return a < b ? -1 : a > b ? 1 : 0;
+}
+function geometryNeeded(filter) {
+	if (!Array.isArray(filter)) return false;
+	if (filter[0] === "within" || filter[0] === "distance") return true;
+	for (let index = 1; index < filter.length; index++) if (geometryNeeded(filter[index])) return true;
+	return false;
+}
+function convertFilter$1(filter) {
+	if (!filter) return true;
+	const op = filter[0];
+	if (filter.length <= 1) return op !== "any";
+	return op === "==" ? convertComparisonOp$1(filter[1], filter[2], "==") : op === "!=" ? convertNegation(convertComparisonOp$1(filter[1], filter[2], "==")) : op === "<" || op === ">" || op === "<=" || op === ">=" ? convertComparisonOp$1(filter[1], filter[2], op) : op === "any" ? convertDisjunctionOp(filter.slice(1)) : op === "all" ? ["all"].concat(filter.slice(1).map(convertFilter$1)) : op === "none" ? ["all"].concat(filter.slice(1).map(convertFilter$1).map(convertNegation)) : op === "in" ? convertInOp$1(filter[1], filter.slice(2)) : op === "!in" ? convertNegation(convertInOp$1(filter[1], filter.slice(2))) : op === "has" ? convertHasOp$1(filter[1]) : op === "!has" ? convertNegation(convertHasOp$1(filter[1])) : true;
+}
+function convertComparisonOp$1(property, value, op) {
+	switch (property) {
+		case "$type": return [`filter-type-${op}`, value];
+		case "$id": return [`filter-id-${op}`, value];
+		default: return [
+			`filter-${op}`,
+			property,
+			value
+		];
+	}
+}
+function convertDisjunctionOp(filters) {
+	return ["any"].concat(filters.map(convertFilter$1));
+}
+function convertInOp$1(property, values) {
+	if (values.length === 0) return false;
+	switch (property) {
+		case "$type": return ["filter-type-in", ["literal", values]];
+		case "$id": return ["filter-id-in", ["literal", values]];
+		default: if (values.length > 200 && !values.some((v) => typeof v !== typeof values[0])) return [
+			"filter-in-large",
+			property,
+			["literal", values.sort(compare)]
+		];
+		else return [
+			"filter-in-small",
+			property,
+			["literal", values]
+		];
+	}
+}
+function convertHasOp$1(property) {
+	switch (property) {
+		case "$type": return true;
+		case "$id": return ["filter-has-id"];
+		default: return ["filter-has", property];
+	}
+}
+function convertNegation(filter) {
+	return ["!", filter];
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/feature_filter/convert.mjs
+function convertFilter(filter, expectedTypes = {}) {
+	if (isExpressionFilter(filter)) return filter;
+	if (!filter) return true;
+	const legacyFilter = filter;
+	const legacyOp = legacyFilter[0];
+	if (filter.length <= 1) return legacyOp !== "any";
+	switch (legacyOp) {
+		case "==":
+		case "!=":
+		case "<":
+		case ">":
+		case "<=":
+		case ">=": {
+			const [, property, value] = filter;
+			return convertComparisonOp(property, value, legacyOp, expectedTypes);
+		}
+		case "any": {
+			const [, ...conditions] = legacyFilter;
+			return ["any", ...conditions.map((f) => {
+				const types = {};
+				const child = convertFilter(f, types);
+				const typechecks = runtimeTypeChecks(types);
+				return typechecks === true ? child : [
+					"case",
+					typechecks,
+					child,
+					false
+				];
+			})];
+		}
+		case "all": {
+			const [, ...conditions] = legacyFilter;
+			const children = conditions.map((f) => convertFilter(f, expectedTypes));
+			return children.length > 1 ? ["all", ...children] : children[0];
+		}
+		case "none": {
+			const [, ...conditions] = legacyFilter;
+			return ["!", convertFilter(["any", ...conditions], {})];
+		}
+		case "in": {
+			const [, property, ...values] = legacyFilter;
+			return convertInOp(property, values);
+		}
+		case "!in": {
+			const [, property, ...values] = legacyFilter;
+			return convertInOp(property, values, true);
+		}
+		case "has": return convertHasOp(legacyFilter[1]);
+		case "!has": return ["!", convertHasOp(legacyFilter[1])];
+		default: return true;
+	}
+}
+function runtimeTypeChecks(expectedTypes) {
+	const conditions = [];
+	for (const property in expectedTypes) {
+		const get = property === "$id" ? ["id"] : ["get", property];
+		conditions.push([
+			"==",
+			["typeof", get],
+			expectedTypes[property]
+		]);
+	}
+	if (conditions.length === 0) return true;
+	if (conditions.length === 1) return conditions[0];
+	return ["all", ...conditions];
+}
+function convertComparisonOp(property, value, op, expectedTypes) {
+	let get;
+	if (property === "$type") return [
+		op,
+		["geometry-type"],
+		value
+	];
+	else if (property === "$id") get = ["id"];
+	else get = ["get", property];
+	if (expectedTypes && value !== null) expectedTypes[property] = typeof value;
+	if (op === "==" && property !== "$id" && value === null) return [
+		"all",
+		["has", property],
+		[
+			"==",
+			get,
+			null
+		]
+	];
+	else if (op === "!=" && property !== "$id" && value === null) return [
+		"any",
+		["!", ["has", property]],
+		[
+			"!=",
+			get,
+			null
+		]
+	];
+	return [
+		op,
+		get,
+		value
+	];
+}
+function convertInOp(property, values, negate = false) {
+	if (values.length === 0) return negate;
+	let get;
+	if (property === "$type") get = ["geometry-type"];
+	else if (property === "$id") get = ["id"];
+	else get = ["get", property];
+	let uniformTypes = true;
+	const type = typeof values[0];
+	for (const value of values) if (typeof value !== type) {
+		uniformTypes = false;
+		break;
+	}
+	if (uniformTypes && (type === "string" || type === "number")) {
+		const uniqueValues = values.sort().filter((v, i) => i === 0 || values[i - 1] !== v);
+		return [
+			"match",
+			get,
+			uniqueValues,
+			!negate,
+			negate
+		];
+	}
+	if (negate) return ["all", ...values.map((v) => [
+		"!=",
+		get,
+		v
+	])];
+	else return ["any", ...values.map((v) => [
+		"==",
+		get,
+		v
+	])];
+}
+function convertHasOp(property) {
+	if (property === "$type") return true;
+	else if (property === "$id") return [
+		"!=",
+		["id"],
+		null
+	];
+	else return ["has", property];
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/function/convert.mjs
+function convertLiteral(value) {
+	return typeof value === "object" ? ["literal", value] : value;
+}
+function convertFunction(parameters, propertySpec) {
+	let stops = parameters.stops;
+	if (!stops) return convertIdentityFunction(parameters, propertySpec);
+	const zoomAndFeatureDependent = stops && typeof stops[0][0] === "object";
+	const featureDependent = zoomAndFeatureDependent || parameters.property !== void 0;
+	const zoomDependent = zoomAndFeatureDependent || !featureDependent;
+	stops = stops.map((stop) => {
+		if (!featureDependent && propertySpec.tokens && typeof stop[1] === "string") return [stop[0], convertTokenString(stop[1])];
+		return [stop[0], convertLiteral(stop[1])];
+	});
+	if (zoomAndFeatureDependent) return convertZoomAndPropertyFunction(parameters, propertySpec, stops);
+	else if (zoomDependent) return convertZoomFunction(parameters, propertySpec, stops);
+	else return convertPropertyFunction(parameters, propertySpec, stops);
+}
+function convertIdentityFunction(parameters, propertySpec) {
+	const get = ["get", parameters.property];
+	if (parameters.default === void 0) return propertySpec.type === "string" ? ["string", get] : get;
+	else if (propertySpec.type === "enum") return [
+		"match",
+		get,
+		Object.keys(propertySpec.values),
+		get,
+		parameters.default
+	];
+	else {
+		const expression = [
+			propertySpec.type === "color" ? "to-color" : propertySpec.type,
+			get,
+			convertLiteral(parameters.default)
+		];
+		if (propertySpec.type === "array") expression.splice(1, 0, propertySpec.value, propertySpec.length || null);
+		return expression;
+	}
+}
+function getInterpolateOperator(parameters) {
+	switch (parameters.colorSpace) {
+		case "hcl": return "interpolate-hcl";
+		case "lab": return "interpolate-lab";
+		case "oklch": return "interpolate-oklch";
+		case "oklab": return "interpolate-oklab";
+		default: return "interpolate";
+	}
+}
+function convertZoomAndPropertyFunction(parameters, propertySpec, stops) {
+	const featureFunctionParameters = {};
+	const featureFunctionStops = {};
+	const zoomStops = [];
+	for (let s = 0; s < stops.length; s++) {
+		const stop = stops[s];
+		const zoom = stop[0].zoom;
+		if (featureFunctionParameters[zoom] === void 0) {
+			featureFunctionParameters[zoom] = {
+				zoom,
+				type: parameters.type,
+				property: parameters.property,
+				default: parameters.default,
+				colorSpace: parameters.colorSpace
+			};
+			featureFunctionStops[zoom] = [];
+			zoomStops.push(zoom);
+		}
+		featureFunctionStops[zoom].push([stop[0].value, stop[1]]);
+	}
+	if (getFunctionType({}, propertySpec) === "exponential") {
+		const expression = [
+			getInterpolateOperator(parameters),
+			["linear"],
+			["zoom"]
+		];
+		for (const z of zoomStops) appendStopPair(expression, z, convertPropertyFunction(featureFunctionParameters[z], propertySpec, featureFunctionStops[z]), false);
+		return expression;
+	} else {
+		const expression = ["step", ["zoom"]];
+		for (const z of zoomStops) appendStopPair(expression, z, convertPropertyFunction(featureFunctionParameters[z], propertySpec, featureFunctionStops[z]), true);
+		fixupDegenerateStepCurve(expression);
+		return expression;
+	}
+}
+function coalesce(a, b) {
+	if (a !== void 0) return a;
+	if (b !== void 0) return b;
+}
+function getFallback(parameters, propertySpec) {
+	const defaultValue = convertLiteral(coalesce(parameters.default, propertySpec.default));
+	if (defaultValue === void 0 && propertySpec.type === "resolvedImage") return "";
+	return defaultValue;
+}
+function convertPropertyFunction(parameters, propertySpec, stops) {
+	const type = getFunctionType(parameters, propertySpec);
+	const get = ["get", parameters.property];
+	if (type === "categorical" && typeof stops[0][0] === "boolean") {
+		const expression = ["case"];
+		for (const stop of stops) expression.push([
+			"==",
+			get,
+			stop[0]
+		], stop[1]);
+		expression.push(getFallback(parameters, propertySpec));
+		return expression;
+	} else if (type === "categorical") {
+		const expression = ["match", get];
+		for (const stop of stops) appendStopPair(expression, stop[0], stop[1], false);
+		expression.push(getFallback(parameters, propertySpec));
+		return expression;
+	} else if (type === "interval") {
+		const expression = ["step", ["number", get]];
+		for (const stop of stops) appendStopPair(expression, stop[0], stop[1], true);
+		fixupDegenerateStepCurve(expression);
+		return parameters.default === void 0 ? expression : [
+			"case",
+			[
+				"==",
+				["typeof", get],
+				"number"
+			],
+			expression,
+			convertLiteral(parameters.default)
+		];
+	} else if (type === "exponential") {
+		const base = parameters.base !== void 0 ? parameters.base : 1;
+		const expression = [
+			getInterpolateOperator(parameters),
+			base === 1 ? ["linear"] : ["exponential", base],
+			["number", get]
+		];
+		for (const stop of stops) appendStopPair(expression, stop[0], stop[1], false);
+		return parameters.default === void 0 ? expression : [
+			"case",
+			[
+				"==",
+				["typeof", get],
+				"number"
+			],
+			expression,
+			convertLiteral(parameters.default)
+		];
+	} else throw new Error(`Unknown property function type ${type}`);
+}
+function convertZoomFunction(parameters, propertySpec, stops, input = ["zoom"]) {
+	const type = getFunctionType(parameters, propertySpec);
+	let expression;
+	let isStep = false;
+	if (type === "interval") {
+		expression = ["step", input];
+		isStep = true;
+	} else if (type === "exponential") {
+		const base = parameters.base !== void 0 ? parameters.base : 1;
+		expression = [
+			getInterpolateOperator(parameters),
+			base === 1 ? ["linear"] : ["exponential", base],
+			input
+		];
+	} else throw new Error(`Unknown zoom function type "${type}"`);
+	for (const stop of stops) appendStopPair(expression, stop[0], stop[1], isStep);
+	fixupDegenerateStepCurve(expression);
+	return expression;
+}
+function fixupDegenerateStepCurve(expression) {
+	if (expression[0] === "step" && expression.length === 3) {
+		expression.push(0);
+		expression.push(expression[2]);
+	}
+}
+function appendStopPair(curve, input, output, isStep) {
+	if (curve.length > 3 && input === curve[curve.length - 2]) return;
+	if (!(isStep && curve.length === 2)) curve.push(input);
+	curve.push(output);
+}
+function getFunctionType(parameters, propertySpec) {
+	if (parameters.type) return parameters.type;
+	else return propertySpec.expression.interpolated ? "exponential" : "interval";
+}
+function convertTokenString(s) {
+	const result = ["concat"];
+	const re = /{([^{}]+)}/g;
+	let pos = 0;
+	for (let match = re.exec(s); match !== null; match = re.exec(s)) {
+		const literal = s.slice(pos, re.lastIndex - match[0].length);
+		pos = re.lastIndex;
+		if (literal.length > 0) result.push(literal);
+		result.push(["get", match[1]]);
+	}
+	if (result.length === 1) return s;
+	if (pos < s.length) result.push(s.slice(pos));
+	else if (result.length === 2) return ["to-string", result[1]];
+	return result;
+}
+// node_modules/@maplibre/maplibre-gl-style-spec/dist/index.mjs
+var expression = {
+	StyleExpression,
+	StylePropertyFunction,
+	ZoomConstantExpression,
+	ZoomDependentExpression,
+	createExpression,
+	createPropertyExpression,
+	isExpression,
+	isExpressionFilter,
+	isZoomExpression,
+	normalizePropertyExpression
+};
+// node_modules/ol-mapbox-style/src/expressions.js
+/**
+* @param {import('@maplibre/maplibre-gl-style-spec').EvaluationContext} ctx Context
+* @param {Array<import('@maplibre/maplibre-gl-style-spec').Expression>} args r, g, b, alpha
+* @return {Color} The parsed HSLA color.
+*/
+function hsla(ctx, args) {
+	const h = args[0].evaluate(ctx);
+	const s = args[1].evaluate(ctx);
+	const l = args[2].evaluate(ctx);
+	const alpha = args[3] ? args[3].evaluate(ctx) : 1;
+	return Color.parse(`hsla(${h}, ${s}%, ${l}%, ${alpha})`);
+}
+function rgbaToHsla(rgba) {
+	const r = rgba[0] / 255;
+	const g = rgba[1] / 255;
+	const b = rgba[2] / 255;
+	const a = rgba[3];
+	const max = Math.max(r, g, b);
+	const min = Math.min(r, g, b);
+	const l = (max + min) / 2;
+	let h, s;
+	if (max === min) {
+		h = 0;
+		s = 0;
+	} else {
+		const d = max - min;
+		s = l > .5 ? d / (2 - max - min) : d / (max + min);
+		switch (max) {
+			case r:
+				h = (g - b) / d + (g < b ? 6 : 0);
+				break;
+			case g:
+				h = (b - r) / d + 2;
+				break;
+			case b:
+				h = (r - g) / d + 4;
+				break;
+			default: h = 0;
+		}
+		h /= 6;
+	}
+	return [
+		h * 360,
+		s * 100,
+		l * 100,
+		a
+	];
+}
+/**
+* Mapbox's `["raster-value"]` cannot be registered like the operators below:
+* the parser would fold an unknown operator without arguments into a constant.
+* Instead, `raster-color` reads the raster value like a feature property.
+* @param {*} expression Expression.
+* @return {*} The expression with `["get", "raster-value"]` for `["raster-value"]`.
+*/
+function rasterValueToGet(expression) {
+	if (!Array.isArray(expression) || expression[0] === "literal") return expression;
+	if (expression.length === 1 && expression[0] === "raster-value") return ["get", "raster-value"];
+	return expression.map(rasterValueToGet);
+}
+function wrapImageExtraArgs(expression) {
+	if (Array.isArray(expression)) {
+		if (expression.length === 0) return expression;
+		const op = expression[0];
+		if (op === "literal") return expression;
+		if (op === "image" && expression.length === 3 && typeof expression[2] === "object" && expression[2] !== null && !Array.isArray(expression[2])) return [
+			"image-config",
+			wrapImageExtraArgs(expression[1]),
+			["literal", expression[2]]
+		];
+		const length = expression.length;
+		for (let i = 1; i < length; ++i) {
+			const arg = expression[i];
+			const newArg = wrapImageExtraArgs(arg);
+			if (newArg !== arg) {
+				const newExpression = [op];
+				for (let j = 1; j < i; ++j) newExpression.push(expression[j]);
+				newExpression.push(newArg);
+				for (let j = i + 1; j < length; ++j) newExpression.push(wrapImageExtraArgs(expression[j]));
+				return newExpression;
+			}
+		}
+	}
+	return expression;
+}
+var styleConfig = {};
+var cameraObj = {
+	zoom: 0,
+	distanceFromCenter: 0
+};
+CompoundExpression.register(expressions, {
+	...CompoundExpression.definitions,
+	"pitch": [
+		{ kind: "number" },
+		[],
+		(ctx) => cameraObj.pitch || 0
+	],
+	"distance-from-center": [
+		{ kind: "number" },
+		[],
+		(ctx) => cameraObj.distanceFromCenter || 0
+	],
+	"to-hsla": [
+		{
+			kind: "array",
+			itemType: { kind: "number" },
+			N: 4
+		},
+		[{ kind: "string" }],
+		(ctx, [v]) => {
+			return rgbaToHsla(fromString(v.evaluate(ctx)));
+		}
+	],
+	"hsl": [
+		{ kind: "color" },
+		[
+			{ kind: "number" },
+			{ kind: "number" },
+			{ kind: "number" }
+		],
+		hsla
+	],
+	"hsla": [
+		{ kind: "color" },
+		[
+			{ kind: "number" },
+			{ kind: "number" },
+			{ kind: "number" },
+			{ kind: "number" }
+		],
+		hsla
+	],
+	"image-config": [
+		{ kind: "value" },
+		[{ kind: "string" }, { kind: "value" }],
+		(ctx, [v, c]) => v.evaluate(ctx)
+	],
+	"measure-light": [
+		{ kind: "number" },
+		[{ kind: "value" }],
+		() => 1
+	],
+	"config": [
+		{ kind: "value" },
+		[{ kind: "string" }],
+		(ctx, [key]) => {
+			const value = styleConfig[key.evaluate(ctx)];
+			return value === void 0 ? {} : value;
+		}
+	]
+});
+// node_modules/ol-mapbox-style/src/mapbox.js
+var mapboxBaseUrl = "https://api.mapbox.com";
+/**
+* @typedef {Object} Sprite
+* @property {string} id Id of the sprite source.
+* @property {string} url URL to the sprite source.
+*/
+/**
+* Gets the path from a mapbox:// URL.
+* @param {string} url The Mapbox URL.
+* @return {string} The path.
+* @private
+*/
+function getMapboxPath(url) {
+	if (url.indexOf("mapbox://") !== 0) return "";
+	return url.slice(9);
+}
+/**
+* Normalizes legacy string-based or new-style array based sprite definitions into array-based.
+* @param {string|Array<Sprite>} sprite the sprite source.
+* @param {string|undefined} token The access token.
+* @param {string} styleUrl The style URL.
+* @return {Array<Sprite>} An array of sprite definitions with normalized URLs.
+* @private
+*/
+function normalizeSpriteDefinition(sprite, token, styleUrl) {
+	if (typeof sprite === "string") return [{
+		"id": "default",
+		"url": normalizeSpriteUrl(sprite, token, styleUrl)
+	}];
+	for (const spriteObj of sprite) spriteObj.url = normalizeSpriteUrl(spriteObj.url, token, styleUrl);
+	return sprite;
+}
+/**
+* Turns mapbox:// sprite URLs into resolvable URLs.
+* @param {string} url The sprite URL.
+* @param {string|undefined} token The access token.
+* @param {string} styleUrl The style URL.
+* @return {string} A resolvable URL.
+* @private
+*/
+function normalizeSpriteUrl(url, token, styleUrl) {
+	const mapboxPath = getMapboxPath(url);
+	if (!token || !mapboxPath) return decodeURI(new URL(url, styleUrl).href);
+	if (mapboxPath.indexOf("sprites/") !== 0) throw new Error(`unexpected sprites url: ${url}`);
+	return `${mapboxBaseUrl}/styles/v1/${mapboxPath.slice(8)}/sprite?access_token=${token}`;
+}
+/**
+* Resolves the web fonts URL template from a style's `ol:webfonts` metadata,
+* which can be relative to the style. The `{}` placeholders are kept.
+* @param {string} url The URL template.
+* @param {string} [styleUrl] The style URL.
+* @return {string} An absolute URL template.
+* @private
+*/
+function normalizeWebfontsUrl(url, styleUrl) {
+	return decodeURI(new URL(url, styleUrl || location.href).href);
+}
+/**
+* Turns mapbox:// style URLs into resolvable URLs.
+* @param {string} url The style URL.
+* @param {string} [token] The access token.
+* @return {string} A resolvable URL.
+* @private
+*/
+function normalizeStyleUrl(url, token) {
+	const mapboxPath = getMapboxPath(url);
+	if (!mapboxPath || !token) return decodeURI(new URL(url, location.href).href);
+	if (mapboxPath.indexOf("styles/") !== 0) throw new Error(`unexpected style url: ${url}`);
+	return `${mapboxBaseUrl}/styles/v1/${mapboxPath.slice(7)}?&access_token=${token}`;
+}
+var mapboxSubdomains = [
+	"a",
+	"b",
+	"c",
+	"d"
+];
+/**
+* Turns mapbox:// source URLs into vector tile URL templates.
+* @param {string} url The source URL.
+* @param {string|undefined} token The access token.
+* @param {string} tokenParam The access token key.
+* @param {string} styleUrl The style URL.
+* @return {Array<string>} A vector tile template.
+* @private
+*/
+function normalizeSourceUrl(url, token, tokenParam, styleUrl) {
+	const urlObject = new URL(url, styleUrl || location.href);
+	const mapboxPath = getMapboxPath(url);
+	if (!mapboxPath) {
+		if (!token) return [decodeURI(urlObject.href)];
+		if (!urlObject.searchParams.has(tokenParam)) urlObject.searchParams.set(tokenParam, token);
+		return [decodeURI(urlObject.href)];
+	}
+	if (mapboxPath === "mapbox.satellite") return [`https://api.mapbox.com/v4/${mapboxPath}/{z}/{x}/{y}${window.devicePixelRatio >= 1.5 ? "@2x" : ""}.webp?access_token=${token}`];
+	return mapboxSubdomains.map((sub) => `https://${sub}.tiles.mapbox.com/v4/${mapboxPath}/{z}/{x}/{y}.vector.pbf?access_token=${token}`);
+}
+// node_modules/ol/ImageCanvas.js
+/**
+* @module ol/ImageCanvas
+*/
+/**
+* A function that is called to trigger asynchronous canvas drawing.  It is
+* called with a "done" callback that should be called when drawing is done.
+* If any error occurs during drawing, the "done" callback should be called with
+* that error.
+*
+* @typedef {function(function(Error=): void): void} Loader
+*/
+var ImageCanvas = class extends ImageWrapper {
+	/**
+	* @param {import("./extent.js").Extent} extent Extent.
+	* @param {number} resolution Resolution.
+	* @param {number} pixelRatio Pixel ratio.
+	* @param {HTMLCanvasElement|OffscreenCanvas} canvas Canvas.
+	* @param {Loader} [loader] Optional loader function to
+	*     support asynchronous canvas drawing.
+	*/
+	constructor(extent, resolution, pixelRatio, canvas, loader) {
+		const state = loader !== void 0 ? ImageState_default.IDLE : ImageState_default.LOADED;
+		super(extent, resolution, pixelRatio, state);
+		/**
+		* Optional canvas loader function.
+		* @type {?Loader}
+		* @private
+		*/
+		this.loader_ = loader !== void 0 ? loader : null;
+		/**
+		* @private
+		* @type {HTMLCanvasElement|OffscreenCanvas}
+		*/
+		this.canvas_ = canvas;
+		/**
+		* @private
+		* @type {?Error}
+		*/
+		this.error_ = null;
+	}
+	/**
+	* Get any error associated with asynchronous rendering.
+	* @return {?Error} Any error that occurred during rendering.
+	*/
+	getError() {
+		return this.error_;
+	}
+	/**
+	* Handle async drawing complete.
+	* @param {Error} [err] Any error during drawing.
+	* @private
+	*/
+	handleLoad_(err) {
+		if (err) {
+			this.error_ = err;
+			this.state = ImageState_default.ERROR;
+		} else this.state = ImageState_default.LOADED;
+		this.changed();
+	}
+	/**
+	* Load not yet loaded URI.
+	* @override
+	*/
+	load() {
+		if (this.state == ImageState_default.IDLE && this.loader_) {
+			this.state = ImageState_default.LOADING;
+			this.changed();
+			this.loader_(this.handleLoad_.bind(this));
+		}
+	}
+	/**
+	* @return {HTMLCanvasElement|OffscreenCanvas} Canvas element.
+	* @override
+	*/
+	getImage() {
+		return this.canvas_;
+	}
+};
+// node_modules/ol/source/ImageTile.js
+/**
+* @module ol/source/ImageTile
+*/
+/**
+* Image tile loading function.  The function is called with z, x, and y tile coordinates and
+* returns an {@link import("../DataTile.js").ImageLike image} or a promise for the same.
+*
+* @typedef {function(number, number, number, import("./DataTile.js").LoaderOptions):(import("../DataTile.js").ImageLike|Promise<import("../DataTile.js").ImageLike>)} Loader
+*/
+/**
+* @typedef {function(number, number, number, import("./DataTile.js").LoaderOptions):string} UrlGetter
+*/
+/**
+* @typedef {string | Array<string> | UrlGetter} UrlLike
+*/
+/**
+* @typedef {Object} Options
+* @property {UrlLike} [url] The image URL template.  In addition to a single URL template, an array of URL templates or a function
+* can be provided.  If a function is provided, it will be called with z, x, y tile coordinates and loader options and should
+* return a URL.
+* @property {Loader} [loader] Data loader.  Called with z, x, and y tile coordinates.
+* Returns an {@link import("../DataTile.js").ImageLike image} for a tile or a promise for the same.
+* The promise should not resolve until the image is loaded.  If the `url` option is provided, a loader will be created.
+* @property {import("./Source.js").AttributionLike} [attributions] Attributions.
+* @property {boolean} [attributionsCollapsible=true] Attributions are collapsible.
+* @property {number} [maxZoom=42] Optional max zoom level. Not used if `tileGrid` is provided.
+* @property {number} [minZoom=0] Optional min zoom level. Not used if `tileGrid` is provided.
+* @property {number|import("../size.js").Size} [tileSize=[256, 256]] The pixel width and height of the source tiles.
+* This may be different than the rendered pixel size if a `tileGrid` is provided.
+* @property {number} [gutter=0] The size in pixels of the gutter around data tiles to ignore.
+* This allows artifacts of rendering at tile edges to be ignored.
+* Supported data should be wider and taller than the tile size by a value of `2 x gutter`.
+* @property {number} [maxResolution] Optional tile grid resolution at level zero. Not used if `tileGrid` is provided.
+* @property {import("../proj.js").ProjectionLike} [projection='EPSG:3857'] Tile projection.
+* @property {import("../tilegrid/TileGrid.js").default} [tileGrid] Tile grid.
+* @property {import("./Source.js").State} [state] The source state.
+* @property {boolean} [wrapX=true] Render tiles beyond the antimeridian.
+* @property {number} [transition] Transition time when fading in new tiles (in miliseconds).
+* @property {boolean} [interpolate=true] Use interpolated values when resampling.
+* @property {import('./DataTile.js').CrossOriginAttribute} [crossOrigin='anonymous'] The crossOrigin property to pass to loaders for image data.
+* @property {ReferrerPolicy} [referrerPolicy] The `referrerPolicy` property for loaded images.
+* @property {number|import("../array.js").NearestDirectionFunction} [zDirection=0]
+* Choose whether to use tiles with a higher or lower zoom level when between integer
+* zoom levels. See {@link module:ol/tilegrid/TileGrid~TileGrid#getZForResolution}.
+*/
+var loadError = /* @__PURE__ */ new Error("Image failed to load");
+/**
+* @param {string} template The image url template.
+* @param {number} z The tile z coordinate.
+* @param {number} x The tile x coordinate.
+* @param {number} y The tile y coordinate.
+* @param {import('./DataTile.js').LoaderOptions} options The loader options.
+* @return {Promise<HTMLImageElement>} Resolves with a loaded image.
+*/
+function loadImage(template, z, x, y, options) {
+	return new Promise((resolve, reject) => {
+		const image = new Image();
+		image.crossOrigin = options.crossOrigin ?? null;
+		if (options.referrerPolicy !== void 0) image.referrerPolicy = options.referrerPolicy;
+		image.addEventListener("load", () => resolve(image));
+		image.addEventListener("error", () => reject(loadError));
+		image.src = renderXYZTemplate(template, z, x, y, options.maxY);
+	});
+}
+/**
+* @param {Array<string>} templates The url templates.
+* @return {Loader} The image loader.
+*/
+function makeLoaderFromTemplates(templates) {
+	return function(z, x, y, options) {
+		return loadImage(pickUrl(templates, z, x, y), z, x, y, options);
+	};
+}
+/**
+* @param {UrlGetter} getter The url getter.
+* @return {Loader} The image loader.
+*/
+function makeLoaderFromGetter(getter) {
+	return function(z, x, y, options) {
+		return loadImage(getter(z, x, y, options), z, x, y, options);
+	};
+}
+/**
+* @param {UrlLike} url The URL-like option.
+* @return {Loader} The tile loader.
+*/
+function makeLoaderFromUrlLike(url) {
+	/**
+	* @type {Loader}
+	*/
+	let loader;
+	if (Array.isArray(url)) loader = makeLoaderFromTemplates(url);
+	else if (typeof url === "string") loader = makeLoaderFromTemplates(expandUrl(url));
+	else if (typeof url === "function") loader = makeLoaderFromGetter(url);
+	else throw new Error("The url option must be a single template, an array of templates, or a function for getting a URL");
+	return loader;
+}
+var keyCount = 0;
+/**
+* @param {UrlLike} url The URL-like option.
+* @return {string} A key for the URL.
+*/
+function keyFromUrlLike(url) {
+	if (Array.isArray(url)) return url.join("\n");
+	if (typeof url === "string") return url;
+	++keyCount;
+	return "url-function-key-" + keyCount;
+}
+/**
+* @classdesc
+* A source for typed array data tiles.
+*
+* @extends DataTileSource<import("../ImageTile.js").default>
+* @fires import("./Tile.js").TileSourceEvent
+* @api
+*/
+var ImageTileSource = class extends DataTileSource {
+	/**
+	* @param {Options} [options] DataTile source options.
+	*/
+	constructor(options) {
+		options = options || {};
+		/**
+		* @type {Loader|undefined}
+		*/
+		let loader = options.loader;
+		/**
+		* @type {string}
+		*/
+		let key = "";
+		if (options.url) {
+			loader = makeLoaderFromUrlLike(options.url);
+			key = keyFromUrlLike(options.url);
+		}
+		/**
+		* @type {import('./Source.js').State}
+		*/
+		const state = !loader ? "loading" : options.state ?? "ready";
+		const wrapX = options.wrapX === void 0 ? true : options.wrapX;
+		super({
+			loader,
+			key,
+			attributions: options.attributions,
+			attributionsCollapsible: options.attributionsCollapsible,
+			maxZoom: options.maxZoom,
+			minZoom: options.minZoom,
+			tileSize: options.tileSize,
+			gutter: options.gutter,
+			maxResolution: options.maxResolution,
+			projection: options.projection,
+			tileGrid: options.tileGrid,
+			state,
+			wrapX,
+			transition: options.transition,
+			interpolate: options.interpolate !== false,
+			crossOrigin: options.crossOrigin,
+			referrerPolicy: options.referrerPolicy,
+			zDirection: options.zDirection
+		});
+	}
+	/**
+	* @param {UrlLike} url The new URL.
+	* @api
+	*/
+	setUrl(url) {
+		const loader = makeLoaderFromUrlLike(url);
+		this.setLoader(loader);
+		this.setKey(keyFromUrlLike(url));
+		if (this.getState() !== "ready") this.setState("ready");
+	}
+};
+// node_modules/ol/source/Raster.js
+/**
+* @module ol/source/Raster
+*/
+/**
+* @typedef {Object} MinionData
+* @property {Array<ArrayBuffer>} buffers Array of buffers.
+* @property {Object} meta Operation metadata.
+* @property {boolean} imageOps The operation is an image operation.
+* @property {number} width The width of the image.
+* @property {number} height The height of the image.
+* @property {Array<number>} bandCounts The number of bands in each input.
+* @property {Array<string>} dtypes The typed array constructor name of each input.
+*/
+/**
+* A single input to an operation.  All inputs for a job share the same width
+* and height (the output pixel dimensions); they may differ in band count and
+* array type.  For image inputs, the data is `Uint8ClampedArray` RGBA (four
+* bands); for data tile inputs, the data is the native interleaved array.
+* @typedef {Uint8Array|Uint8ClampedArray|Int8Array|Uint16Array|Int16Array|Uint32Array|Int32Array|Float32Array|Float64Array} TypedArray
+*/
+/**
+* @typedef {Object} Input
+* @property {TypedArray} data Interleaved band data.
+* @property {number} width Width in pixels.
+* @property {number} height Height in pixels.
+* @property {number} bandCount Number of bands per pixel.
+*/
+/**
+* Create a function for running operations.  This function is serialized for
+* use in a worker.
+* @param {function(Array<*>, Object):*} operation The operation.
+* @return {function(MinionData):ArrayBuffer} A function that takes a
+* {@link MinionData} object and returns an array buffer of RGBA output.
+*/
+function createMinion(operation) {
+	/**
+	* Create a typed array view of the given kind over a buffer.  The set of
+	* kinds mirrors the array types a data tile can carry.
+	* @param {string} dtype The typed array constructor name.
+	* @param {ArrayBuffer} buffer The buffer.
+	* @return {*} A typed array view.
+	*/
+	function arrayForType(dtype, buffer) {
+		switch (dtype) {
+			case "Float32Array": return new Float32Array(buffer);
+			case "Float64Array": return new Float64Array(buffer);
+			case "Int8Array": return new Int8Array(buffer);
+			case "Int16Array": return new Int16Array(buffer);
+			case "Int32Array": return new Int32Array(buffer);
+			case "Uint16Array": return new Uint16Array(buffer);
+			case "Uint32Array": return new Uint32Array(buffer);
+			case "Uint8Array": return new Uint8Array(buffer);
+			default: return new Uint8ClampedArray(buffer);
+		}
+	}
+	return function(data) {
+		const buffers = data["buffers"];
+		const meta = data["meta"];
+		const imageOps = data["imageOps"];
+		const width = data["width"];
+		const height = data["height"];
+		const bandCounts = data["bandCounts"];
+		const dtypes = data["dtypes"];
+		const numBuffers = buffers.length;
+		if (imageOps) {
+			const images = new Array(numBuffers);
+			for (let b = 0; b < numBuffers; ++b) images[b] = new ImageData(new Uint8ClampedArray(buffers[b]), width, height);
+			return operation(images, meta).data.buffer;
+		}
+		const arrays = new Array(numBuffers);
+		const pixels = new Array(numBuffers);
+		for (let b = 0; b < numBuffers; ++b) {
+			arrays[b] = arrayForType(dtypes[b], buffers[b]);
+			pixels[b] = new Array(bandCounts[b]);
+		}
+		const pixelCount = arrays[0].length / bandCounts[0];
+		const output = new Uint8ClampedArray(pixelCount * 4);
+		for (let i = 0; i < pixelCount; ++i) {
+			for (let j = 0; j < numBuffers; ++j) {
+				const array = arrays[j];
+				const bandCount = bandCounts[j];
+				const pixel = pixels[j];
+				const offset = i * bandCount;
+				for (let b = 0; b < bandCount; ++b) pixel[b] = array[offset + b];
+			}
+			const result = operation(pixels, meta);
+			const offset = i * 4;
+			output[offset] = result[0];
+			output[offset + 1] = result[1];
+			output[offset + 2] = result[2];
+			output[offset + 3] = result[3];
+		}
+		return output.buffer;
+	};
+}
+/**
+* Create a worker for running operations.
+* @param {ProcessorOptions} config Processor options.
+* @param {function(MessageEvent): void} onMessage Called with a message event.
+* @return {Worker} The worker.
+*/
+function createWorker(config, onMessage) {
+	const lines = Object.keys(config.lib || {}).map(function(name) {
+		return "const " + name + " = " + config.lib?.[name].toString() + ";";
+	}).concat([
+		"const __minion__ = (" + createMinion.toString() + ")(",
+		config.operation.toString(),
+		");",
+		"self.addEventListener(\"message\", function(event) {",
+		"  const buffer = __minion__(event.data);",
+		"  self.postMessage({buffer: buffer, meta: event.data.meta}, [buffer]);",
+		"});"
+	]);
+	const worker = new Worker(typeof Blob === "undefined" ? "data:text/javascript;base64," + Buffer.from(lines.join("\n"), "binary").toString("base64") : URL.createObjectURL(new Blob(lines, { type: "text/javascript" })));
+	worker.addEventListener("message", onMessage);
+	return worker;
+}
+/**
+* @typedef {Object} FauxMessageEvent
+* @property {Object} data Message data.
+*/
+/**
+* Create a faux worker for running operations.
+* @param {ProcessorOptions} config Configuration.
+* @param {function(FauxMessageEvent): void} onMessage Called with a message event.
+* @return {Object} The faux worker.
+*/
+function createFauxWorker(config, onMessage) {
+	const minion = createMinion(config.operation);
+	let terminated = false;
+	return {
+		postMessage: function(data) {
+			setTimeout(function() {
+				if (terminated) return;
+				onMessage({ data: {
+					buffer: minion(data),
+					meta: data["meta"]
+				} });
+			}, 0);
+		},
+		terminate: function() {
+			terminated = true;
+		}
+	};
+}
+/**
+* @typedef {function(Error|null, ImageData|null, (Object|Array<Object>)): void} JobCallback
+*/
+/**
+* @typedef {Object} Job
+* @property {Object} meta Job metadata.
+* @property {Array<Input>} inputs Array of input data, normalized by
+*     {@link toInput} so every input carries a band count.
+* @property {JobCallback} callback Called when the job is complete.
+*/
+/**
+* @typedef {Object} ProcessorOptions
+* @property {number} threads Number of workers to spawn.
+* @property {Operation} operation The operation.
+* @property {Object<string, Function>} [lib] Functions that will be made available to operations run in a worker.
+* @property {number} queue The number of queued jobs to allow.
+* @property {boolean} [imageOps=false] Pass all the image data to the operation instead of a single pixel.
+*/
+/**
+* Normalize an operation input to a canonical {@link Input}.  `ImageData` is
+* treated as four RGBA bands; anything already shaped like an `Input` is passed
+* through.  This keeps the band count / array type knowledge in one place so the
+* rest of the processor never special-cases `ImageData`.
+* @param {Input|ImageData} input The input.
+* @return {Input} The canonical input.
+*/
+function toInput(input) {
+	if ("bandCount" in input) return input;
+	return {
+		data: input.data,
+		width: input.width,
+		height: input.height,
+		bandCount: 4
+	};
+}
+/**
+* Get the buffer to hand a worker for one input and one thread.  With a single
+* thread the whole buffer is transferred; with several, each thread gets the
+* slice covering its pixel range, respecting the input's band count and element
+* size.
+* @param {Input} input The input.
+* @param {number} startPixel The first pixel handled by the thread.
+* @param {number} segmentPixels The number of pixels per thread.
+* @param {number} threads The number of threads.
+* @return {ArrayBuffer} The buffer to transfer.
+*/
+function sliceInput(input, startPixel, segmentPixels, threads) {
+	const buffer = input.data.buffer;
+	if (threads === 1) return buffer;
+	const stride = input.bandCount * input.data.BYTES_PER_ELEMENT;
+	const start = Math.min(startPixel * stride, buffer.byteLength);
+	const end = Math.min((startPixel + segmentPixels) * stride, buffer.byteLength);
+	return buffer.slice(start, end);
+}
+/**
+* @classdesc
+* A processor runs pixel or image operations in workers.
+*/
+var Processor = class extends Disposable {
+	/**
+	* @param {ProcessorOptions} config Configuration.
+	*/
+	constructor(config) {
+		super();
+		/**
+		* @type {boolean}
+		* @private
+		*/
+		this.imageOps_ = !!config.imageOps;
+		let threads;
+		if (config.threads === 0) threads = 0;
+		else if (this.imageOps_) threads = 1;
+		else threads = config.threads || 1;
+		/**
+		* @type {Array<(Worker|{postMessage: function(*, Array<ArrayBuffer>?=): void, terminate: function(): void})>}
+		*/
+		const workers = new Array(threads);
+		if (threads) for (let i = 0; i < threads; ++i) workers[i] = createWorker(config, this.onWorkerMessage_.bind(this, i));
+		else workers[0] = createFauxWorker(config, this.onWorkerMessage_.bind(this, 0));
+		/**
+		* @type {Array<(Worker|{postMessage: function(*, Array<ArrayBuffer>?=): void, terminate: function(): void})>}
+		* @private
+		*/
+		this.workers_ = workers;
+		/**
+		* @type {Array<Job>}
+		* @private
+		*/
+		this.queue_ = [];
+		/**
+		* @type {number}
+		* @private
+		*/
+		this.maxQueueLength_ = config.queue || Infinity;
+		/**
+		* @type {number}
+		* @private
+		*/
+		this.running_ = 0;
+		/**
+		* @type {Object<number, any>}
+		* @private
+		*/
+		this.dataLookup_ = {};
+		/**
+		* @type {Job|null}
+		* @private
+		*/
+		this.job_ = null;
+	}
+	/**
+	* Run operation on input data.
+	* @param {Array<Input|ImageData>} inputs Array of inputs.  All inputs share the
+	*     output pixel dimensions but may differ in band count and array type.
+	*     `ImageData` inputs are treated as four RGBA bands.
+	* @param {Object} meta A user data object.  This is passed to all operations
+	*     and must be serializable.
+	* @param {function(Error|null, ImageData|null, Object): void} callback Called when work
+	*     completes.  The first argument is any error.  The second is the ImageData
+	*     generated by operations.  The third is the user data object.
+	*/
+	process(inputs, meta, callback) {
+		this.enqueue_({
+			inputs: inputs.map(toInput),
+			meta,
+			callback
+		});
+		this.dispatch_();
+	}
+	/**
+	* Add a job to the queue.
+	* @param {Job} job The job.
+	*/
+	enqueue_(job) {
+		this.queue_.push(job);
+		while (this.queue_.length > this.maxQueueLength_) this.queue_.shift()?.callback(null, null, {});
+	}
+	/**
+	* Dispatch a job.
+	*/
+	dispatch_() {
+		if (this.running_ || this.queue_.length === 0) return;
+		const job = this.queue_.shift();
+		if (!job) return;
+		this.job_ = job;
+		const inputs = job.inputs;
+		const width = inputs[0].width;
+		const height = inputs[0].height;
+		const threads = this.workers_.length;
+		this.running_ = threads;
+		const message = {
+			meta: job.meta,
+			imageOps: this.imageOps_,
+			width,
+			height,
+			bandCounts: inputs.map((input) => input.bandCount),
+			dtypes: inputs.map((input) => input.data.constructor.name)
+		};
+		const segmentPixels = Math.ceil(width * height / threads);
+		for (let i = 0; i < threads; ++i) {
+			const buffers = inputs.map((input) => sliceInput(input, i * segmentPixels, segmentPixels, threads));
+			this.workers_[i].postMessage(Object.assign({ buffers }, message), buffers);
+		}
+	}
+	/**
+	* Handle messages from the worker.
+	* @param {number} index The worker index.
+	* @param {MessageEvent} event The message event.
+	*/
+	onWorkerMessage_(index, event) {
+		if (this.disposed) return;
+		this.dataLookup_[index] = event.data;
+		--this.running_;
+		if (this.running_ === 0) this.resolveJob_();
+	}
+	/**
+	* Resolve a job.  If there are no more worker threads, the processor callback
+	* will be called.
+	*/
+	resolveJob_() {
+		const job = this.job_;
+		if (!job) return;
+		const width = job.inputs[0].width;
+		const height = job.inputs[0].height;
+		const threads = this.workers_.length;
+		let data, meta;
+		if (threads === 1) {
+			data = new Uint8ClampedArray(this.dataLookup_[0]["buffer"]);
+			meta = this.dataLookup_[0]["meta"];
+		} else {
+			const pixelCount = width * height;
+			data = new Uint8ClampedArray(pixelCount * 4);
+			meta = new Array(threads);
+			const segmentLength = 4 * Math.ceil(pixelCount / threads);
+			for (let i = 0; i < threads; ++i) {
+				const buffer = this.dataLookup_[i]["buffer"];
+				const offset = i * segmentLength;
+				data.set(new Uint8ClampedArray(buffer), offset);
+				meta[i] = this.dataLookup_[i]["meta"];
+			}
+		}
+		this.job_ = null;
+		this.dataLookup_ = {};
+		job.callback(null, new ImageData(data, width, height), meta);
+		this.dispatch_();
+	}
+	/**
+	* Terminate all workers associated with the processor.
+	* @override
+	*/
+	disposeInternal() {
+		for (let i = 0; i < this.workers_.length; ++i) this.workers_[i].terminate();
+		this.workers_.length = 0;
+	}
+};
+/**
+* A function that takes an array of input data, performs some operation, and
+* returns an array of output data.
+* For `pixel` type operations, the function will be called with an array of
+* pixels, one per input source, and should return a single pixel as an array of
+* four numbers (`[r, g, b, a]`) in the range of 0 - 255.  For sources rendered
+* as images, each input pixel is an `[r, g, b, a]` array; for data tile sources
+* (see `sources`), each input pixel is an array of that source's band values in
+* their native type (e.g. floating point).
+* For `'image'` type operations, functions will be called with an array of
+* [ImageData](https://developer.mozilla.org/en-US/docs/Web/API/ImageData)
+* and should return a single
+* [ImageData](https://developer.mozilla.org/en-US/docs/Web/API/ImageData).
+* The operations
+* are called with a second "data" argument, which can be used for storage.  The
+* data object is accessible from raster events, where it can be initialized in
+* "beforeoperations" and accessed again in "afteroperations".
+*
+* @typedef {function((Array<Array<number>>|Array<ImageData>), Object):
+*     (Array<number>|ImageData)} Operation
+*/
+/**
+* @enum {string}
+*/
+var RasterEventType = {
+	/**
+	* Triggered before operations are run.  Listeners will receive an event object with
+	* a `data` property that can be used to make data available to operations.
+	* @event module:ol/source/Raster.RasterSourceEvent#beforeoperations
+	* @api
+	*/
+	BEFOREOPERATIONS: "beforeoperations",
+	/**
+	* Triggered after operations are run.  Listeners will receive an event object with
+	* a `data` property.  If more than one thread is used, `data` will be an array of
+	* objects.  If a single thread is used, `data` will be a single object.
+	* @event module:ol/source/Raster.RasterSourceEvent#afteroperations
+	* @api
+	*/
+	AFTEROPERATIONS: "afteroperations"
+};
+/**
+* @typedef {'pixel' | 'image'} RasterOperationType
+* Raster operation type. Supported values are `'pixel'` and `'image'`.
+*/
+/**
+* @typedef {import("./Image.js").ImageSourceEventTypes|'beforeoperations'|'afteroperations'} RasterSourceEventTypes
+*/
+/**
+* @classdesc
+* Events emitted by {@link module:ol/source/Raster~RasterSource} instances are instances of this
+* type.
+*/
+var RasterSourceEvent = class extends BaseEvent {
+	/**
+	* @param {string} type Type.
+	* @param {import("../Map.js").FrameState} frameState The frame state.
+	* @param {Object|Array<Object>} data An object made available to operations.  For "afteroperations" evenets
+	* this will be an array of objects if more than one thread is used.
+	*/
+	constructor(type, frameState, data) {
+		super(type);
+		/**
+		* The raster extent.
+		* @type {import("../extent.js").Extent}
+		* @api
+		*/
+		this.extent = frameState.extent;
+		/**
+		* The pixel resolution (map units per pixel).
+		* @type {number}
+		* @api
+		*/
+		this.resolution = frameState.viewState.resolution / frameState.pixelRatio;
+		/**
+		* An object made available to all operations.  This can be used by operations
+		* as a storage object (e.g. for calculating statistics).
+		* @type {Object}
+		* @api
+		*/
+		this.data = data;
+	}
+};
+/**
+* @typedef {Object} Options
+* @property {Array<import("./Source.js").default|import("../layer/Layer.js").default>} sources Input
+* sources or layers.  Most sources and layers are rendered to an image and read back as RGBA
+* pixels.  A {@link module:ol/source/DataTile~DataTileSource} (such as a
+* {@link module:ol/source/GeoTIFF~GeoTIFFSource}) provided directly as a source preserves the data
+* type and precision of the tiles (e.g. `Float32Array` values are passed to the operation unchanged
+* rather than clamped to bytes), and the operation receives all of the source's bands per pixel.
+* To render a data tile source through a layer instead (for example a
+* {@link module:ol/layer/WebGLTile~WebGLTileLayer} that styles it to RGBA), pass the layer rather
+* than the source.  For data tile inputs, there are some limitations: only `'pixel'` operations are
+* supported (an `'image'` operation requires image inputs); resampling to the view resolution uses
+* nearest neighbor regardless of the `interpolate` option; the tile data must match the tile grid
+* pixel for pixel, so sources with a gutter are not supported.
+* @property {Operation} [operation] Raster operation.
+* The operation will be called with data from input sources
+* and the output will be assigned to the raster source.
+* @property {boolean} [interpolate=true] Use interpolated values when resampling. By default,
+* linear interpolation is used when resampling. Set to `false` to use the nearest neighbor instead.
+* @property {Object} [lib] Functions that will be made available to operations run in a worker.
+* @property {number} [threads] By default, operations will be run in a single worker thread.
+* To avoid using workers altogether, set `threads: 0`.  For pixel operations, operations can
+* be run in multiple worker threads.  Note that there is additional overhead in
+* transferring data to multiple workers, and that depending on the user's
+* system, it may not be possible to parallelize the work.
+* @property {RasterOperationType} [operationType='pixel'] Operation type.
+* Supported values are `'pixel'` and `'image'`.  By default,
+* `'pixel'` operations are assumed, and operations will be called with an
+* array of pixels from input sources.  If set to `'image'`, operations will
+* be called with an array of ImageData objects from input sources.
+* @property {Array<number>|null} [resolutions] Resolutions. If specified, raster operations will only
+* be run at the given resolutions.  By default, the resolutions of the first source with resolutions
+* specified will be used, if any. Set to `null` to use any view resolution instead.
+*/
+/***
+* @template Return
+* @typedef {import("../Observable.js").OnSignature<import("../Observable.js").EventTypes, import("../events/Event.js").default, Return> &
+*   import("../Observable.js").OnSignature<import("../ObjectEventType.js").Types, import("../Object.js").ObjectEvent, Return> &
+*   import("../Observable.js").OnSignature<import("./Image.js").ImageSourceEventTypes, import("./Image.js").ImageSourceEvent, Return> &
+*   import("../Observable.js").OnSignature<RasterSourceEventTypes, RasterSourceEvent, Return> &
+*   import("../Observable.js").CombinedOnSignature<import("../Observable.js").EventTypes|import("../ObjectEventType.js").Types
+*     |RasterSourceEventTypes, Return>} RasterSourceOnSignature
+*/
+/**
+* @classdesc
+* A source that transforms data from any number of input sources using an
+* {@link module:ol/source/Raster~Operation} function to transform input pixel values into
+* output pixel values.
+*
+* @fires module:ol/source/Raster.RasterSourceEvent
+* @api
+*/
+var RasterSource = class extends ImageSource {
+	/**
+	* @param {Options} options Options.
+	*/
+	constructor(options) {
+		super({
+			interpolate: options.interpolate,
+			projection: void 0
+		});
+		/***
+		* @type {RasterSourceOnSignature<import("../events.js").EventsKey>}
+		*/
+		this.on;
+		/***
+		* @type {RasterSourceOnSignature<import("../events.js").EventsKey>}
+		*/
+		this.once;
+		/***
+		* @type {RasterSourceOnSignature<void>}
+		*/
+		this.un;
+		/**
+		* @private
+		* @type {Processor|undefined}
+		*/
+		this.processor_ = void 0;
+		/**
+		* @private
+		* @type {RasterOperationType}
+		*/
+		this.operationType_ = options.operationType !== void 0 ? options.operationType : "pixel";
+		/**
+		* @private
+		* @type {number}
+		*/
+		this.threads_ = options.threads !== void 0 ? options.threads : 1;
+		/**
+		* @private
+		* @type {Array<import("../layer/Layer.js").default>}
+		*/
+		this.layers_ = createLayers(options.sources);
+		/**
+		* Whether each input is sampled as native array data rather than rendered
+		* through a layer renderer.  This is the case for inputs provided as a bare
+		* data tile source; an input provided as a layer is always rendered, so a
+		* layer (e.g. a WebGL tile layer styling the data) can be used as an input.
+		* @private
+		* @type {Array<boolean>}
+		*/
+		this.sampleArrayData_ = options.sources.map((sourceOrLayer) => sourceOrLayer instanceof Source && readsArrayData(sourceOrLayer));
+		const changed = this.changed.bind(this);
+		for (let i = 0, ii = this.layers_.length; i < ii; ++i) this.layers_[i].addEventListener(EventType_default$2.CHANGE, changed);
+		/**
+		* @private
+		* @type {boolean}
+		*/
+		this.useResolutions_ = options.resolutions !== null;
+		/**
+		* @private
+		* @type {import("../TileQueue.js").default}
+		*/
+		this.tileQueue_ = new TileQueue(function() {
+			return 1;
+		}, this.processSources_.bind(this));
+		/**
+		* The most recently requested frame state.
+		* @type {import("../Map.js").FrameState}
+		* @private
+		*/
+		this.requestedFrameState_;
+		/**
+		* The most recently rendered image canvas.
+		* @type {import("../ImageCanvas.js").default|undefined}
+		* @private
+		*/
+		this.renderedImageCanvas_ = void 0;
+		/**
+		* The most recently rendered revision.
+		* @type {number}
+		* @private
+		*/
+		this.renderedRevision_;
+		/**
+		* @private
+		* @type {import("../Map.js").FrameState}
+		*/
+		this.frameState_ = {
+			animate: false,
+			coordinateToPixelTransform: create$3(),
+			declutter: null,
+			extent: null,
+			index: 0,
+			layerIndex: 0,
+			layerStatesArray: getLayerStatesArray(this.layers_),
+			pixelRatio: 1,
+			pixelToCoordinateTransform: create$3(),
+			postRenderFunctions: [],
+			size: [0, 0],
+			tileQueue: this.tileQueue_,
+			time: Date.now(),
+			usedTiles: {},
+			viewState: { rotation: 0 },
+			viewHints: [],
+			wantedTiles: {},
+			mapId: getUid(this),
+			renderTargets: {}
+		};
+		this.setAttributions(function(frameState) {
+			/** @type {Array<string>} */
+			const attributions = [];
+			for (let i = 0, iMax = options.sources.length; i < iMax; ++i) {
+				const sourceOrLayer = options.sources[i];
+				const source = sourceOrLayer instanceof Source ? sourceOrLayer : sourceOrLayer.getSource();
+				if (!source) continue;
+				const sourceAttributions = source.getAttributions()?.(frameState);
+				if (typeof sourceAttributions === "string") attributions.push(sourceAttributions);
+				else if (sourceAttributions !== void 0) attributions.push(...sourceAttributions);
+			}
+			return attributions;
+		});
+		if (options.operation !== void 0) this.setOperation(options.operation, options.lib);
+	}
+	/**
+	* Set the operation.
+	* @param {Operation} operation New operation.
+	* @param {Object<string, Function>} [lib] Functions that will be available to operations run
+	*     in a worker.
+	* @api
+	*/
+	setOperation(operation, lib) {
+		if (this.processor_) this.processor_.dispose();
+		this.processor_ = new Processor({
+			operation,
+			imageOps: this.operationType_ === "image",
+			queue: 1,
+			lib,
+			threads: this.threads_
+		});
+		this.changed();
+	}
+	/**
+	* Update the stored frame state.
+	* @param {import("../extent.js").Extent} extent The view extent (in map units).
+	* @param {number} resolution The view resolution.
+	* @param {import("../proj/Projection.js").default} projection The view projection.
+	* @return {import("../Map.js").FrameState} The updated frame state.
+	* @private
+	*/
+	updateFrameState_(extent, resolution, projection) {
+		const frameState = Object.assign({}, this.frameState_);
+		frameState.viewState = Object.assign({}, frameState.viewState);
+		const minX = Math.floor(extent[0] / resolution) * resolution;
+		const minY = Math.floor(extent[1] / resolution) * resolution;
+		const maxX = Math.ceil(extent[2] / resolution) * resolution;
+		const maxY = Math.ceil(extent[3] / resolution) * resolution;
+		frameState.size[0] = Math.round((maxX - minX) / resolution);
+		frameState.size[1] = Math.round((maxY - minY) / resolution);
+		frameState.extent = [
+			minX,
+			minY,
+			maxX,
+			maxY
+		];
+		frameState.time = Date.now();
+		const viewState = frameState.viewState;
+		viewState.center = getCenter(frameState.extent);
+		viewState.projection = projection;
+		viewState.resolution = resolution;
+		return frameState;
+	}
+	/**
+	* Determine if all sources are ready.
+	* @return {boolean} All sources are ready.
+	* @private
+	*/
+	allSourcesReady_() {
+		let ready = true;
+		let source;
+		for (let i = 0, ii = this.layers_.length; i < ii; ++i) {
+			source = this.layers_[i].getSource();
+			if (!source || source.getState() !== "ready") {
+				ready = false;
+				break;
+			}
+		}
+		return ready;
+	}
+	/**
+	* @param {import("../extent.js").Extent} extent Extent.
+	* @param {number} resolution Resolution.
+	* @param {number} pixelRatio Pixel ratio.
+	* @param {import("../proj/Projection.js").default} projection Projection.
+	* @return {import("../ImageCanvas.js").default|null} Single image.
+	* @override
+	*/
+	getImage(extent, resolution, pixelRatio, projection) {
+		if (!this.allSourcesReady_()) return null;
+		this.tileQueue_.loadMoreTiles(16, 16);
+		const resolutions = this.getResolutions(projection);
+		if (resolutions) {
+			const coarsest = resolutions[0];
+			resolution = resolution > coarsest ? coarsest * Math.pow(2, Math.round(Math.log2(resolution / coarsest))) : resolutions[linearFindNearest(resolutions, resolution, 0)];
+		}
+		const frameState = this.updateFrameState_(extent, resolution, projection);
+		this.requestedFrameState_ = frameState;
+		if (this.renderedImageCanvas_) {
+			const renderedResolution = this.renderedImageCanvas_.getResolution();
+			const renderedExtent = this.renderedImageCanvas_.getExtent();
+			if (resolution !== renderedResolution || !equals$1(frameState.extent, renderedExtent)) this.renderedImageCanvas_ = void 0;
+		}
+		if (!this.renderedImageCanvas_ || this.getRevision() !== this.renderedRevision_) this.processSources_();
+		if (this.tileQueue_.getCount() > 0 || this.tileQueue_.getTilesLoading() > 0) frameState.animate = true;
+		if (frameState.animate) requestAnimationFrame(this.changed.bind(this));
+		return this.renderedImageCanvas_ ?? null;
+	}
+	/**
+	* Get the operation input for one layer.  Data tile inputs are gathered as
+	* native array data through the layer renderer's tile cache; other layers are
+	* rendered and read back as RGBA image data.
+	* @param {number} layerIndex The layer index.
+	* @param {import("../Map.js").FrameState} frameState The frame state.
+	* @return {Input|ImageData|null} The input, or `null` if it is not ready.
+	* @private
+	*/
+	getInput_(layerIndex, frameState) {
+		const layer = this.layers_[layerIndex];
+		if (this.sampleArrayData_[layerIndex]) {
+			const renderer = layer.getRenderer();
+			if (!renderer.prepareFrame(frameState)) return null;
+			return renderer.readData(frameState);
+		}
+		frameState.layerIndex = layerIndex;
+		frameState.renderTargets = {};
+		return getImageData(layer, frameState);
+	}
+	/**
+	* Get the input source values at a coordinate, as the operation receives them:
+	* one array of values per input source, in source order.  Data tile inputs yield
+	* their native band values (in the tiles' array type); other inputs yield the
+	* `[r, g, b, a]` values read back from their layer renderer.  Returns `null` if
+	* the source has not been rendered at least once, or if an input is not yet available.
+	* @param {import("../coordinate.js").Coordinate} coordinate The coordinate, in
+	*     the view projection.
+	* @return {Array<Array<number>|Uint8ClampedArray|Uint8Array|Float32Array>|null}
+	*     The values per input source.
+	* @api
+	*/
+	getData(coordinate) {
+		const frameState = this.requestedFrameState_;
+		if (!frameState) return null;
+		const pixels = new Array(this.layers_.length);
+		for (let i = 0, ii = this.layers_.length; i < ii; ++i) {
+			const layer = this.layers_[i];
+			if (this.sampleArrayData_[i]) {
+				const renderer = layer.getRenderer();
+				const resolution = frameState.viewState.resolution;
+				const lookupFrameState = Object.assign({}, frameState, {
+					extent: [
+						coordinate[0] - resolution / 2,
+						coordinate[1] - resolution / 2,
+						coordinate[0] + resolution / 2,
+						coordinate[1] + resolution / 2
+					],
+					size: [1, 1]
+				});
+				const input = renderer.readData(lookupFrameState);
+				if (!input) return null;
+				const pixel = new Array(input.bandCount);
+				for (let b = 0; b < input.bandCount; ++b) pixel[b] = input.data[b];
+				pixels[i] = pixel;
+				continue;
+			}
+			const data = layer.getRenderer()?.getData(apply$1(frameState.coordinateToPixelTransform, coordinate.slice()));
+			if (!data) return null;
+			pixels[i] = data;
+		}
+		return pixels;
+	}
+	/**
+	* Start processing source data.
+	* @private
+	*/
+	processSources_() {
+		const frameState = this.requestedFrameState_;
+		const len = this.layers_.length;
+		const sourceRevisions = new Array(len);
+		const inputs = new Array(len);
+		for (let i = 0; i < len; ++i) {
+			const source = this.layers_[i].getSource();
+			if (!source) return;
+			sourceRevisions[i] = source.getRevision();
+			const input = this.getInput_(i, frameState);
+			if (!input) return;
+			inputs[i] = input;
+		}
+		const data = {};
+		this.dispatchEvent(new RasterSourceEvent(RasterEventType.BEFOREOPERATIONS, frameState, data));
+		this.processor_?.process(inputs, data, this.onWorkerComplete_.bind(this, frameState, sourceRevisions));
+	}
+	/**
+	* Called when pixel processing is complete.
+	* @param {import("../Map.js").FrameState} frameState The frame state.
+	* @param {Array<number>} sourceRevisions Source revisions when processing started.
+	* @param {Error|null} err Any error during processing.
+	* @param {ImageData|null} output The output image data.
+	* @param {Object|Array<Object>} data The user data (or an array if more than one thread).
+	* @private
+	*/
+	onWorkerComplete_(frameState, sourceRevisions, err, output, data) {
+		if (err || !output) return;
+		const extent = frameState.extent;
+		const resolution = frameState.viewState.resolution;
+		if (resolution !== this.requestedFrameState_.viewState.resolution || !equals$1(extent, this.requestedFrameState_.extent)) return;
+		for (let i = 0; i < this.layers_.length; ++i) {
+			const source = this.layers_[i].getSource();
+			if (!source) return;
+			if (sourceRevisions[i] !== source.getRevision()) return;
+		}
+		let context;
+		if (this.renderedImageCanvas_) context = this.renderedImageCanvas_.getImage().getContext("2d");
+		else {
+			const width = frameState.size[0];
+			const height = frameState.size[1];
+			context = createCanvasContext2D(width, height);
+			this.renderedImageCanvas_ = new ImageCanvas(extent, resolution, 1, context.canvas);
+		}
+		context.putImageData(output, 0, 0);
+		if (frameState.animate) requestAnimationFrame(this.changed.bind(this));
+		else this.changed();
+		this.renderedRevision_ = this.getRevision();
+		this.dispatchEvent(new RasterSourceEvent(RasterEventType.AFTEROPERATIONS, frameState, data));
+	}
+	/**
+	* @param {import("../proj/Projection.js").default} [projection] Projection.
+	* @return {Array<number>|null} Resolutions.
+	* @override
+	*/
+	getResolutions(projection) {
+		if (!this.useResolutions_) return null;
+		let resolutions = super.getResolutions();
+		if (!resolutions) for (let i = 0, ii = this.layers_.length; i < ii; ++i) {
+			const source = this.layers_[i].getSource();
+			if (!source) continue;
+			resolutions = source.getResolutions(projection);
+			if (resolutions) break;
+		}
+		return resolutions;
+	}
+	/**
+	* @override
+	*/
+	disposeInternal() {
+		if (this.processor_) this.processor_.dispose();
+		super.disposeInternal();
+	}
+};
+/**
+* Clean up and unregister the worker.
+* @function
+* @api
+*/
+RasterSource.prototype.dispose;
+/**
+* A reusable canvas context.
+* @type {CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D|undefined}
+* @private
+*/
+var sharedContext = void 0;
+/**
+* The source's data should be sampled directly as typed arrays
+* rather than rendered to an image and read back.
+* @param {import("./Source.js").default|null} source The source.
+* @return {boolean} The source provides typed array data.
+*/
+function readsArrayData(source) {
+	return source instanceof DataTileSource && !(source instanceof ImageTileSource);
+}
+/**
+* Get image data from a layer.
+* @param {import("../layer/Layer.js").default} layer Layer to render.
+* @param {import("../Map.js").FrameState} frameState The frame state.
+* @return {ImageData|null} The image data.
+*/
+function getImageData(layer, frameState) {
+	const renderer = layer.getRenderer();
+	if (!renderer) throw new Error("Unsupported layer type: " + layer);
+	if (!renderer.prepareFrame(frameState)) return null;
+	const width = frameState.size[0];
+	const height = frameState.size[1];
+	if (width === 0 || height === 0) return null;
+	const container = renderer.renderFrame(frameState, null);
+	let element;
+	if (container instanceof HTMLCanvasElement) element = container;
+	else {
+		if (container) element = container.firstElementChild;
+		if (!(element instanceof HTMLCanvasElement)) throw new Error("Unsupported rendered element: " + element);
+		if (element.width === width && element.height === height) {
+			const context = element.getContext("2d");
+			if (context) return context.getImageData(0, 0, width, height);
+		}
+	}
+	if (!sharedContext) sharedContext = createCanvasContext2D(width, height, void 0, { willReadFrequently: true });
+	else {
+		const canvas = sharedContext.canvas;
+		if (canvas.width !== width || canvas.height !== height) sharedContext = createCanvasContext2D(width, height, void 0, { willReadFrequently: true });
+		else sharedContext.clearRect(0, 0, width, height);
+	}
+	sharedContext.drawImage(element, 0, 0, width, height);
+	return sharedContext.getImageData(0, 0, width, height);
+}
+/**
+* Get a list of layer states from a list of layers.
+* @param {Array<import("../layer/Layer.js").default>} layers Layers.
+* @return {Array<import("../layer/Layer.js").State>} The layer states.
+*/
+function getLayerStatesArray(layers) {
+	return layers.map(function(layer) {
+		return layer.getLayerState();
+	});
+}
+/**
+* Create layers for all sources.
+* @param {Array<import("./Source.js").default|import("../layer/Layer.js").default>} sources The sources.
+* @return {Array<import("../layer/Layer.js").default>} Array of layers.
+*/
+function createLayers(sources) {
+	const len = sources.length;
+	const layers = new Array(len);
+	for (let i = 0; i < len; ++i) layers[i] = createLayer(sources[i]);
+	return layers;
+}
+/**
+* Create a layer for the provided source.
+* @param {import("./Source.js").default|import("../layer/Layer.js").default} layerOrSource The layer or source.
+* @return {import("../layer/Layer.js").default} The layer.
+*/
+function createLayer(layerOrSource) {
+	let layer;
+	if (layerOrSource instanceof Source) {
+		if (layerOrSource instanceof TileSource) layer = new TileLayer({ source: layerOrSource });
+		else if (layerOrSource instanceof ImageSource) layer = new ImageLayer({ source: layerOrSource });
+		else throw new Error("Unsupported source type: " + layerOrSource);
+	} else layer = layerOrSource;
+	return layer;
+}
+// node_modules/ol-mapbox-style/src/hillshadestyle.js
+/**
+* Style expressions that shade relief on the GPU, They compute what the `hillshade`
+* operation in `shaders.js` computes for a Raster source, for every method. Values
+* that change with the view are style variables, see {@link hillshadeVariables}.
+*/
+var PI = Math.PI;
+/**
+* Light sources of the multidirectional method.
+* @type {number}
+*/
+var MAX_LIGHTS = 4;
+/**
+* @param {number} xOffset Texel offset in x.
+* @param {number} yOffset Texel offset in y.
+* @param {string} encoding DEM encoding, `'mapbox'` or `'terrarium'`.
+* @return {Array} Elevation in meters.
+*/
+function elevation(xOffset, yOffset, encoding) {
+	const red = [
+		"band",
+		1,
+		xOffset,
+		yOffset
+	];
+	const green = [
+		"band",
+		2,
+		xOffset,
+		yOffset
+	];
+	const blue = [
+		"band",
+		3,
+		xOffset,
+		yOffset
+	];
+	if (encoding === "terrarium") return [
+		"+",
+		[
+			"*",
+			65280,
+			red
+		],
+		[
+			"*",
+			255,
+			green
+		],
+		[
+			"*",
+			255 / 256,
+			blue
+		],
+		-32768
+	];
+	return [
+		"+",
+		[
+			"*",
+			1671168,
+			red
+		],
+		[
+			"*",
+			6528,
+			green
+		],
+		[
+			"*",
+			25.5,
+			blue
+		],
+		-1e4
+	];
+}
+/**
+* @param {string} name Variable name.
+* @return {Array} Expression.
+*/
+function v(name) {
+	return ["var", name];
+}
+/**
+* @param {Array|number} x X.
+* @return {Array} Clamped to 0-1.
+*/
+function saturate(x) {
+	return [
+		"clamp",
+		x,
+		0,
+		1
+	];
+}
+/**
+* @param {Array} dzdx Derivative in x.
+* @param {Array} dzdy Derivative in y.
+* @return {Array} Aspect, like `getAspect()` in `shaders.js`.
+*/
+function aspectOf(dzdx, dzdy) {
+	return [
+		"case",
+		[
+			"!=",
+			dzdx,
+			0
+		],
+		[
+			"atan",
+			dzdy,
+			[
+				"-",
+				0,
+				dzdx
+			]
+		],
+		[
+			"case",
+			[
+				">",
+				dzdy,
+				0
+			],
+			PI / 2,
+			-PI / 2
+		]
+	];
+}
+/**
+* @param {Array} aspect Aspect.
+* @return {Array} 0 facing the light, 1 facing away.
+*/
+function shadeOf(aspect) {
+	return ["abs", [
+		"-",
+		[
+			"%",
+			[
+				"+",
+				[
+					"/",
+					[
+						"+",
+						aspect,
+						v("azimuth")
+					],
+					PI
+				],
+				.5
+			],
+			2
+		],
+		1
+	]];
+}
+/**
+* @param {string} name Color variable prefix.
+* @param {string} channel `R`, `G`, `B` or `A`.
+* @return {Array} Expression.
+*/
+function color(name, channel) {
+	return v(name + channel);
+}
+/**
+* Mixes shadow and highlight colors of light 0.
+* @param {Array|number} shadow Shadow weight.
+* @param {Array|number} highlight Highlight weight.
+* @return {Array<Array>} Premultiplied r, g, b, a.
+*/
+function mix(shadow, highlight) {
+	return [
+		"R",
+		"G",
+		"B",
+		"A"
+	].map((c) => [
+		"+",
+		[
+			"*",
+			color("shadow0", c),
+			shadow
+		],
+		[
+			"*",
+			color("highlight0", c),
+			highlight
+		]
+	]);
+}
+/**
+* Standard (legacy) MapLibre hillshade.
+* @param {Array} dzdx Derivative in x.
+* @param {Array} dzdy Derivative in y.
+* @return {Array<Array>} Premultiplied r, g, b, a.
+*/
+function standardShade(dzdx, dzdy) {
+	const intensity = v("exaggeration");
+	const slope = ["atan", [
+		"*",
+		.625,
+		["sqrt", [
+			"+",
+			[
+				"*",
+				dzdx,
+				dzdx
+			],
+			[
+				"*",
+				dzdy,
+				dzdy
+			]
+		]]
+	]];
+	const scaledSlope = [
+		"case",
+		[
+			"==",
+			v("slopeScale"),
+			0
+		],
+		slope,
+		[
+			"*",
+			[
+				"-",
+				[
+					"^",
+					v("slopeBase"),
+					slope
+				],
+				1
+			],
+			v("slopeScale")
+		]
+	];
+	const intensityScale = saturate([
+		"*",
+		intensity,
+		2
+	]);
+	const accentScale = [
+		"*",
+		[
+			"-",
+			1,
+			["cos", scaledSlope]
+		],
+		intensityScale
+	];
+	const shade = shadeOf(aspectOf(dzdx, dzdy));
+	const shadeScale = [
+		"*",
+		["sin", scaledSlope],
+		intensityScale
+	];
+	const [sr, sg, sb, sa] = mix([
+		"*",
+		[
+			"-",
+			1,
+			shade
+		],
+		shadeScale
+	], [
+		"*",
+		shade,
+		shadeScale
+	]);
+	const accent = (c) => [
+		"*",
+		[
+			"*",
+			color("accent", c),
+			accentScale
+		],
+		[
+			"-",
+			1,
+			sa
+		]
+	];
+	return [
+		[
+			"+",
+			accent("R"),
+			sr
+		],
+		[
+			"+",
+			accent("G"),
+			sg
+		],
+		[
+			"+",
+			accent("B"),
+			sb
+		],
+		[
+			"+",
+			accent("A"),
+			sa
+		]
+	];
+}
+/**
+* Igor hillshade, which minimizes effects on underlying map features.
+* @param {Array} dzdx Derivative in x, scaled by the exaggeration.
+* @param {Array} dzdy Derivative in y, scaled by the exaggeration.
+* @return {Array<Array>} Premultiplied r, g, b, a.
+*/
+function igorShade(dzdx, dzdy) {
+	const slopeStrength = [
+		"*",
+		["atan", ["sqrt", [
+			"+",
+			[
+				"*",
+				dzdx,
+				dzdx
+			],
+			[
+				"*",
+				dzdy,
+				dzdy
+			]
+		]]],
+		2 / PI
+	];
+	const aspectStrength = [
+		"-",
+		1,
+		shadeOf(aspectOf(dzdx, dzdy))
+	];
+	return mix([
+		"*",
+		slopeStrength,
+		aspectStrength
+	], [
+		"*",
+		slopeStrength,
+		[
+			"-",
+			1,
+			aspectStrength
+		]
+	]);
+}
+/**
+* @param {Array} dzdx Derivative in x, scaled by the exaggeration.
+* @param {Array} dzdy Derivative in y, scaled by the exaggeration.
+* @param {number} light Light index.
+* @return {Array} Cosine of the angle between light and surface normal.
+*/
+function incidence(dzdx, dzdy, light) {
+	return [
+		"/",
+		[
+			"-",
+			v(`light${light}Z`),
+			[
+				"-",
+				[
+					"*",
+					dzdy,
+					v(`light${light}Y`)
+				],
+				[
+					"*",
+					dzdx,
+					v(`light${light}X`)
+				]
+			]
+		],
+		["sqrt", [
+			"+",
+			1,
+			[
+				"*",
+				dzdx,
+				dzdx
+			],
+			[
+				"*",
+				dzdy,
+				dzdy
+			]
+		]]
+	];
+}
+/**
+* Basic (one light) and multidirectional (several lights) hillshade. Each
+* light adds its highlight or shadow color, weighted by `light<i>Weight`.
+* @param {Array} dzdx Derivative in x, scaled by the exaggeration.
+* @param {Array} dzdy Derivative in y, scaled by the exaggeration.
+* @param {number} lights Number of lights.
+* @return {Array<Array>} Premultiplied r, g, b, a.
+*/
+function directionalShade(dzdx, dzdy, lights) {
+	/** @type {Array<Array<Array>>} */
+	const sums = [
+		[],
+		[],
+		[],
+		[]
+	];
+	for (let i = 0; i < lights; ++i) {
+		const shade = saturate(incidence(dzdx, dzdy, i));
+		const weight = v(`light${i}Weight`);
+		const highlight = [
+			"*",
+			[
+				"-",
+				[
+					"*",
+					2,
+					shade
+				],
+				1
+			],
+			weight
+		];
+		const shadow = [
+			"*",
+			[
+				"-",
+				1,
+				[
+					"*",
+					2,
+					shade
+				]
+			],
+			weight
+		];
+		[
+			"R",
+			"G",
+			"B",
+			"A"
+		].forEach((c, j) => {
+			sums[j].push([
+				"case",
+				[
+					">",
+					shade,
+					.5
+				],
+				[
+					"*",
+					color(`highlight${i}`, c),
+					highlight
+				],
+				[
+					"*",
+					color(`shadow${i}`, c),
+					shadow
+				]
+			]);
+		});
+	}
+	return sums.map((terms) => terms.length > 1 ? ["+", ...terms] : terms[0]);
+}
+/**
+* Combined hillshade, which combines slope and oblique shading.
+* @param {Array} dzdx Derivative in x, scaled by the exaggeration.
+* @param {Array} dzdy Derivative in y, scaled by the exaggeration.
+* @return {Array<Array>} Premultiplied r, g, b, a.
+*/
+function combinedShade(dzdx, dzdy) {
+	const x = [
+		"clamp",
+		incidence(dzdx, dzdy, 0),
+		-1,
+		1
+	];
+	const cang = [
+		"clamp",
+		[
+			"atan",
+			["sqrt", [
+				"-",
+				1,
+				[
+					"*",
+					x,
+					x
+				]
+			]],
+			x
+		],
+		0,
+		PI / 2
+	];
+	const slopeAtan = [
+		"*",
+		["atan", ["sqrt", [
+			"+",
+			[
+				"*",
+				dzdx,
+				dzdx
+			],
+			[
+				"*",
+				dzdy,
+				dzdy
+			]
+		]]],
+		4 / PI / PI
+	];
+	return mix([
+		"*",
+		cang,
+		slopeAtan
+	], [
+		"*",
+		[
+			"-",
+			PI / 2,
+			cang
+		],
+		slopeAtan
+	]);
+}
+/**
+* Color expression for a hillshade.
+* @param {string} encoding DEM encoding, `'mapbox'` or `'terrarium'`.
+* @param {string} [method] Hillshade method. Default is `'standard'`.
+* @return {Array} Color expression.
+*/
+function hillshadeColor(encoding, method = "standard") {
+	const scale = method === "standard" ? v("zoomExaggeration") : [
+		"*",
+		v("zoomExaggeration"),
+		v("exaggeration"),
+		2
+	];
+	const derivative = (x, y) => [
+		"*",
+		[
+			"/",
+			[
+				"-",
+				elevation(x, y, encoding),
+				elevation(-x, -y, encoding)
+			],
+			[
+				"*",
+				2,
+				["tileResolution"],
+				v("metersPerUnit")
+			]
+		],
+		scale
+	];
+	const dzdx = derivative(1, 0);
+	const dzdy = derivative(0, 1);
+	const [r, g, b, a] = method === "igor" ? igorShade(dzdx, dzdy) : method === "basic" ? directionalShade(dzdx, dzdy, 1) : method === "combined" ? combinedShade(dzdx, dzdy) : method === "multidirectional" ? directionalShade(dzdx, dzdy, MAX_LIGHTS) : standardShade(dzdx, dzdy);
+	const straight = (c) => [
+		"case",
+		[
+			">",
+			a,
+			0
+		],
+		[
+			"*",
+			255,
+			[
+				"/",
+				c,
+				a
+			]
+		],
+		0
+	];
+	return [
+		"color",
+		straight(r),
+		straight(g),
+		straight(b),
+		a
+	];
+}
+/**
+* @param {Object|undefined} value Style spec color, premultiplied.
+* @param {string} prefix Variable name prefix.
+* @param {Object<string, number>} variables Variables to add the color to.
+*/
+function addColor(value, prefix, variables) {
+	variables[prefix + "R"] = value ? value.r : 0;
+	variables[prefix + "G"] = value ? value.g : 0;
+	variables[prefix + "B"] = value ? value.b : 0;
+	variables[prefix + "A"] = value ? value.a : 0;
+}
+/**
+* Style variables of a hillshade, from the values `resolveHillshade()` stores.
+* Without values, the variables are there but shade nothing.
+* @param {Object} [data] Resolved hillshade paint properties.
+* @param {number} [metersPerUnit] Meters per map unit at the view center.
+* @return {Object<string, number>} Style variables.
+*/
+function hillshadeVariables(data, metersPerUnit = 1) {
+	const exaggeration = data ? data.exaggeration : 0;
+	const zoom = data ? data.zoom : 15;
+	const method = data ? data.method : "standard";
+	const azimuths = data ? data.azimuths : [0];
+	const altitudes = data ? data.altitudes : [45];
+	const shadowColors = data ? data.shadowColors : [];
+	const highlightColors = data ? data.highlightColors : [];
+	const exaggerationFactor = zoom < 2 ? .4 : zoom < 4.5 ? .35 : .3;
+	const base = 1.875 - exaggeration * 1.75;
+	const maxValue = .5 * PI;
+	/** @type {Object<string, number>} */
+	const variables = {
+		exaggeration,
+		azimuth: azimuths[0] * PI / 180 + PI,
+		slopeBase: base,
+		slopeScale: exaggeration !== .5 ? maxValue / (Math.pow(base, maxValue) - 1) : 0,
+		metersPerUnit,
+		zoomExaggeration: zoom < 15 ? Math.pow(2, (15 - zoom) * exaggerationFactor) : 1
+	};
+	const multidirectional = method === "multidirectional";
+	const lights = multidirectional ? Math.min(azimuths.length, altitudes.length, shadowColors.length, highlightColors.length, MAX_LIGHTS) : 1;
+	for (let i = 0; i < MAX_LIGHTS; ++i) {
+		const active = i < lights;
+		const azimuth = (active ? azimuths[i] : 0) * PI / 180 + (multidirectional ? 0 : PI);
+		const altitude = (active ? altitudes[i] : 0) * PI / 180;
+		const sign = multidirectional ? -1 : 1;
+		variables[`light${i}X`] = sign * Math.sin(azimuth) * Math.cos(altitude);
+		variables[`light${i}Y`] = sign * Math.cos(azimuth) * Math.cos(altitude);
+		variables[`light${i}Z`] = Math.sin(altitude);
+		variables[`light${i}Weight`] = active ? 1 / lights : 0;
+		addColor(shadowColors[Math.min(i, shadowColors.length - 1)], `shadow${i}`, variables);
+		addColor(highlightColors[Math.min(i, highlightColors.length - 1)], `highlight${i}`, variables);
+	}
+	addColor(data?.accentColor, "accent", variables);
+	return variables;
+}
+// node_modules/ol-mapbox-style/src/filter.js
+/**
+* @typedef {Object} LayerCondition
+* @property {string} property Feature property.
+* @property {Set<*>} values Values the property needs to have.
+*/
+/**
+* @param {string} layerId Layer id.
+* @param {?} filter Filter.
+* @param {Object} feature Feature.
+* @param {Object} filterCache Filter cache.
+* @return {boolean} Filter result.
+*/
+function evaluateFilter(layerId, filter, feature, filterCache) {
+	if (!(layerId in filterCache)) try {
+		filterCache[layerId] = featureFilter(filter, `layers[${layerId}].filter`).filter;
+	} catch (e) {
+		console.warn("Filter will evaluate to false: " + e.message);
+		filterCache[layerId] = function() {
+			return false;
+		};
+	}
+	return filterCache[layerId](cameraObj, feature);
+}
+/**
+* @param {*} value Filter value.
+* @return {boolean} Whether a `Set` lookup of this value gives the same result
+* as comparing it with `==`.
+*/
+function isComparableValue(value) {
+	return typeof value === "string" || typeof value === "boolean" || Number.isFinite(value);
+}
+/**
+* @param {*} filter Layer filter in expression syntax.
+* @return {LayerCondition|undefined} Required condition, or undefined for
+* filters without such a simple condition.
+*/
+function getRequiredCondition(filter) {
+	if (!Array.isArray(filter)) return;
+	const [operator, input] = filter;
+	if (operator === "all") {
+		for (let i = 1, ii = filter.length; i < ii; ++i) {
+			const condition = getRequiredCondition(filter[i]);
+			if (condition) return condition;
+		}
+		return;
+	}
+	if (!Array.isArray(input) || input.length !== 2 || input[0] !== "get" || typeof input[1] !== "string") return;
+	let values;
+	if (operator === "==" && filter.length === 3) values = [filter[2]];
+	else if (operator === "in" && filter.length === 3 && Array.isArray(filter[2]) && filter[2][0] === "literal") values = filter[2][1];
+	else if (operator === "match" && filter.length === 5 && filter[3] === true && filter[4] === false) values = Array.isArray(filter[2]) ? filter[2] : [filter[2]];
+	if (!Array.isArray(values) || !values.every(isComparableValue)) return;
+	return {
+		property: input[1],
+		values: new Set(values)
+	};
+}
+/**
+* Get a condition that every feature passing the layer filter meets: the
+* feature property has one of the values. Features that do not meet it can
+* skip the full filter evaluation.
+* @param {?} filter Layer filter, in expression or legacy syntax.
+* @return {LayerCondition|undefined} Required condition, or undefined for
+* filters without such a simple condition.
+*/
+function getLayerCondition(filter) {
+	if (!filter) return;
+	return getRequiredCondition(expression.isExpressionFilter(filter) ? filter : convertFilter(filter));
+}
+// node_modules/ol-mapbox-style/src/additionalspec.js
+/**
+* Style properties that the MapLibre style reference does not have, like ones
+* only Mapbox supports, in the same form, merged into `./stylespec.js`.
+*
+* `raster-color` uses `["raster-value"]`, which is evaluated as
+* `["get", "raster-value"]` (see `rasterValueToGet()` in `./expressions.js`),
+* so it is data driven here, with the raster value as feature property.
+*/
+var additionalspec_default = { paint_raster: {
+	"raster-color": {
+		type: "color",
+		"property-type": "data-driven",
+		expression: {
+			interpolated: true,
+			parameters: ["feature"]
+		},
+		transition: false,
+		default: "rgba(0, 0, 0, 0)"
+	},
+	"raster-color-mix": {
+		type: "array",
+		value: "number",
+		length: 4,
+		"property-type": "data-constant",
+		expression: {
+			interpolated: true,
+			parameters: ["zoom"]
+		},
+		transition: true,
+		default: [
+			.2126,
+			.7152,
+			.0722,
+			0
+		]
+	},
+	"raster-color-range": {
+		type: "array",
+		value: "number",
+		length: 2,
+		"property-type": "data-constant",
+		expression: {
+			interpolated: true,
+			parameters: ["zoom"]
+		},
+		transition: true,
+		default: [0, 1]
+	}
+} };
+// node_modules/ol-mapbox-style/src/stylespec.js
+var stylespec_default = {
+	...latest,
+	paint_raster: {
+		...latest.paint_raster,
+		...additionalspec_default.paint_raster
+	}
+};
+// node_modules/mapbox-to-css-font/index.js
+var fontWeights = {
+	thin: 100,
+	hairline: 100,
+	"ultra-light": 200,
+	"extra-light": 200,
+	light: 300,
+	book: 300,
+	regular: 400,
+	normal: 400,
+	plain: 400,
+	roman: 400,
+	standard: 400,
+	medium: 500,
+	"semi-bold": 600,
+	"demi-bold": 600,
+	bold: 700,
+	"extra-bold": 800,
+	"ultra-bold": 800,
+	heavy: 900,
+	black: 900,
+	"heavy-black": 900,
+	fat: 900,
+	poster: 900,
+	"ultra-black": 950,
+	"extra-black": 950
+};
+var sp = " ";
+var italicRE = /(italic|oblique)$/i;
+var snakeCaseRE = /_/g;
+var wordStartRE = /(^| )[a-z]/g;
+/**
+* @param {string} font Font name, e.g. `'noto_sans_bold'` or `'Noto Sans Bold'`.
+* @return {string} Font name with words separated by spaces, e.g. `'Noto Sans Bold'`.
+*/
+function toWords(font) {
+	if (font.indexOf("_") === -1) return font;
+	return font.replace(snakeCaseRE, sp).replace(wordStartRE, (wordStart) => wordStart.toUpperCase());
+}
+var fontCache = {};
+/**
+* @param {string|Array<string>} fonts Mapbox GL Style fontstack or single font, e.g. `['Open Sans Regular', 'Arial Unicode MS Regular']` or `'Open Sans Regular'`.
+* @param {number} size Font size in pixels.
+* @param {string|number} [lineHeight] Line height as css line-height.
+* @return {string} CSS font definition, e.g. `'normal 400 16px/1.2 "Open Sans"'`.
+*/
+function mapbox_to_css_font_default(fonts, size, lineHeight) {
+	let cssData = fontCache[fonts];
+	if (!cssData) {
+		if (!Array.isArray(fonts)) fonts = [fonts];
+		let weight = 400;
+		let style = "normal";
+		const fontFamilies = [];
+		let haveWeight, haveStyle;
+		for (let i = 0, ii = fonts.length; i < ii; ++i) {
+			const parts = toWords(fonts[i]).split(" ");
+			let maybeWeight = parts[parts.length - 1].toLowerCase();
+			if (maybeWeight == "normal" || maybeWeight == "italic" || maybeWeight == "oblique") {
+				style = haveStyle ? style : maybeWeight;
+				haveStyle = true;
+				parts.pop();
+				maybeWeight = parts[parts.length - 1].toLowerCase();
+			} else if (italicRE.test(maybeWeight)) {
+				maybeWeight = maybeWeight.replace(italicRE, "");
+				style = haveStyle ? style : parts[parts.length - 1].replace(maybeWeight, "");
+				haveStyle = true;
+			}
+			for (const w in fontWeights) {
+				const previousPart = parts.length > 1 ? parts[parts.length - 2].toLowerCase() : "";
+				if (maybeWeight == w || maybeWeight == w.replace("-", "") || previousPart + "-" + maybeWeight == w) {
+					weight = haveWeight ? weight : fontWeights[w];
+					parts.pop();
+					if (previousPart && w.startsWith(previousPart)) parts.pop();
+					break;
+				}
+			}
+			if (!haveWeight && typeof maybeWeight == "number") {
+				weight = maybeWeight;
+				haveWeight = true;
+			}
+			let fontFamily = parts.join(sp).replace("Klokantech Noto Sans", "Noto Sans").replace("DIN Pro", "Barlow").replace("Arial Unicode MS", "Arial");
+			if (fontFamily.indexOf(sp) !== -1) fontFamily = "\"" + fontFamily + "\"";
+			fontFamilies.push(fontFamily);
+		}
+		cssData = [
+			style,
+			weight,
+			fontFamilies
+		];
+		fontCache[fonts] = cssData;
+	}
+	return cssData[0] + sp + cssData[1] + sp + size + "px" + (lineHeight ? "/" + lineHeight : "") + sp + cssData[2];
+}
+// node_modules/ol-mapbox-style/src/util.js
+/** @typedef {'Style'|'Source'|'Sprite'|'SpriteImage'|'Tiles'|'GeoJSON'} ResourceType */
+/** @typedef {import("ol").Map} Map */
+/** @typedef {import("ol/layer/Layer.js").default} Layer */
+/** @typedef {import("ol/layer/Group.js").default} LayerGroup */
+/** @typedef {import("ol/layer/Vector.js").default} VectorLayer */
+/** @typedef {import("ol/layer/VectorTile.js").default} VectorTileLayer */
+/** @typedef {import("ol/source/Source.js").default} Source */
+var emptyObj = Object.freeze({});
+/** @type {WeakMap<Object, Object>} */
+var functionCacheByStyle = /* @__PURE__ */ new WeakMap();
+/** @type {WeakMap<Object, Object>} */
+var filterCacheByStyle = /* @__PURE__ */ new WeakMap();
+/** @type {WeakMap<Object, Object>} */
+var sourceCacheByStyle = /* @__PURE__ */ new WeakMap();
+/**
+* @param {WeakMap<Object, Object>} cacheByStyle Caches by style object.
+* @param {Object} glStyle Mapbox style object.
+* @return {Object} Cache.
+*/
+function getCache(cacheByStyle, glStyle) {
+	let cache = cacheByStyle.get(glStyle);
+	if (!cache) {
+		cache = {};
+		cacheByStyle.set(glStyle, cache);
+	}
+	return cache;
+}
+/**
+* @param {Object} glStyle Mapbox style object.
+* @return {Object} Function cache.
+*/
+function getFunctionCache(glStyle) {
+	return getCache(functionCacheByStyle, glStyle);
+}
+/**
+* @param {Object} glStyle Mapbox style object.
+* @return {Object} Filter cache.
+*/
+function getFilterCache(glStyle) {
+	return getCache(filterCacheByStyle, glStyle);
+}
+/**
+* OpenLayers sources created for the style's vector and GeoJSON sources, by
+* source id, so the layers of one source share it, and its data is loaded and
+* parsed once. Vector tile sources are cached as a promise.
+* @param {Object} glStyle Mapbox style object.
+* @return {Object<string, Promise<import("ol/source/VectorTile.js").default>|import("ol/source/Vector.js").default>} Source cache.
+*/
+function getSourceCache(glStyle) {
+	return getCache(sourceCacheByStyle, glStyle);
+}
+/**
+* Removes cached functions and filters of a style layer, so they are compiled
+* again from the layer's current definition.
+* @param {Object} glStyle Mapbox style object.
+* @param {string} layerId Mapbox layer id.
+*/
+function clearLayerCache(glStyle, layerId) {
+	delete getFunctionCache(glStyle)[layerId];
+	delete getFilterCache(glStyle)[layerId];
+}
+function deg2rad(degrees) {
+	return degrees * Math.PI / 180;
+}
+var defaultResolutions = (function() {
+	const resolutions = [];
+	for (let res = 78271.51696402048; resolutions.length <= 24; res /= 2) resolutions.push(res);
+	return resolutions;
+})();
+/**
+* @param {number} width Width of the canvas.
+* @param {number} height Height of the canvas.
+* @return {HTMLCanvasElement} Canvas.
+*/
+function createCanvas(width, height) {
+	if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope && typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(width, height);
+	const canvas = document.createElement("canvas");
+	canvas.width = width;
+	canvas.height = height;
+	return canvas;
+}
+function getZoomForResolution(resolution, resolutions) {
+	let i = 0;
+	const ii = resolutions.length;
+	for (; i < ii; ++i) if (resolutions[i] < resolution && i + 1 < ii) {
+		const zoomFactor = resolutions[i] / resolutions[i + 1];
+		return i + Math.log(resolutions[i] / resolution) / Math.log(zoomFactor);
+	}
+	return ii - 1;
+}
+function getResolutionForZoom(zoom, resolutions) {
+	const base = Math.floor(zoom);
+	const factor = Math.pow(2, zoom - base);
+	return resolutions[base] / factor;
+}
+var pendingRequests = {};
+/**
+* @param {ResourceType} resourceType Type of resource to load.
+* @param {string} url Url of the resource.
+* @param {Options} [options] Options.
+* @param {{url?: string}} [metadata] Object to be filled with the request.
+* @return {Promise<Object|Response>} Promise that resolves with the loaded resource
+* or rejects with the Response object.
+* @private
+*/
+function fetchResource(resourceType, url, options = {}, metadata) {
+	if (url in pendingRequests) {
+		if (metadata) metadata.url = pendingRequests[url][0].url;
+		const pendingRequest = pendingRequests[url][1];
+		return resourceType === "Style" ? pendingRequest.then(structuredClone) : pendingRequest;
+	}
+	const transformedRequest = options.transformRequest ? options.transformRequest(url, resourceType) || url : url;
+	const handleError = function(error) {
+		delete pendingRequests[url];
+		return Promise.reject(/* @__PURE__ */ new Error("Error fetching source " + url));
+	};
+	const handleResponse = function(response) {
+		delete pendingRequests[url];
+		return response.ok ? response.json() : Promise.reject(/* @__PURE__ */ new Error("Error fetching source " + url));
+	};
+	const pendingRequest = toPromise(() => transformedRequest).then((transformedRequest) => {
+		if (transformedRequest instanceof Response) {
+			if (metadata) metadata.url = transformedRequest.url;
+			return handleResponse(transformedRequest);
+		}
+		if (!(transformedRequest instanceof Request)) transformedRequest = new Request(transformedRequest);
+		if (!transformedRequest.headers.get("Accept")) transformedRequest.headers.set("Accept", "application/json");
+		if (metadata) metadata.url = transformedRequest.url;
+		return fetch(transformedRequest).then(handleResponse).catch(handleError);
+	}).catch(handleError);
+	pendingRequests[url] = [transformedRequest, pendingRequest];
+	return pendingRequest;
+}
+function getGlStyle(glStyleOrUrl, options) {
+	if (typeof glStyleOrUrl === "string") {
+		if (glStyleOrUrl.trim().startsWith("{")) try {
+			const glStyle = JSON.parse(glStyleOrUrl);
+			return Promise.resolve(glStyle);
+		} catch (error) {
+			return Promise.reject(error);
+		}
+		else {
+			glStyleOrUrl = normalizeStyleUrl(glStyleOrUrl, options.accessToken);
+			return fetchResource("Style", glStyleOrUrl, options);
+		}
+	} else return Promise.resolve(glStyleOrUrl);
+}
+var tilejsonCache = {};
+/**
+* @param {Object} glSource glStyle source object.
+* @param {string} styleUrl Style URL.
+* @param {Options} options Options.
+* @return {Promise<{tileJson: Object, tileLoadFunction: import('ol/Tile.js').LoadFunction}?>} TileJson and load function
+*/
+function getTileJson(glSource, styleUrl, options = {}) {
+	const cacheKey = [styleUrl, JSON.stringify(glSource)].toString();
+	let promise = tilejsonCache[cacheKey];
+	if (!promise || options.transformRequest) {
+		let tileLoadFunction;
+		if (options.transformRequest) tileLoadFunction = (tile, src) => {
+			const transformedRequest = options.transformRequest ? options.transformRequest(src, "Tiles") || src : src;
+			if (tile instanceof VectorTile$1) tile.setLoader((extent, resolution, projection) => {
+				const handleResponse = function(response) {
+					response.arrayBuffer().then((data) => {
+						const features = tile.getFormat().readFeatures(data, {
+							extent,
+							featureProjection: projection
+						});
+						tile.setFeatures(features);
+					});
+				};
+				toPromise(() => transformedRequest).then((transformedRequest) => {
+					if (transformedRequest instanceof Response) return handleResponse(transformedRequest);
+					fetch(transformedRequest).then(handleResponse).catch((e) => tile.setState(TileState_default.ERROR));
+				}).catch((e) => tile.setState(TileState_default.ERROR));
+			});
+			else {
+				const img = tile.getImage();
+				toPromise(() => transformedRequest).then((transformedRequest) => {
+					if (typeof transformedRequest === "string") {
+						img.src = transformedRequest;
+						return;
+					}
+					const handleResponse = (response) => response.blob().then((blob) => {
+						const url = URL.createObjectURL(blob);
+						img.addEventListener("load", () => URL.revokeObjectURL(url));
+						img.addEventListener("error", () => URL.revokeObjectURL(url));
+						img.src = url;
+					});
+					if (transformedRequest instanceof Response) return handleResponse(transformedRequest);
+					fetch(transformedRequest).then(handleResponse).catch((e) => tile.setState(TileState_default.ERROR));
+				}).catch((e) => tile.setState(TileState_default.ERROR));
+			}
+		};
+		const url = glSource.url;
+		if (url && !glSource.tiles) {
+			const normalizedSourceUrl = normalizeSourceUrl(url, options.accessToken, options.accessTokenParam || "access_token", styleUrl || location.href);
+			if (url.startsWith("mapbox://")) promise = Promise.resolve({
+				tileJson: Object.assign({}, glSource, {
+					url: void 0,
+					tiles: normalizedSourceUrl
+				}),
+				tileLoadFunction
+			});
+			else {
+				const metadata = {};
+				promise = fetchResource("Source", normalizedSourceUrl[0], options, metadata).then(function(tileJson) {
+					tileJson.tiles = tileJson.tiles.map(function(tileUrl) {
+						if (tileJson.scheme === "tms") tileUrl = tileUrl.replace("{y}", "{-y}");
+						return normalizeSourceUrl(tileUrl, options.accessToken, options.accessTokenParam || "access_token", metadata.url)[0];
+					});
+					return Promise.resolve({
+						tileJson,
+						tileLoadFunction
+					});
+				});
+			}
+		} else if (glSource.tiles) {
+			glSource = Object.assign({}, glSource, { tiles: glSource.tiles.map(function(tileUrl) {
+				if (glSource.scheme === "tms") tileUrl = tileUrl.replace("{y}", "{-y}");
+				return normalizeSourceUrl(tileUrl, options.accessToken, options.accessTokenParam || "access_token", styleUrl || location.href)[0];
+			}) });
+			promise = Promise.resolve({
+				tileJson: Object.assign({}, glSource),
+				tileLoadFunction
+			});
+		} else promise = Promise.reject(/* @__PURE__ */ new Error("source has no `tiles` nor `url`"));
+		tilejsonCache[cacheKey] = promise;
+	}
+	return promise;
+}
+/**
+* @param {HTMLImageElement|HTMLCanvasElement} spriteImage Sprite image id.
+* @param {{x: number, y: number, width: number, height: number, pixelRatio: number}} spriteImageData Sprite image data.
+* @param {number} haloWidth Halo width.
+* @param {{r: number, g: number, b: number, a: number}} haloColor Halo color.
+* @return {HTMLCanvasElement} Canvas element with the halo.
+*/
+function drawIconHalo(spriteImage, spriteImageData, haloWidth, haloColor) {
+	const imgSize = [2 * haloWidth * spriteImageData.pixelRatio + spriteImageData.width, 2 * haloWidth * spriteImageData.pixelRatio + spriteImageData.height];
+	const imageCanvas = createCanvas(imgSize[0], imgSize[1]);
+	const imageContext = imageCanvas.getContext("2d");
+	imageContext.drawImage(spriteImage, spriteImageData.x, spriteImageData.y, spriteImageData.width, spriteImageData.height, haloWidth * spriteImageData.pixelRatio, haloWidth * spriteImageData.pixelRatio, spriteImageData.width, spriteImageData.height);
+	const imageData = imageContext.getImageData(0, 0, imgSize[0], imgSize[1]);
+	imageContext.globalCompositeOperation = "destination-over";
+	imageContext.fillStyle = `rgba(${haloColor.r * 255},${haloColor.g * 255},${haloColor.b * 255},${haloColor.a})`;
+	const data = imageData.data;
+	for (let i = 0, ii = imageData.width; i < ii; ++i) for (let j = 0, jj = imageData.height; j < jj; ++j) if (data[(j * ii + i) * 4 + 3] > 0) imageContext.arc(i, j, haloWidth * spriteImageData.pixelRatio, 0, 2 * Math.PI);
+	imageContext.fill();
+	return imageCanvas;
+}
+function smoothstep(min, max, value) {
+	const x = Math.max(0, Math.min(1, (value - min) / (max - min)));
+	return x * x * (3 - 2 * x);
+}
+/**
+* @param {HTMLImageElement|HTMLCanvasElement} image SDF image
+* @param {{x: number, y: number, width: number, height: number}} area Area to unSDF
+* @param {{r: number, g: number, b: number, a: number}} color Color to use
+* @return {HTMLCanvasElement} Regular image
+*/
+function drawSDF(image, area, color) {
+	const imageCanvas = createCanvas(area.width, area.height);
+	const imageContext = imageCanvas.getContext("2d");
+	imageContext.drawImage(image, area.x, area.y, area.width, area.height, 0, 0, area.width, area.height);
+	const imageData = imageContext.getImageData(0, 0, area.width, area.height);
+	const data = imageData.data;
+	for (let i = 0, ii = imageData.width; i < ii; ++i) for (let j = 0, jj = imageData.height; j < jj; ++j) {
+		const index = (j * ii + i) * 4;
+		const alpha = smoothstep(.65, .85, data[index + 3] / 255);
+		if (alpha > 0) {
+			data[index + 0] = Math.round(255 * color.r * alpha);
+			data[index + 1] = Math.round(255 * color.g * alpha);
+			data[index + 2] = Math.round(255 * color.b * alpha);
+			data[index + 3] = Math.round(255 * alpha);
+		} else data[index + 3] = 0;
+	}
+	imageContext.putImageData(imageData, 0, 0);
+	return imageCanvas;
+}
+/**
+* @typedef {import("./apply.js").Options} Options
+* @private
+*/
+// node_modules/ol-mapbox-style/src/text.js
+var hairSpacePool = Array(256).join(" ");
+function applyLetterSpacing(text, letterSpacing) {
+	if (letterSpacing >= .05) {
+		let textWithLetterSpacing = "";
+		const lines = text.split("\n");
+		const joinSpaceString = hairSpacePool.slice(0, Math.round(letterSpacing / .1));
+		for (let l = 0, ll = lines.length; l < ll; ++l) {
+			if (l > 0) textWithLetterSpacing += "\n";
+			textWithLetterSpacing += lines[l].split("").join(joinSpaceString);
+		}
+		return textWithLetterSpacing;
+	}
+	return text;
+}
+var measureContext;
+function getMeasureContext() {
+	if (!measureContext) measureContext = createCanvas(1, 1).getContext("2d");
+	return measureContext;
+}
+function fitWeight(fontWeight, weight) {
+	if (/\d+ \d+/.test(fontWeight)) {
+		const [start, end] = fontWeight.split(" ").map(Number);
+		return start <= weight && weight <= end;
+	}
+	return fontWeight == weight;
+}
+function measureText(text, letterSpacing) {
+	return getMeasureContext().measureText(text).width + (text.length - 1) * letterSpacing;
+}
+var measureCache = {};
+checkedFonts.on("propertychange", () => {
+	for (const key in measureCache) delete measureCache[key];
+});
+function wrapText(text, font, em, letterSpacing) {
+	if (text.indexOf("\n") !== -1) {
+		const hardLines = text.split("\n");
+		const lines = [];
+		for (let i = 0, ii = hardLines.length; i < ii; ++i) lines.push(wrapText(hardLines[i], font, em, letterSpacing));
+		return lines.join("\n");
+	}
+	const key = em + "," + font + "," + text + "," + letterSpacing;
+	let wrappedText = measureCache[key];
+	if (!wrappedText) {
+		const words = text.split(" ");
+		if (words.length > 1) {
+			const ctx = getMeasureContext();
+			ctx.font = font;
+			const maxWidth = ctx.measureText("M").width * em;
+			let line = "";
+			const lines = [];
+			for (let i = 0, ii = words.length; i < ii; ++i) {
+				const word = words[i];
+				const testLine = line + (line ? " " : "") + word;
+				if (measureText(testLine, letterSpacing) <= maxWidth) line = testLine;
+				else {
+					if (line) lines.push(line);
+					line = word;
+				}
+			}
+			if (line) lines.push(line);
+			for (let i = 0, ii = lines.length; i < ii && ii > 1; ++i) {
+				const line = lines[i];
+				if (measureText(line, letterSpacing) < maxWidth * .35) {
+					const prevWidth = i > 0 ? measureText(lines[i - 1], letterSpacing) : Infinity;
+					const nextWidth = i < ii - 1 ? measureText(lines[i + 1], letterSpacing) : Infinity;
+					lines.splice(i, 1);
+					ii -= 1;
+					if (prevWidth < nextWidth) {
+						lines[i - 1] += " " + line;
+						i -= 1;
+					} else lines[i] = line + " " + lines[i];
+				}
+			}
+			for (let i = 0, ii = lines.length - 1; i < ii; ++i) {
+				const line = lines[i];
+				const next = lines[i + 1];
+				if (measureText(line, letterSpacing) > maxWidth * .7 && measureText(next, letterSpacing) < maxWidth * .6) {
+					const lineWords = line.split(" ");
+					const lastWord = lineWords.pop();
+					if (measureText(lastWord, letterSpacing) < maxWidth * .2) {
+						lines[i] = lineWords.join(" ");
+						lines[i + 1] = lastWord + " " + next;
+					}
+					ii -= 1;
+				}
+			}
+			wrappedText = lines.join("\n");
+		} else wrappedText = text;
+		wrappedText = applyLetterSpacing(wrappedText, letterSpacing);
+		measureCache[key] = wrappedText;
+	}
+	return wrappedText;
+}
+var webSafeFonts = [
+	"Arial",
+	"Courier New",
+	"Times New Roman",
+	"Verdana",
+	"sans-serif",
+	"serif",
+	"monospace",
+	"cursive",
+	"fantasy"
+];
+var processedFontFamilies = {};
+/**
+* @param {Array} fonts Fonts.
+* @param {string|false} [templateUrl] Template URL, or `false` to not load fonts.
+* @return {Array} Processed fonts.
+* @private
+*/
+function getFonts(fonts, templateUrl = "https://cdn.jsdelivr.net/npm/@fontsource/{font-family}/{fontweight}{-fontstyle}.css") {
+	if (templateUrl === false || WORKER_OFFSCREEN_CANVAS) return fonts;
+	let fontDescriptions;
+	for (let i = 0, ii = fonts.length; i < ii; ++i) {
+		const font = fonts[i];
+		if (font in processedFontFamilies) continue;
+		processedFontFamilies[font] = true;
+		const parts = mapbox_to_css_font_default(font, 16).split(" ");
+		if (!fontDescriptions) fontDescriptions = [];
+		fontDescriptions.push([
+			parts.slice(3).join(" ").replace(/"/g, ""),
+			parts[1],
+			parts[0]
+		]);
+	}
+	if (!fontDescriptions) return fonts;
+	(async () => {
+		await document.fonts.ready;
+		for (let i = 0, ii = fontDescriptions.length; i < ii; ++i) {
+			const fontDescription = fontDescriptions[i];
+			const family = fontDescription[0];
+			if (webSafeFonts.includes(family)) continue;
+			const weight = fontDescription[1];
+			const style = fontDescription[2];
+			if (!(await document.fonts.load(`${style} ${weight} 16px "${family}"`)).some((f) => f.family.replace(/^['"]|['"]$/g, "").toLowerCase() === family.toLowerCase() && fitWeight(f.weight, weight) && f.style === style)) {
+				const fontUrl = templateUrl.replace("{font-family}", family.replace(/ /g, "-").toLowerCase()).replace("{Font+Family}", family.replace(/ /g, "+")).replace("{fontweight}", weight).replace("{-fontstyle}", style.replace("normal", "").replace(/(.+)/, "-$1")).replace("{fontstyle}", style);
+				if (!document.querySelector("link[href=\"" + fontUrl + "\"]")) {
+					const markup = document.createElement("link");
+					markup.href = fontUrl;
+					markup.rel = "stylesheet";
+					document.head.appendChild(markup);
+				}
+			}
+		}
+	})();
+	return fonts;
+}
+// node_modules/ol-mapbox-style/src/stylefunction.js
+/**
+* @typedef {import("ol/layer/Vector.js").default} VectorLayer
+* @typedef {import("ol/layer/VectorTile.js").default} VectorTileLayer
+* @typedef {import("ol/style/Style.js").StyleFunction} StyleFunction
+* @typedef {import('./util.js').ResourceType} ResourceType
+*/
+/** @typedef {string|Request|Response|Promise<string|Request|Response>|Object<string, string|Request|Response|Promise<string|Request|Response>>} SpriteImageUrl */
+/**
+* @typedef {Object} SpriteImage
+* @property {HTMLImageElement|HTMLCanvasElement} image Image
+* @property {Array<number>} size Size
+* @property {HTMLCanvasElement} [unSDFedImage] Image with SDF icons drawn in
+* white, created on first use. Non-SDF icons and patterns use `image`.
+*/
+/** @typedef {Object<string, SpriteImage>} SpriteImages */
+var types = {
+	"Point": 1,
+	"MultiPoint": 1,
+	"LineString": 2,
+	"MultiLineString": 2,
+	"Polygon": 3,
+	"MultiPolygon": 3
+};
+var anchor = {
+	"center": [.5, .5],
+	"left": [0, .5],
+	"right": [1, .5],
+	"top": [.5, 0],
+	"bottom": [.5, 1],
+	"top-left": [0, 0],
+	"top-right": [1, 0],
+	"bottom-left": [0, 1],
+	"bottom-right": [1, 1]
+};
+var expressionData = function(rawExpression, rootKey, propertySpec) {
+	let compiledExpression = createPropertyExpression(rawExpression, rootKey, propertySpec);
+	if (compiledExpression.result === "error") {
+		const wrappedExpression = wrapImageExtraArgs(rawExpression);
+		if (wrappedExpression !== rawExpression) compiledExpression = createPropertyExpression(wrappedExpression, rootKey, propertySpec);
+	}
+	if (compiledExpression.result === "error") {
+		const err = compiledExpression.value[0];
+		console.error("Error parsing expression:", rawExpression, err.key, err.message);
+		return { evaluate: () => {
+			return propertySpec.default;
+		} };
+	}
+	return compiledExpression.value;
+};
+var renderFeatureCoordinates;
+var renderFeature;
+/**
+* The style reference, as a type: `Spec` has a key per `layout_*`/`paint_*`
+* section, and each section a key per property it defines.
+* @typedef {typeof import('./stylespec.js').default} Spec
+*/
+/**
+* @template {string} S
+* @typedef {S extends keyof Spec ? Extract<keyof Spec[S], string> : never} PropertiesIn
+*/
+/**
+* Every property name the reference defines for `layout` or for `paint`. Asking
+* `getValue()` for anything else is a type error, which is how a property that
+* upstream has dropped gets caught.
+* @template {'layout'|'paint'} K
+* @typedef {PropertiesIn<Extract<keyof Spec, `${K}_${string}`>>} PropertyOf
+*/
+/**
+* @private
+* @template {'layout'|'paint'} K
+* @param {Object} layer Gl object layer.
+* @param {K} layoutOrPaint 'layout' or 'paint'.
+* @param {PropertyOf<K>} property Feature property.
+* @param {Object} feature Gl feature.
+* @param {Object} [functionCache] Function cache.
+* @param {Object} [featureState] Feature state.
+* @return {?} Value.
+*/
+function getValue(layer, layoutOrPaint, property, feature, functionCache, featureState) {
+	const layerId = layer.id;
+	if (!functionCache) {
+		functionCache = {};
+		console.warn("No functionCache provided to getValue()");
+	}
+	if (!functionCache[layerId]) functionCache[layerId] = {};
+	const functions = functionCache[layerId];
+	if (!functions[property]) {
+		let value = (layer[layoutOrPaint] || emptyObj)[property];
+		const rootKey = `layers[${layerId}].${layoutOrPaint}.${property}`;
+		const sections = stylespec_default;
+		const propertySpec = sections[`${layoutOrPaint}_${layer.type}`] && sections[`${layoutOrPaint}_${layer.type}`][property];
+		if (value === void 0) {
+			if (propertySpec) value = propertySpec.default;
+		}
+		let isExpr = isExpression(value);
+		if (!isExpr && isFunction(value)) {
+			value = convertFunction(value, propertySpec);
+			isExpr = true;
+		}
+		if (isExpr) {
+			if (property === "raster-color") value = rasterValueToGet(value);
+			const compiledExpression = expressionData(value, rootKey, propertySpec);
+			functions[property] = compiledExpression.evaluate.bind(compiledExpression);
+		} else {
+			const type = propertySpec ? propertySpec.type : typeof value;
+			if (type === "color" || type === "colorArray") value = Color.parse(value);
+			let hasExpr = false;
+			if (type === "array") for (let i = 0; i < value.length; ++i) {
+				const item = value[i];
+				if (isExpression(item) || isFunction(item)) {
+					hasExpr = true;
+					break;
+				}
+			}
+			if (hasExpr) {
+				const itemPropertySpec = Object.assign({}, propertySpec, { type: propertySpec.value });
+				const itemExpressions = [];
+				for (let i = 0; i < value.length; ++i) {
+					let item = value[i];
+					if (!isExpression(item) && isFunction(item)) item = convertFunction(item, itemPropertySpec);
+					if (isExpression(item)) {
+						const compiledExpression = expressionData(item, `${rootKey}[${i}]`, itemPropertySpec);
+						itemExpressions.push(compiledExpression.evaluate.bind(compiledExpression));
+					} else itemExpressions.push(function() {
+						return item;
+					});
+				}
+				functions[property] = function(globalProperties, feature, featureState) {
+					const result = [];
+					for (let i = 0; i < itemExpressions.length; ++i) result[i] = itemExpressions[i](globalProperties, feature, featureState);
+					return result;
+				};
+			} else functions[property] = function() {
+				return value;
+			};
+		}
+	}
+	return functions[property](cameraObj, feature, featureState);
+}
+/**
+* @private
+* @param {Object} layer Gl object layer.
+* @param {Object} feature Gl feature.
+* @param {"icon"|"text"} prefix Style property prefix.
+* @param {Object} [functionCache] Function cache.
+* @return {"declutter"|"obstacle"|"none"} Value.
+*/
+function getDeclutterMode(layer, feature, prefix, functionCache) {
+	if (!getValue(layer, "layout", `${prefix}-allow-overlap`, feature, functionCache)) return "declutter";
+	if (!getValue(layer, "layout", `${prefix}-ignore-placement`, feature, functionCache)) return "obstacle";
+	return "none";
+}
+var renderTransparentEnabled = false;
+/**
+* Configure whether features with a transparent style should be rendered. When
+* set to `true`, it will be possible to hit detect content that is not visible,
+* like transparent fills of polygons, using `ol/layer/Layer#getFeatures()` or
+* `ol/Map#getFeaturesAtPixel()`
+* @param {boolean} enabled Rendering of transparent elements is enabled.
+* Default is `false`.
+*/
+function renderTransparent(enabled) {
+	renderTransparentEnabled = enabled;
+}
+/**
+* @private
+* @param {?} color Color.
+* @param {number} [opacity] Opacity.
+* @return {string} Color.
+*/
+function colorWithOpacity(color, opacity) {
+	if (color) {
+		if (!renderTransparentEnabled && (color.a === 0 || opacity === 0)) return;
+		const a = color.a;
+		opacity = opacity === void 0 ? 1 : opacity;
+		return a === 0 ? "transparent" : "rgba(" + Math.round(color.r * 255 / a) + "," + Math.round(color.g * 255 / a) + "," + Math.round(color.b * 255 / a) + "," + a * opacity + ")";
+	}
+	return color;
+}
+var templateRegEx = /\{[^{}}]*\}/g;
+/**
+* @private
+* @param {string} text Text.
+* @param {Object} properties Properties.
+* @return {string} Text.
+*/
+function fromTemplate(text, properties) {
+	return text.replace(templateRegEx, function(match) {
+		return properties[match.slice(1, -1)] || "";
+	});
+}
+/**
+* @private
+* @param {string} icon Icon identifier (with prefix if not 'default')
+* @param {SpriteImages} spriteImages Sprite images.
+* @return {SpriteImage} Image.
+*/
+function getSpriteImageForIcon(icon, spriteImages) {
+	let prefix = icon.split(":")[0];
+	if (prefix === icon) prefix = "default";
+	return spriteImages[prefix];
+}
+var recordLayer = false;
+/**
+* Turns recording of the Mapbox/MapLibre Style's `layer` on and off. When turned on,
+* the layer that a rendered feature belongs to will be set as the feature's
+* `mapbox-layer` property.
+* @param {boolean} record Recording of the style layer is on.
+*/
+function recordStyleLayer(record = false) {
+	recordLayer = record;
+}
+/** @type {WeakMap<Object, Parameters<typeof stylefunction>>} */
+var styleFunctionArgs = /* @__PURE__ */ new WeakMap();
+/**
+* @param {Object} olLayer OpenLayers layer.
+* @return {Parameters<typeof stylefunction>|undefined} Arguments of the last
+* `stylefunction()` call for this layer.
+*/
+function getStyleFunctionArgs(olLayer) {
+	return styleFunctionArgs.get(olLayer);
+}
+var patternKeyCounter = 0;
+/**
+* **Caution**: This is a low level API, which is only useful for advanced use cases.
+* If you want to crete a map or layer group from an entire Mapbox/MapLibre style, use
+* the `apply()` function. If you want to create a vector layer from a single
+* source of a Mapbox/MapLibre style, use the `applyStyle()` function. If you want to
+* create a vector tile layer from a single source of a Mapbox/MapLibre style, use either
+* the `applyStyle()` function or the `MapboxVectorLayer` constructor.
+*
+* Creates a style function from the `glStyle` object for all layers that use
+* the specified `source`, which needs to be a `"type": "vector"` or
+* `"type": "geojson"` source and applies it to the specified OpenLayers layer.
+*
+* Two additional properties will be set on the provided layer:
+*
+*  * `mapbox-source`: The `id` of the Mapbox/MapLibre Style document's source that the
+*    OpenLayers layer was created from. Usually `apply()` creates one
+*    OpenLayers layer per Mapbox/MapLibre Style source, unless the layer stack has
+*    layers from different sources in between.
+*  * `mapbox-layers`: The `id`s of the Mapbox/MapLibre Style document's layers that are
+*    included in the OpenLayers layer.
+*
+* This function also works in a web worker. In worker mode, the main thread needs
+* to listen to messages from the worker and respond with another message to make
+* sure that sprite image loading works:
+*
+* ```js
+*  worker.addEventListener('message', event => {
+*   if (event.data.action === 'loadImage') {
+*     const image = new Image();
+*     image.crossOrigin = 'anonymous';
+*     image.addEventListener('load', function() {
+*       createImageBitmap(image, 0, 0, image.width, image.height).then(imageBitmap => {
+*         worker.postMessage({
+*           action: 'imageLoaded',
+*           image: imageBitmap,
+*           src: event.data.src
+*         }, [imageBitmap]);
+*       });
+*     });
+*     image.src = event.data.src;
+*   }
+* });
+* ```
+*
+* @param {VectorLayer|VectorTileLayer} olLayer OpenLayers layer to
+* apply the style to. In addition to the style, the layer will get two
+* properties: `mapbox-source` will be the `id` of the `glStyle`'s source used
+* for the layer, and `mapbox-layers` will be an array of the `id`s of the
+* `glStyle`'s layers.
+* @param {string|Object} glStyle Mapbox/MapLibre Style object.
+* @param {string|Array<string>} sourceOrLayers `source` key or an array of layer `id`s
+* from the Mapbox/MapLibre Style object. When a `source` key is provided, all layers for
+* the specified source will be included in the style function. When layer `id`s
+* are provided, they must be from layers that use the same source.
+* @param {Array<number>} resolutions
+* Resolutions for mapping resolution to zoom level.
+* @param {Object} spriteData Sprite data from the url specified in
+* the Mapbox/MapLibre Style object's `sprite` property. Only required if a `sprite`
+* property is specified in the Mapbox/MapLibre Style object.
+* @param {SpriteImageUrl} spriteImageUrl Sprite image url for the sprite
+* specified in the Mapbox/MapLibre Style object's `sprite` property. Only required if a
+* `sprite` property is specified in the Mapbox/MapLibre Style object. If multiple `sprite`s
+* are defined in the style object, this has to be an object with the sprite id as key and the
+* sprite image URL as value.
+* @param {function(Array<string>, string=):Array<string>} getFonts Function that
+* receives a font stack and the url template from the GL style's `metadata['ol:webfonts']`
+* property (if set) as arguments, and returns a (modified) font stack that
+* is available. Font names are the names used in the Mapbox/MapLibre Style object. If
+* not provided, the font stack will be used as-is. This function can also be
+* used for loading web fonts.
+* @param {function(VectorLayer|VectorTileLayer, string):HTMLImageElement|HTMLCanvasElement|string|undefined} [getImage]
+* Function that returns an image or a URL for an image name. If the result is an HTMLImageElement, it must already be
+* loaded. The layer can be used to call layer.changed() when the loading and processing of the image has finished.
+* This function can be used for icons not in the sprite or to override sprite icons.
+* @return {StyleFunction} Style function for use in
+* `ol.layer.Vector` or `ol.layer.VectorTile`.
+*/
+function stylefunction(olLayer, glStyle, sourceOrLayers, resolutions = defaultResolutions, spriteData = void 0, spriteImageUrl = void 0, getFonts = void 0, getImage = void 0) {
+	if (typeof glStyle == "string") glStyle = JSON.parse(glStyle);
+	if (glStyle.schema) for (const key in glStyle.schema) {
+		const config = glStyle.schema[key];
+		if ("default" in config) styleConfig[key] = config.default;
+	}
+	if (glStyle.version != 8) throw new Error("glStyle version 8 required.");
+	styleFunctionArgs.set(olLayer, Array.from(arguments));
+	/** @type {SpriteImages} */
+	const spriteImages = {};
+	if (typeof spriteImageUrl === "string" || spriteImageUrl instanceof Request || spriteImageUrl instanceof Response || spriteImageUrl instanceof Promise) spriteImageUrl = { "default": spriteImageUrl };
+	for (const prefix in spriteImageUrl) {
+		const imageUrl = spriteImageUrl[prefix];
+		toPromise(() => imageUrl).then(async (imageUrl) => {
+			let blobUrl;
+			if (typeof Image !== "undefined") {
+				const img = new Image();
+				if (typeof imageUrl === "string") {
+					img.crossOrigin = "anonymous";
+					img.src = imageUrl;
+				} else {
+					let response;
+					if (imageUrl instanceof Request) response = await fetch(imageUrl);
+					else if (imageUrl instanceof Response) response = imageUrl;
+					const blob = await response.blob();
+					blobUrl = URL.createObjectURL(blob);
+					img.src = blobUrl;
+				}
+				img.addEventListener("load", function load() {
+					img.removeEventListener("load", load);
+					spriteImages[prefix] = {
+						image: img,
+						size: [img.width, img.height]
+					};
+					olLayer.changed();
+					if (blobUrl) URL.revokeObjectURL(blobUrl);
+				});
+				img.addEventListener("error", function error() {
+					URL.revokeObjectURL(blobUrl);
+					img.removeEventListener("error", error);
+				});
+			} else if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope) {
+				const worker = self;
+				worker.postMessage({
+					action: "loadImage",
+					src: imageUrl
+				});
+				worker.addEventListener("message", function handler(event) {
+					if (event.data.action === "imageLoaded" && event.data.src === imageUrl) spriteImages[prefix] = {
+						image: event.data.image,
+						size: [event.data.image.width, event.data.image.height]
+					};
+				});
+			}
+		});
+	}
+	/** @type {*} */
+	const allLayers = derefLayers(glStyle.layers);
+	const layersBySourceLayer = {};
+	const mapboxLayers = [];
+	const iconImageCache = {};
+	const patternCache = {};
+	const patternKeyPrefix = `ol-mapbox-style:${++patternKeyCounter}:`;
+	const functionCache = getFunctionCache(glStyle);
+	const filterCache = getFilterCache(glStyle);
+	let mapboxSource;
+	for (let i = 0, ii = allLayers.length; i < ii; ++i) {
+		const layer = allLayers[i];
+		const layerId = layer.id;
+		if (typeof sourceOrLayers == "string" && layer.source == sourceOrLayers || Array.isArray(sourceOrLayers) && sourceOrLayers.indexOf(layerId) !== -1) {
+			const sourceLayer = layer["source-layer"];
+			if (!mapboxSource) {
+				mapboxSource = layer.source;
+				const source = glStyle.sources[mapboxSource];
+				if (!source) throw new Error(`Source "${mapboxSource}" is not defined`);
+				const type = source.type;
+				if (type !== "vector" && type !== "geojson") throw new Error(`Source "${mapboxSource}" is not of type "vector" or "geojson", but "${type}"`);
+			} else if (layer.source !== mapboxSource) throw new Error(`Layer "${layerId}" does not use source "${mapboxSource}`);
+			let layers = layersBySourceLayer[sourceLayer];
+			if (!layers) {
+				layers = [];
+				layersBySourceLayer[sourceLayer] = layers;
+			}
+			layers.push({
+				layer,
+				index: i,
+				condition: getLayerCondition(layer.filter)
+			});
+			mapboxLayers.push(layerId);
+		}
+	}
+	const styles = [];
+	/**
+	* @param {import("ol/Feature.js").default|import("ol/render/Feature.js").default} feature Feature.
+	* @param {number} resolution Resolution.
+	* @param {string} [onlyLayer] Calculate style for this layer only.
+	* @return {Array<import("ol/style/Style.js").default>} Style.
+	*/
+	const styleFunction = function(feature, resolution, onlyLayer) {
+		const layerProperty = olLayer.getSource?.()?.format_?.layerName_ ?? "mvt:layer";
+		const properties = feature.getProperties();
+		const layers = layersBySourceLayer[properties[layerProperty]];
+		if (!layers) return;
+		let zoom = resolutions.indexOf(resolution);
+		if (zoom == -1) zoom = getZoomForResolution(resolution, resolutions);
+		cameraObj.zoom = zoom;
+		cameraObj.distanceFromCenter = 0;
+		const featureGeometry = feature.getGeometry();
+		const type = types[featureGeometry.getType()];
+		const map = olLayer.get("map");
+		if (map && map instanceof Map$1 && type === 1) {
+			const size = map.getSize();
+			if (size) cameraObj.distanceFromCenter = distance$1(map.getView().getCenter(), getCenter(featureGeometry.getExtent())) / resolution / size[1];
+		}
+		const f = {
+			id: feature.getId(),
+			properties,
+			type
+		};
+		const featureState = olLayer.get("mapbox-featurestate")[feature.getId()];
+		let stylesLength = -1;
+		let featureBelongsToLayer;
+		for (let i = 0, ii = layers.length; i < ii; ++i) {
+			const layerData = layers[i];
+			const layer = layerData.layer;
+			const layerId = layer.id;
+			if (onlyLayer !== void 0 && onlyLayer !== layerId) continue;
+			const condition = layerData.condition;
+			if (condition && !condition.values.has(properties[condition.property])) continue;
+			const layout = layer.layout || emptyObj;
+			const paint = layer.paint || emptyObj;
+			if (getValue(layer, "layout", "visibility", f, functionCache, featureState) === "none" || "minzoom" in layer && zoom < layer.minzoom || "maxzoom" in layer && zoom >= layer.maxzoom) continue;
+			const filter = layer.filter;
+			if (!filter || evaluateFilter(layerId, filter, f, filterCache)) {
+				featureBelongsToLayer = layer;
+				let color, opacity, fill, stroke, strokeColor, style;
+				const index = layerData.index;
+				if (type == 3 && (layer.type == "fill" || layer.type == "fill-extrusion")) {
+					opacity = getValue(layer, "paint", `${layer.type}-opacity`, f, functionCache, featureState);
+					if (layer.type + "-pattern" in paint) {
+						const fillIcon = getValue(layer, "paint", `${layer.type}-pattern`, f, functionCache, featureState);
+						if (fillIcon) {
+							const icon = typeof fillIcon === "string" ? fromTemplate(fillIcon, properties) : fillIcon.toString();
+							const spriteImage = getSpriteImageForIcon(icon, spriteImages);
+							if (spriteData && spriteData[icon] && spriteImage) {
+								const spriteImageData = spriteData[icon];
+								const patternColor = layer.type === "fill" && spriteImageData.sdf && paint["fill-color"] !== void 0 ? Color.parse(getValue(layer, "paint", "fill-color", f, functionCache, featureState)) : null;
+								++stylesLength;
+								style = styles[stylesLength];
+								if (!style || !style.getFill() || style.getStroke() || style.getText()) {
+									style = new Style({ fill: new Fill() });
+									styles[stylesLength] = style;
+								}
+								fill = style.getFill();
+								style.setZIndex(index);
+								const patternOpacity = Math.round(opacity * 100) / 100;
+								const patternColorKey = patternColor ? `.${patternColor.r},${patternColor.g},${patternColor.b},${patternColor.a}` : "";
+								const patternKey = patternKeyPrefix + icon + "." + patternOpacity + patternColorKey;
+								if (!shared.get(patternKey, null)) {
+									const canvas = createCanvas(spriteImageData.width, spriteImageData.height);
+									const ctx = canvas.getContext("2d");
+									ctx.globalAlpha = patternOpacity * (patternColor ? patternColor.a : 1);
+									if (patternColor) {
+										const sdfColor = {
+											r: patternColor.a ? patternColor.r / patternColor.a : 0,
+											g: patternColor.a ? patternColor.g / patternColor.a : 0,
+											b: patternColor.a ? patternColor.b / patternColor.a : 0,
+											a: 1
+										};
+										ctx.drawImage(drawSDF(spriteImage.image, spriteImageData, sdfColor), 0, 0);
+									} else ctx.drawImage(spriteImage.image, spriteImageData.x, spriteImageData.y, spriteImageData.width, spriteImageData.height, 0, 0, spriteImageData.width, spriteImageData.height);
+									get$4(canvas, patternKey, void 0, ImageState_default.LOADED, null, true);
+								}
+								let pattern = patternCache[patternKey];
+								if (!pattern) {
+									pattern = {
+										src: patternKey,
+										scale: 1 / spriteData[icon].pixelRatio
+									};
+									patternCache[patternKey] = pattern;
+								}
+								if (fill.getColor() !== pattern) fill.setColor(pattern);
+							}
+						}
+					} else {
+						color = colorWithOpacity(getValue(layer, "paint", `${layer.type}-color`, f, functionCache, featureState), opacity);
+						const antialias = layer.type !== "fill" || getValue(layer, "paint", "fill-antialias", f, functionCache, featureState);
+						if (antialias && layer.type + "-outline-color" in paint) strokeColor = colorWithOpacity(getValue(layer, "paint", `${layer.type}-outline-color`, f, functionCache, featureState), opacity);
+						if (antialias && !strokeColor) strokeColor = color;
+						if (color || strokeColor) {
+							++stylesLength;
+							style = styles[stylesLength];
+							if (!style || color && !style.getFill() || !color && style.getFill() || strokeColor && !style.getStroke() || !strokeColor && style.getStroke() || style.getText()) {
+								style = new Style({
+									fill: color ? new Fill() : void 0,
+									stroke: strokeColor ? new Stroke() : void 0
+								});
+								styles[stylesLength] = style;
+							}
+							if (color) {
+								fill = style.getFill();
+								fill.setColor(color);
+							}
+							if (layer.type === "fill-extrusion") {
+								const height = getValue(layer, "paint", "fill-extrusion-height", f, functionCache, featureState);
+								if (height > 0) {
+									const darkenFactor = Math.max(.1, .9 - Math.min(height, 225) / 280);
+									if (strokeColor && strokeColor !== "transparent") {
+										const rgba = Color.parse(strokeColor);
+										strokeColor = `rgba(${Math.round(rgba.r * 255 * darkenFactor)},${Math.round(rgba.g * 255 * darkenFactor)},${Math.round(rgba.b * 255 * darkenFactor)},${rgba.a})`;
+									}
+								}
+							}
+							if (strokeColor) {
+								stroke = style.getStroke();
+								stroke.setColor(strokeColor);
+								stroke.setWidth(.5);
+							}
+							style.setZIndex(index);
+						}
+					}
+					if (fill && typeof fill.setDisplacement === "function") {
+						fill.setDisplacement(getValue(layer, "paint", `${layer.type}-translate`, f, functionCache, featureState));
+						fill.setDisplacementAnchor(getValue(layer, "paint", `${layer.type}-translate-anchor`, f, functionCache, featureState));
+					}
+				}
+				if (type != 1 && layer.type == "line") {
+					if (!("line-pattern" in paint)) color = colorWithOpacity(getValue(layer, "paint", "line-color", f, functionCache, featureState), getValue(layer, "paint", "line-opacity", f, functionCache, featureState));
+					else color = void 0;
+					const width = getValue(layer, "paint", "line-width", f, functionCache, featureState);
+					if (color && width > 0) {
+						++stylesLength;
+						style = styles[stylesLength];
+						if (!style || !style.getStroke() || style.getFill() || style.getText()) {
+							style = new Style({ stroke: new Stroke() });
+							styles[stylesLength] = style;
+						}
+						stroke = style.getStroke();
+						stroke.setLineCap(getValue(layer, "layout", "line-cap", f, functionCache, featureState));
+						stroke.setLineJoin(getValue(layer, "layout", "line-join", f, functionCache, featureState));
+						stroke.setMiterLimit(getValue(layer, "layout", "line-miter-limit", f, functionCache, featureState));
+						stroke.setColor(color);
+						stroke.setWidth(width);
+						stroke.setLineDash(paint["line-dasharray"] ? getValue(layer, "paint", "line-dasharray", f, functionCache, featureState).map(function(x) {
+							return x * width;
+						}) : null);
+						if (typeof stroke.setOffset === "function") stroke.setOffset(getValue(layer, "paint", "line-offset", f, functionCache, featureState));
+						style.setZIndex(index);
+					}
+				}
+				let hasImage = false;
+				let text = null;
+				let placementAngle = 0;
+				let icon, iconImg, skipLabel;
+				if ((type == 1 || type == 2) && "icon-image" in layout) {
+					const iconImage = getValue(layer, "layout", "icon-image", f, functionCache, featureState);
+					if (iconImage) {
+						icon = typeof iconImage === "string" ? fromTemplate(iconImage, properties) : iconImage.toString();
+						let styleGeom = void 0;
+						const imageElement = getImage ? getImage(olLayer, icon) : void 0;
+						const spriteImage = getSpriteImageForIcon(icon, spriteImages);
+						if (spriteData && spriteData[icon] && spriteImage || imageElement) {
+							const placement = getValue(layer, "layout", "symbol-placement", f, functionCache, featureState);
+							const iconRotationAlignment = getValue(layer, "layout", "icon-rotation-alignment", f, functionCache, featureState);
+							const iconAlignedWithMap = iconRotationAlignment === "auto" ? placement !== "point" : iconRotationAlignment === "map";
+							const canPlaceAlongLine = placement === "line" && "setPlacement" in Icon.prototype;
+							let placeAlongLine = false;
+							if (type == 2) {
+								const geom = feature.getGeometry();
+								if (geom.getFlatMidpoint || geom.getFlatMidpoints) {
+									const extent = geom.getExtent();
+									const size = Math.sqrt(Math.max(Math.pow((extent[2] - extent[0]) / resolution, 2), Math.pow((extent[3] - extent[1]) / resolution, 2)));
+									if (size > 150 && canPlaceAlongLine) placeAlongLine = true;
+									else if (size > 150) {
+										const midpoint = geom.getType() === "MultiLineString" ? geom.getFlatMidpoints() : geom.getFlatMidpoint();
+										if (!renderFeature) {
+											renderFeatureCoordinates = [NaN, NaN];
+											renderFeature = new RenderFeature("Point", renderFeatureCoordinates, [], 2, {}, void 0);
+										}
+										styleGeom = renderFeature;
+										renderFeatureCoordinates[0] = midpoint[0];
+										renderFeatureCoordinates[1] = midpoint[1];
+										if (placement === "line" && iconAlignedWithMap) {
+											const stride = geom.getStride();
+											const coordinates = geom.getFlatCoordinates();
+											for (let i = 0, ii = coordinates.length - stride; i < ii; i += stride) {
+												const x1 = coordinates[i];
+												const y1 = coordinates[i + 1];
+												const x2 = coordinates[i + stride];
+												const y2 = coordinates[i + stride + 1];
+												const minX = Math.min(x1, x2);
+												const maxX = Math.max(x1, x2);
+												const xM = midpoint[0];
+												const yM = midpoint[1];
+												const dotProduct = (y2 - y1) * (xM - x1) - (x2 - x1) * (yM - y1);
+												if (Math.abs(dotProduct) < .001 && xM <= maxX && xM >= minX) {
+													placementAngle = Math.atan2(y1 - y2, x2 - x1);
+													break;
+												}
+											}
+										}
+									}
+								}
+							}
+							if (type !== 2 || styleGeom || placeAlongLine) {
+								const iconSize = getValue(layer, "layout", "icon-size", f, functionCache, featureState);
+								const iconColor = paint["icon-color"] !== void 0 ? getValue(layer, "paint", "icon-color", f, functionCache, featureState) : null;
+								if (!iconColor || iconColor.a !== 0) {
+									const haloColor = getValue(layer, "paint", "icon-halo-color", f, functionCache, featureState);
+									const haloWidth = getValue(layer, "paint", "icon-halo-width", f, functionCache, featureState);
+									const declutterMode = getDeclutterMode(layer, f, "icon", functionCache);
+									const iconOptional = getValue(layer, "layout", "icon-optional", f, functionCache, featureState);
+									let iconCacheKey = `${icon}.${iconSize}.${haloWidth}.${haloColor}.${iconAlignedWithMap}.${declutterMode}.${iconOptional}`;
+									if (iconColor !== null) iconCacheKey += `.${iconColor}`;
+									iconImg = iconImageCache[iconCacheKey];
+									if (!iconImg) {
+										let displacement;
+										if ("icon-offset" in layout) {
+											displacement = getValue(layer, "layout", "icon-offset", f, functionCache, featureState).slice(0);
+											displacement[0] *= iconSize;
+											displacement[1] *= -iconSize;
+										}
+										let color = iconColor ? [
+											iconColor.r * 255,
+											iconColor.g * 255,
+											iconColor.b * 255,
+											iconColor.a
+										] : void 0;
+										if (imageElement) {
+											const iconOptions = {
+												color,
+												rotateWithView: iconAlignedWithMap,
+												displacement,
+												declutterMode,
+												scale: iconSize
+											};
+											if (typeof imageElement === "string") iconOptions.src = imageElement;
+											else {
+												iconOptions.img = imageElement;
+												iconOptions.imgSize = [imageElement.width, imageElement.height];
+											}
+											iconImg = new Icon(iconOptions);
+										} else {
+											const spriteImageData = spriteData[icon];
+											let img, size, offset;
+											if (haloWidth) {
+												if (spriteImageData.sdf) {
+													img = drawIconHalo(drawSDF(spriteImage.image, spriteImageData, iconColor || [
+														0,
+														0,
+														0,
+														1
+													]), {
+														x: 0,
+														y: 0,
+														width: spriteImageData.width,
+														height: spriteImageData.height,
+														pixelRatio: spriteImageData.pixelRatio
+													}, haloWidth, haloColor);
+													color = void 0;
+												} else img = drawIconHalo(spriteImage.image, spriteImageData, haloWidth, haloColor);
+											} else {
+												if (spriteImageData.sdf) {
+													if (!spriteImage.unSDFedImage) spriteImage.unSDFedImage = drawSDF(spriteImage.image, {
+														x: 0,
+														y: 0,
+														width: spriteImage.size[0],
+														height: spriteImage.size[1]
+													}, {
+														r: 1,
+														g: 1,
+														b: 1,
+														a: 1
+													});
+													img = spriteImage.unSDFedImage;
+												} else img = spriteImage.image;
+												size = [spriteImageData.width, spriteImageData.height];
+												offset = [spriteImageData.x, spriteImageData.y];
+											}
+											iconImg = new Icon({
+												color,
+												img,
+												imgSize: spriteImage.size,
+												size,
+												offset,
+												rotateWithView: iconAlignedWithMap,
+												scale: iconSize / spriteImageData.pixelRatio,
+												displacement,
+												declutterMode
+											});
+										}
+										if ("setOptional" in iconImg && typeof iconImg.setOptional === "function") iconImg.setOptional(iconOptional);
+										iconImageCache[iconCacheKey] = iconImg;
+									}
+								}
+								if (iconImg) {
+									++stylesLength;
+									style = styles[stylesLength];
+									if (!style || !style.getImage() || style.getFill() || style.getStroke()) {
+										style = new Style();
+										styles[stylesLength] = style;
+									}
+									style.setGeometry(styleGeom);
+									iconImg.setRotation(placementAngle + deg2rad(getValue(layer, "layout", "icon-rotate", f, functionCache, featureState)));
+									iconImg.setOpacity(getValue(layer, "paint", "icon-opacity", f, functionCache, featureState));
+									iconImg.setAnchor(anchor[getValue(layer, "layout", "icon-anchor", f, functionCache, featureState)]);
+									if ("setPlacement" in iconImg && "setRepeat" in iconImg) {
+										/** @type {*} */ iconImg.setPlacement(placeAlongLine ? "line" : "point");
+										/** @type {*} */ iconImg.setRepeat(placeAlongLine ? getValue(layer, "layout", "symbol-spacing", f, functionCache, featureState) : void 0);
+									}
+									style.setImage(iconImg);
+									text = style.getText();
+									style.setText(void 0);
+									style.setZIndex(index);
+									hasImage = true;
+									skipLabel = false;
+								}
+							} else skipLabel = true;
+						}
+					}
+				}
+				if (type == 1 && layer.type === "circle") {
+					++stylesLength;
+					style = styles[stylesLength];
+					if (!style || !style.getImage() || style.getFill() || style.getStroke()) {
+						style = new Style();
+						styles[stylesLength] = style;
+					}
+					const circleRadius = "circle-radius" in paint ? getValue(layer, "paint", "circle-radius", f, functionCache, featureState) : 5;
+					const circleStrokeColor = colorWithOpacity(getValue(layer, "paint", "circle-stroke-color", f, functionCache, featureState), getValue(layer, "paint", "circle-stroke-opacity", f, functionCache, featureState));
+					const circleTranslate = getValue(layer, "paint", "circle-translate", f, functionCache, featureState);
+					const circleColor = colorWithOpacity(getValue(layer, "paint", "circle-color", f, functionCache, featureState), getValue(layer, "paint", "circle-opacity", f, functionCache, featureState));
+					const circleStrokeWidth = getValue(layer, "paint", "circle-stroke-width", f, functionCache, featureState);
+					const cache_key = circleRadius + "." + circleStrokeColor + "." + circleColor + "." + circleStrokeWidth + "." + circleTranslate[0] + "." + circleTranslate[1];
+					iconImg = iconImageCache[cache_key];
+					if (!iconImg) {
+						iconImg = new CircleStyle({
+							radius: circleRadius,
+							displacement: [circleTranslate[0], -circleTranslate[1]],
+							stroke: circleStrokeColor && circleStrokeWidth > 0 ? new Stroke({
+								width: circleStrokeWidth,
+								color: circleStrokeColor
+							}) : void 0,
+							fill: circleColor ? new Fill({ color: circleColor }) : void 0,
+							declutterMode: "none"
+						});
+						iconImageCache[cache_key] = iconImg;
+					}
+					style.setImage(iconImg);
+					text = style.getText();
+					style.setText(void 0);
+					style.setGeometry(void 0);
+					style.setZIndex(index);
+					hasImage = true;
+				}
+				let label, font, textLineHeight, textSize, letterSpacing, maxTextWidth;
+				if ("text-field" in layout) {
+					textSize = Math.round(getValue(layer, "layout", "text-size", f, functionCache, featureState));
+					const fontArray = getValue(layer, "layout", "text-font", f, functionCache, featureState);
+					textLineHeight = getValue(layer, "layout", "text-line-height", f, functionCache, featureState);
+					font = mapbox_to_css_font_default(getFonts ? getFonts(fontArray, glStyle.metadata ? glStyle.metadata["ol:webfonts"] : void 0) : fontArray, textSize, textLineHeight);
+					if (!font.includes("sans-serif")) font += ",sans-serif";
+					letterSpacing = getValue(layer, "layout", "text-letter-spacing", f, functionCache, featureState);
+					maxTextWidth = getValue(layer, "layout", "text-max-width", f, functionCache, featureState);
+					const textField = getValue(layer, "layout", "text-field", f, functionCache, featureState);
+					if (typeof textField === "object" && textField.sections) {
+						if (textField.sections.length === 1) label = textField.toString();
+						else label = textField.sections.reduce((acc, chunk, i) => {
+							const fonts = chunk.fontStack ? chunk.fontStack.split(",") : fontArray;
+							const chunkFont = mapbox_to_css_font_default(getFonts ? getFonts(fonts) : fonts, textSize * (chunk.scale || 1), textLineHeight);
+							let text = chunk.text;
+							if (text === "\n") {
+								acc.push("\n", "");
+								return acc;
+							}
+							if (type == 2) {
+								acc.push(applyLetterSpacing(text, letterSpacing), chunkFont);
+								return acc;
+							}
+							text = wrapText(text, chunkFont, maxTextWidth, letterSpacing).split("\n");
+							for (let i = 0, ii = text.length; i < ii; ++i) {
+								if (i > 0) acc.push("\n", "");
+								acc.push(text[i], chunkFont);
+							}
+							return acc;
+						}, []);
+					} else label = fromTemplate(textField, properties).trim();
+					opacity = getValue(layer, "paint", "text-opacity", f, functionCache, featureState);
+				}
+				if (label && opacity && !skipLabel) {
+					if (!hasImage) {
+						++stylesLength;
+						style = styles[stylesLength];
+						if (!style || !style.getText() || style.getFill() || style.getStroke()) {
+							style = new Style();
+							styles[stylesLength] = style;
+						}
+						style.setImage(void 0);
+						style.setGeometry(void 0);
+					}
+					const declutterMode = getDeclutterMode(layer, f, "text", functionCache);
+					if (!style.getText()) style.setText(text);
+					text = style.getText();
+					if (!text || "getDeclutterMode" in text && text.getDeclutterMode() !== declutterMode) {
+						text = new Text({
+							padding: [
+								2,
+								2,
+								2,
+								2
+							],
+							declutterMode
+						});
+						style.setText(text);
+					}
+					const textTransform = getValue(layer, "layout", "text-transform", f, functionCache, featureState);
+					if (textTransform == "uppercase") label = Array.isArray(label) ? label.map((t, i) => i % 2 ? t : t.toUpperCase()) : label.toUpperCase();
+					else if (textTransform == "lowercase") label = Array.isArray(label) ? label.map((t, i) => i % 2 ? t : t.toLowerCase()) : label.toLowerCase();
+					const wrappedLabel = Array.isArray(label) ? label : type == 2 ? applyLetterSpacing(label, letterSpacing) : wrapText(label, font, maxTextWidth, letterSpacing);
+					text.setText(wrappedLabel);
+					text.setFont(font);
+					text.setRotation(deg2rad(getValue(layer, "layout", "text-rotate", f, functionCache, featureState)));
+					if (typeof text.setKeepUpright === "function") {
+						const keepUpright = getValue(layer, "layout", "text-keep-upright", f, functionCache, featureState);
+						text.setKeepUpright(keepUpright);
+					}
+					const textAnchor = getValue(layer, "layout", "text-anchor", f, functionCache, featureState);
+					const placement = hasImage || type == 1 ? "point" : getValue(layer, "layout", "symbol-placement", f, functionCache, featureState);
+					let textAlign;
+					if (placement === "line-center") {
+						text.setPlacement("line");
+						textAlign = "center";
+					} else text.setPlacement(placement);
+					if (placement === "line" && typeof text.setRepeat === "function") {
+						const symbolSpacing = getValue(layer, "layout", "symbol-spacing", f, functionCache, featureState);
+						text.setRepeat(symbolSpacing * 2);
+					}
+					text.setOverflow(placement === "point");
+					let textHaloWidth = getValue(layer, "paint", "text-halo-width", f, functionCache, featureState);
+					const textOffset = getValue(layer, "layout", "text-offset", f, functionCache, featureState);
+					const textTranslate = getValue(layer, "paint", "text-translate", f, functionCache, featureState);
+					let vOffset = 0;
+					let hOffset = 0;
+					if (placement == "point") {
+						textAlign = "center";
+						if (textAnchor.indexOf("left") !== -1) {
+							textAlign = "left";
+							hOffset = textHaloWidth;
+						} else if (textAnchor.indexOf("right") !== -1) {
+							textAlign = "right";
+							hOffset = -textHaloWidth;
+						}
+						const textRotationAlignment = getValue(layer, "layout", "text-rotation-alignment", f, functionCache, featureState);
+						text.setRotateWithView(textRotationAlignment == "map");
+					} else {
+						text.setMaxAngle(deg2rad(getValue(layer, "layout", "text-max-angle", f, functionCache, featureState)) * label.length / wrappedLabel.length);
+						text.setRotateWithView(false);
+					}
+					text.setTextAlign(textAlign);
+					let textBaseline = "middle";
+					if (textAnchor.indexOf("bottom") == 0) {
+						textBaseline = "bottom";
+						vOffset = -textHaloWidth - .5 * (textLineHeight - 1) * textSize;
+					} else if (textAnchor.indexOf("top") == 0) {
+						textBaseline = "top";
+						vOffset = textHaloWidth + .5 * (textLineHeight - 1) * textSize;
+					}
+					text.setTextBaseline(textBaseline);
+					const textJustify = getValue(layer, "layout", "text-justify", f, functionCache, featureState);
+					text.setJustify(textJustify === "auto" ? void 0 : textJustify);
+					text.setOffsetX(textOffset[0] * textSize + hOffset + textTranslate[0]);
+					text.setOffsetY(textOffset[1] * textSize + vOffset + textTranslate[1]);
+					const textFill = text.getFill() || new Fill();
+					textFill.setColor(colorWithOpacity(getValue(layer, "paint", "text-color", f, functionCache, featureState), opacity));
+					text.setFill(textFill);
+					const haloColor = colorWithOpacity(getValue(layer, "paint", "text-halo-color", f, functionCache, featureState), opacity);
+					if (haloColor && textHaloWidth > 0) {
+						const textStroke = text.getStroke() || new Stroke();
+						textStroke.setColor(haloColor);
+						textHaloWidth *= 2;
+						const halfTextSize = .5 * textSize;
+						textStroke.setWidth(textHaloWidth <= halfTextSize ? textHaloWidth : halfTextSize);
+						text.setStroke(textStroke);
+					} else text.setStroke(void 0);
+					const textPadding = getValue(layer, "layout", "text-padding", f, functionCache, featureState);
+					const padding = text.getPadding();
+					if (textPadding !== padding[0]) {
+						padding[0] = textPadding;
+						padding[1] = textPadding;
+						padding[2] = textPadding;
+						padding[3] = textPadding;
+					}
+					if ("setOptional" in text && typeof text.setOptional === "function") text.setOptional(getValue(layer, "layout", "text-optional", f, functionCache, featureState));
+					style.setZIndex(index);
+				}
+			}
+		}
+		if (stylesLength > -1) {
+			styles.length = stylesLength + 1;
+			if (recordLayer) {
+				if ("set" in feature) feature.set("mapbox-layer", featureBelongsToLayer);
+				else feature.getProperties()["mapbox-layer"] = featureBelongsToLayer;
+			}
+			return styles;
+		}
+	};
+	olLayer.setStyle(styleFunction);
+	olLayer.set("mapbox-layers", mapboxLayers);
+	olLayer.set("mapbox-source", mapboxSource);
+	olLayer.set("mapbox-featurestate", olLayer.get("mapbox-featurestate") || {});
+	return styleFunction;
+}
+/**
+* Get the the style for a specific Mapbox layer only. This can be useful for creating a legend.
+* @param {import("ol/Feature.js").default|import("ol/render/Feature.js").default} feature OpenLayers feature.
+* @param {number} resolution View resolution.
+* @param {import("ol/layer/Vector.js").default|import("ol/layer/VectorTile.js").default} olLayer OpenLayers layer.
+* @param {string} layerId Id of the Mapbox layer to get the style for
+* @return {Array<import("ol/style/Style.js").default>} Styles for the provided Mapbox layer.
+*/
+function getStyleForLayer(feature, resolution, olLayer, layerId) {
+	const evaluateStyle = olLayer.getStyleFunction();
+	if (evaluateStyle.length === 3) return evaluateStyle(feature, resolution, layerId);
+}
+// node_modules/ol-mapbox-style/src/rastercolor.js
+/**
+* Number of colors the ramp is sampled at, evenly spaced over
+* `raster-color-range`.
+*/
+var RAMP_SIZE = 1024;
+/**
+* @typedef {Object} RasterColor
+* @property {Array<number>} mix Weights of the premultiplied red, green and
+* blue channels (0-1), and an offset.
+* @property {Array<number>} range Raster values at the start and the end of the ramp.
+* @property {Uint8ClampedArray} ramp Colors as unpremultiplied RGBA (0-255).
+*/
+/**
+* Creates a function that resolves `raster-color`, `raster-color-mix` and
+* `raster-color-range` for a zoom level.
+* @param {Object} glLayer The Mapbox/MapLibre Style layer object.
+* @param {Object} functionCache Cache for style functions.
+* @return {function(number): RasterColor|undefined} Resolves the colors for a
+* zoom level, or `undefined` when the layer has no `raster-color`.
+*/
+function createRasterColor(glLayer, functionCache) {
+	if (!glLayer.paint || glLayer.paint["raster-color"] === void 0) return () => void 0;
+	/** The raster value is evaluated like a feature property. */
+	const feature = { properties: { "raster-value": 0 } };
+	/**
+	* @param {'raster-color'|'raster-color-mix'|'raster-color-range'} property Name.
+	* @return {*} Value.
+	*/
+	const get = (property) => getValue(glLayer, "paint", property, feature, functionCache);
+	/** @type {RasterColor|undefined} */
+	let previous;
+	return (zoom) => {
+		cameraObj.zoom = zoom;
+		const currentMix = get("raster-color-mix");
+		const currentRange = get("raster-color-range");
+		if (previous && previous.range[0] === currentRange[0] && previous.range[1] === currentRange[1]) {
+			previous = {
+				mix: currentMix,
+				range: currentRange,
+				ramp: previous.ramp
+			};
+			return previous;
+		}
+		const ramp = new Uint8ClampedArray(RAMP_SIZE * 4);
+		const [min, max] = currentRange;
+		for (let i = 0; i < RAMP_SIZE; ++i) {
+			feature.properties["raster-value"] = min + (max - min) * i / 1023;
+			const rgba = get("raster-color").rgb;
+			ramp[i * 4] = rgba[0] * 255;
+			ramp[i * 4 + 1] = rgba[1] * 255;
+			ramp[i * 4 + 2] = rgba[2] * 255;
+			ramp[i * 4 + 3] = rgba[3] * 255;
+		}
+		previous = {
+			mix: currentMix,
+			range: currentRange,
+			ramp
+		};
+		return previous;
+	};
+}
+// node_modules/ol-mapbox-style/src/shaders.js
+/**
+* Generates a shaded relief image given elevation data.  Uses a 3x3
+* neighborhood for determining slope and aspect.
+* Supports multiple hillshade algorithms matching MapLibre's
+* {@link https://github.com/maplibre/maplibre-gl-js/blob/main/src/shaders/hillshade.fragment.glsl hillshade.fragment.glsl}:
+* standard, basic, combined, igor, and multidirectional.
+* @type {import('ol/source/Raster.js').Operation}
+*/
+function hillshade(inputs, data) {
+	const elevationImage = inputs[0];
+	const width = elevationImage.width;
+	const height = elevationImage.height;
+	const elevationData = elevationImage.data;
+	const shadeData = new Uint8ClampedArray(elevationData.length);
+	const dp = data.resolution * 2;
+	const maxX = width - 1;
+	const maxY = height - 1;
+	const pixel = [
+		0,
+		0,
+		0,
+		0
+	];
+	const PI = Math.PI;
+	const encoding = data.encoding;
+	const intensity = data.exaggeration;
+	const zoom = data.zoom;
+	const method = data.method || "standard";
+	const accentColor = data.accentColor;
+	const shadowColors = data.shadowColors || [data.shadowColor];
+	const highlightColors = data.highlightColors || [data.highlightColor];
+	const azimuthsRad = (data.azimuths || [data.sunAz]).map((a) => a * PI / 180);
+	const altitudesRad = (data.altitudes || [45]).map((a) => a * PI / 180);
+	const numSources = Math.min(azimuthsRad.length, altitudesRad.length, shadowColors.length, highlightColors.length, 4);
+	const exaggerationFactor = zoom < 2 ? .4 : zoom < 4.5 ? .35 : .3;
+	const zoomExaggeration = zoom < 15 ? Math.pow(2, (15 - zoom) * exaggerationFactor) : 1;
+	function calculateElevation(pixel, encoding = "mapbox") {
+		if (encoding === "mapbox") return (pixel[0] * 256 * 256 + pixel[1] * 256 + pixel[2]) * .1 - 1e4;
+		if (encoding === "terrarium") return pixel[0] * 256 + pixel[1] + pixel[2] / 256 - 32768;
+		return 0;
+	}
+	function getAspect(dzdx, dzdy) {
+		if (dzdx !== 0) return Math.atan2(dzdy, -dzdx);
+		return PI / 2 * (dzdy > 0 ? 1 : -1);
+	}
+	function standardShade(dzdx, dzdy) {
+		const azimuth = azimuthsRad[0] + PI;
+		const slope = Math.atan(.625 * Math.sqrt(dzdx * dzdx + dzdy * dzdy));
+		const aspect = getAspect(dzdx, dzdy);
+		const base = 1.875 - intensity * 1.75;
+		const maxValue = .5 * PI;
+		const scaledSlope = intensity !== .5 ? (Math.pow(base, slope) - 1) / (Math.pow(base, maxValue) - 1) * maxValue : slope;
+		const accent = Math.cos(scaledSlope);
+		const intensityScale = Math.min(Math.max(intensity * 2, 0), 1);
+		const accentScale = (1 - accent) * intensityScale;
+		const ac = accentColor;
+		const ar = ac.r * accentScale;
+		const ag = ac.g * accentScale;
+		const ab = ac.b * accentScale;
+		const aa = ac.a * accentScale;
+		let val = (aspect + azimuth) / PI + .5;
+		val = val % 2;
+		if (val < 0) val += 2;
+		const shade = Math.abs(val - 1);
+		const shadeScale = Math.sin(scaledSlope) * intensityScale;
+		const sc = shadowColors[0];
+		const hc = highlightColors[0];
+		const sr = (sc.r * (1 - shade) + hc.r * shade) * shadeScale;
+		const sg = (sc.g * (1 - shade) + hc.g * shade) * shadeScale;
+		const sb = (sc.b * (1 - shade) + hc.b * shade) * shadeScale;
+		const sa = (sc.a * (1 - shade) + hc.a * shade) * shadeScale;
+		return [
+			ar * (1 - sa) + sr,
+			ag * (1 - sa) + sg,
+			ab * (1 - sa) + sb,
+			aa * (1 - sa) + sa
+		];
+	}
+	function igorShade(dzdx, dzdy) {
+		dzdx *= intensity * 2;
+		dzdy *= intensity * 2;
+		const aspect = getAspect(dzdx, dzdy);
+		const azimuth = azimuthsRad[0] + PI;
+		const slopeStrength = Math.atan(Math.sqrt(dzdx * dzdx + dzdy * dzdy)) * (2 / PI);
+		let val = (aspect + azimuth) / PI + .5;
+		val = val % 2;
+		if (val < 0) val += 2;
+		const aspectStrength = 1 - Math.abs(val - 1);
+		const shadowStr = slopeStrength * aspectStrength;
+		const highlightStr = slopeStrength * (1 - aspectStrength);
+		const sc = shadowColors[0];
+		const hc = highlightColors[0];
+		return [
+			sc.r * shadowStr + hc.r * highlightStr,
+			sc.g * shadowStr + hc.g * highlightStr,
+			sc.b * shadowStr + hc.b * highlightStr,
+			sc.a * shadowStr + hc.a * highlightStr
+		];
+	}
+	function basicShade(dzdx, dzdy) {
+		dzdx *= intensity * 2;
+		dzdy *= intensity * 2;
+		const azimuth = azimuthsRad[0] + PI;
+		const cosAz = Math.cos(azimuth);
+		const sinAz = Math.sin(azimuth);
+		const cosAlt = Math.cos(altitudesRad[0]);
+		const cang = (Math.sin(altitudesRad[0]) - (dzdy * cosAz * cosAlt - dzdx * sinAz * cosAlt)) / Math.sqrt(1 + dzdx * dzdx + dzdy * dzdy);
+		const shade = Math.max(0, Math.min(1, cang));
+		if (shade > .5) {
+			const f = 2 * shade - 1;
+			const c = highlightColors[0];
+			return [
+				c.r * f,
+				c.g * f,
+				c.b * f,
+				c.a * f
+			];
+		}
+		const f = 1 - 2 * shade;
+		const c = shadowColors[0];
+		return [
+			c.r * f,
+			c.g * f,
+			c.b * f,
+			c.a * f
+		];
+	}
+	function combinedShade(dzdx, dzdy) {
+		dzdx *= intensity * 2;
+		dzdy *= intensity * 2;
+		const azimuth = azimuthsRad[0] + PI;
+		const cosAz = Math.cos(azimuth);
+		const sinAz = Math.sin(azimuth);
+		const cosAlt = Math.cos(altitudesRad[0]);
+		const sinAlt = Math.sin(altitudesRad[0]);
+		let cang = Math.acos((sinAlt - (dzdy * cosAz * cosAlt - dzdx * sinAz * cosAlt)) / Math.sqrt(1 + dzdx * dzdx + dzdy * dzdy));
+		cang = Math.max(0, Math.min(PI / 2, cang));
+		const slopeAtan = Math.atan(Math.sqrt(dzdx * dzdx + dzdy * dzdy)) * (4 / PI / PI);
+		const shade = cang * slopeAtan;
+		const highlight = (PI / 2 - cang) * slopeAtan;
+		const sc = shadowColors[0];
+		const hc = highlightColors[0];
+		return [
+			sc.r * shade + hc.r * highlight,
+			sc.g * shade + hc.g * highlight,
+			sc.b * shade + hc.b * highlight,
+			sc.a * shade + hc.a * highlight
+		];
+	}
+	function multidirectionalShade(dzdx, dzdy) {
+		dzdx *= intensity * 2;
+		dzdy *= intensity * 2;
+		const dotDeriv = dzdx * dzdx + dzdy * dzdy;
+		const sqrtDot = Math.sqrt(1 + dotDeriv);
+		let rr = 0;
+		let rg = 0;
+		let rb = 0;
+		let ra = 0;
+		for (let i = 0; i < numSources; i++) {
+			const cosAlt = Math.cos(altitudesRad[i]);
+			const sinAlt = Math.sin(altitudesRad[i]);
+			const cosAz = -Math.cos(azimuthsRad[i]);
+			const sinAz = -Math.sin(azimuthsRad[i]);
+			const cang = (sinAlt - (dzdy * cosAz * cosAlt - dzdx * sinAz * cosAlt)) / sqrtDot;
+			const shade = Math.max(0, Math.min(1, cang));
+			const sc = shadowColors[Math.min(i, shadowColors.length - 1)];
+			const hc = highlightColors[Math.min(i, highlightColors.length - 1)];
+			if (shade > .5) {
+				const f = (2 * shade - 1) / numSources;
+				rr += hc.r * f;
+				rg += hc.g * f;
+				rb += hc.b * f;
+				ra += hc.a * f;
+			} else {
+				const f = (1 - 2 * shade) / numSources;
+				rr += sc.r * f;
+				rg += sc.g * f;
+				rb += sc.b * f;
+				ra += sc.a * f;
+			}
+		}
+		return [
+			rr,
+			rg,
+			rb,
+			ra
+		];
+	}
+	const shadeFn = method === "igor" ? igorShade : method === "basic" ? basicShade : method === "combined" ? combinedShade : method === "multidirectional" ? multidirectionalShade : standardShade;
+	let pixelX, pixelY, x0, x1, y0, y1, offset, z0, z1, dzdx, dzdy;
+	for (pixelY = 0; pixelY <= maxY; ++pixelY) {
+		y0 = pixelY === 0 ? 0 : pixelY - 1;
+		y1 = pixelY === maxY ? maxY : pixelY + 1;
+		for (pixelX = 0; pixelX <= maxX; ++pixelX) {
+			x0 = pixelX === 0 ? 0 : pixelX - 1;
+			x1 = pixelX === maxX ? maxX : pixelX + 1;
+			offset = (pixelY * width + x0) * 4;
+			pixel[0] = elevationData[offset];
+			pixel[1] = elevationData[offset + 1];
+			pixel[2] = elevationData[offset + 2];
+			pixel[3] = elevationData[offset + 3];
+			z0 = calculateElevation(pixel, encoding);
+			offset = (pixelY * width + x1) * 4;
+			pixel[0] = elevationData[offset];
+			pixel[1] = elevationData[offset + 1];
+			pixel[2] = elevationData[offset + 2];
+			pixel[3] = elevationData[offset + 3];
+			z1 = calculateElevation(pixel, encoding);
+			dzdx = (z1 - z0) / dp * zoomExaggeration;
+			offset = (y0 * width + pixelX) * 4;
+			pixel[0] = elevationData[offset];
+			pixel[1] = elevationData[offset + 1];
+			pixel[2] = elevationData[offset + 2];
+			pixel[3] = elevationData[offset + 3];
+			z0 = calculateElevation(pixel, encoding);
+			offset = (y1 * width + pixelX) * 4;
+			pixel[0] = elevationData[offset];
+			pixel[1] = elevationData[offset + 1];
+			pixel[2] = elevationData[offset + 2];
+			pixel[3] = elevationData[offset + 3];
+			z1 = calculateElevation(pixel, encoding);
+			dzdy = (z1 - z0) / dp * zoomExaggeration;
+			const result = shadeFn(dzdx, dzdy);
+			const a = result[3];
+			offset = (pixelY * width + pixelX) * 4;
+			if (a > 0) {
+				shadeData[offset] = result[0] / a * 255;
+				shadeData[offset + 1] = result[1] / a * 255;
+				shadeData[offset + 2] = result[2] / a * 255;
+			}
+			shadeData[offset + 3] = a * 255;
+		}
+	}
+	return new ImageData(shadeData, width, height);
+}
+/** @type {import('ol/source/Raster.js').Operation} */
+function raster(inputs, data) {
+	const image = inputs[0];
+	const width = image.width;
+	const height = image.height;
+	const imageData = image.data;
+	const shadeData = new Uint8ClampedArray(imageData.length);
+	const maxX = width - 1;
+	const maxY = height - 1;
+	const pixel = [
+		0,
+		0,
+		0,
+		0
+	];
+	let pixelX, pixelY, offset;
+	function calculateContrastFactor(contrast) {
+		return contrast > 0 ? 1 / (1 - contrast) : 1 + contrast;
+	}
+	function calculateSaturationFactor(saturation) {
+		return saturation > 0 ? 1 - 1 / (1.001 - saturation) : -saturation;
+	}
+	function generateSpinWeights(angle) {
+		angle *= Math.PI / 180;
+		const s = Math.sin(angle);
+		const c = Math.cos(angle);
+		return [
+			(2 * c + 1) / 3,
+			(-Math.sqrt(3) * s - c + 1) / 3,
+			(Math.sqrt(3) * s - c + 1) / 3
+		];
+	}
+	const sFactor = calculateSaturationFactor(data.saturation);
+	const cFactor = calculateContrastFactor(data.contrast);
+	const cSpinWeights = generateSpinWeights(data.hueRotate);
+	const cSpinWeightsXYZ = cSpinWeights;
+	const cSpinWeightsZXY = [
+		cSpinWeights[2],
+		cSpinWeights[0],
+		cSpinWeights[1]
+	];
+	const cSpinWeightsYZX = [
+		cSpinWeights[1],
+		cSpinWeights[2],
+		cSpinWeights[0]
+	];
+	const bLow = data.brightnessLow;
+	const bHigh = data.brightnessHigh;
+	const color = data.color;
+	const ramp = color && color.ramp;
+	const mix = color && color.mix;
+	const rampMin = color && color.range[0];
+	const rampScale = color && color.range[1] > rampMin ? (ramp.length / 4 - 1) / (color.range[1] - rampMin) : 0;
+	const maxIndex = ramp ? ramp.length / 4 - 1 : 0;
+	for (pixelY = 0; pixelY <= maxY; ++pixelY) for (pixelX = 0; pixelX <= maxX; ++pixelX) {
+		offset = (pixelY * width + pixelX) * 4;
+		pixel[0] = imageData[offset];
+		pixel[1] = imageData[offset + 1];
+		pixel[2] = imageData[offset + 2];
+		pixel[3] = imageData[offset + 3];
+		let or = pixel[0];
+		let og = pixel[1];
+		let ob = pixel[2];
+		let alpha = pixel[3];
+		if (ramp) {
+			const value = (mix[0] * or + mix[1] * og + mix[2] * ob) * alpha / 65025 + mix[3];
+			const index = Math.min(maxIndex, Math.max(0, Math.round((value - rampMin) * rampScale))) * 4;
+			or = ramp[index];
+			og = ramp[index + 1];
+			ob = ramp[index + 2];
+			alpha = alpha * ramp[index + 3] / 255;
+		}
+		const dotProduct = (vector1, vector2) => {
+			let result = 0;
+			for (let i = 0; i < vector1.length; i++) result += vector1[i] * vector2[i];
+			return result;
+		};
+		let r = dotProduct([
+			or,
+			og,
+			ob
+		], cSpinWeightsXYZ);
+		let g = dotProduct([
+			or,
+			og,
+			ob
+		], cSpinWeightsZXY);
+		let b = dotProduct([
+			or,
+			og,
+			ob
+		], cSpinWeightsYZX);
+		const average = (r + g + b) / 3;
+		r += (average - r) * sFactor;
+		g += (average - g) * sFactor;
+		b += (average - b) * sFactor;
+		r = (r - 127.5) * cFactor + 127.5;
+		g = (g - 127.5) * cFactor + 127.5;
+		b = (b - 127.5) * cFactor + 127.5;
+		r = bLow * (255 - r) + bHigh * r;
+		g = bLow * (255 - g) + bHigh * g;
+		b = bLow * (255 - b) + bHigh * b;
+		shadeData[offset] = r;
+		shadeData[offset + 1] = g;
+		shadeData[offset + 2] = b;
+		shadeData[offset + 3] = alpha;
+	}
+	return new ImageData(shadeData, width, height);
+}
+// node_modules/ol-mapbox-style/src/rasterfunction.js
+var defaultShadowColor = Color.parse("#000000");
+var defaultHighlightColor = Color.parse("#FFFFFF");
+var defaultAccentColor = Color.parse("#000000");
+/**
+* Creates a raster operations layer from a base tile layer.
+* Applies hue rotation, saturation, contrast, and brightness adjustments.
+* @param {import("ol/layer/Tile.js").default} tileLayer Base raster tile layer.
+* @return {ImageLayer<Raster>} The raster operations layer.
+*/
+function createRasterOpLayer(tileLayer) {
+	return new ImageLayer({ source: new RasterSource({
+		operationType: "image",
+		operation: raster,
+		sources: [tileLayer]
+	}) });
+}
+/**
+* Creates a hillshade layer from a base tile layer.
+* @param {import("ol/layer/Tile.js").default} tileLayer Base raster tile layer.
+* @return {ImageLayer<Raster>} The hillshade layer.
+*/
+function createHillshadeLayer(tileLayer) {
+	return new ImageLayer({ source: new RasterSource({
+		operationType: "image",
+		operation: hillshade,
+		sources: [tileLayer]
+	}) });
+}
+/**
+* Attaches the `beforeoperations` event handler to a raster operations layer.
+* Reads raster paint properties from the style and passes them to the shader.
+* @param {ImageLayer<Raster>} layer The raster operations layer.
+* @param {Object} glLayer The Mapbox/MapLibre Style layer object.
+* @param {Object} options Options including `resolutions`.
+* @param {Object} functionCache Cache for style functions.
+*/
+function configureRasterOpLayer(layer, glLayer, options, functionCache) {
+	const rasterColor = createRasterColor(glLayer, functionCache);
+	layer.getSource().on("beforeoperations", function(event) {
+		const zoom = getZoomForResolution(event.resolution, options.resolutions || defaultResolutions);
+		cameraObj.zoom = zoom;
+		cameraObj.distanceFromCenter = 0;
+		const data = event.data;
+		data.color = rasterColor(zoom);
+		data.saturation = getValue(glLayer, "paint", "raster-saturation", emptyObj, functionCache);
+		data.contrast = getValue(glLayer, "paint", "raster-contrast", emptyObj, functionCache);
+		data.brightnessHigh = getValue(glLayer, "paint", "raster-brightness-max", emptyObj, functionCache);
+		data.brightnessLow = getValue(glLayer, "paint", "raster-brightness-min", emptyObj, functionCache);
+		data.hueRotate = getValue(glLayer, "paint", "raster-hue-rotate", emptyObj, functionCache);
+	});
+}
+/**
+* Resolves the hillshade paint properties of a style layer for a view.
+* @param {Object} data Object to store the values in.
+* @param {Object} glSource The Mapbox/MapLibre Style source object.
+* @param {Object} glLayer The Mapbox/MapLibre Style layer object.
+* @param {Object} options Options including `resolutions` and `projection`.
+* @param {Object} functionCache Cache for style functions.
+* @param {number} resolution View resolution.
+* @param {import("ol/coordinate.js").Coordinate} center View center.
+*/
+function resolveHillshade(data, glSource, glLayer, options, functionCache, resolution, center) {
+	data.resolution = getPointResolution(options.projection || "EPSG:3857", resolution, center, "m");
+	const zoom = getZoomForResolution(resolution, options.resolutions || defaultResolutions);
+	cameraObj.zoom = zoom;
+	cameraObj.distanceFromCenter = 0;
+	data.zoom = zoom;
+	data.encoding = glSource.encoding;
+	data.method = getValue(glLayer, "paint", "hillshade-method", emptyObj, functionCache) || "standard";
+	data.exaggeration = getValue(glLayer, "paint", "hillshade-exaggeration", emptyObj, functionCache);
+	let dirValue = getValue(glLayer, "paint", "hillshade-illumination-direction", emptyObj, functionCache);
+	if (dirValue === null || dirValue === void 0) dirValue = 335;
+	data.azimuths = Array.isArray(dirValue) ? dirValue : [dirValue];
+	data.sunAz = data.azimuths[0];
+	let altValue = getValue(glLayer, "paint", "hillshade-illumination-altitude", emptyObj, functionCache);
+	if (altValue === null || altValue === void 0) altValue = 45;
+	data.altitudes = Array.isArray(altValue) ? altValue : [altValue];
+	function unwrapColor(val) {
+		if (val && val.values) return val.values[0];
+		return val;
+	}
+	/**
+	* @param {import('./stylefunction.js').PropertyOf<'paint'>} property Name.
+	* @return {Array<Color>|undefined} The colors.
+	*/
+	function getColorArray(property) {
+		const raw = glLayer.paint?.[property];
+		if (Array.isArray(raw) && raw.length > 0 && typeof raw[0] === "string" && Color.parse(raw[0]) !== void 0) return raw.map((c) => Color.parse(c));
+		let val = getValue(glLayer, "paint", property, emptyObj, functionCache);
+		val = unwrapColor(val);
+		return val ? [val] : void 0;
+	}
+	data.highlightColors = getColorArray("hillshade-highlight-color");
+	data.highlightColor = data.highlightColors?.[0] || defaultHighlightColor;
+	if (!data.highlightColors) data.highlightColors = [data.highlightColor];
+	data.shadowColors = getColorArray("hillshade-shadow-color");
+	data.shadowColor = data.shadowColors?.[0] || defaultShadowColor;
+	if (!data.shadowColors) data.shadowColors = [data.shadowColor];
+	data.accentColor = unwrapColor(getValue(glLayer, "paint", "hillshade-accent-color", emptyObj, functionCache)) || defaultAccentColor;
+}
+/**
+* Attaches the `beforeoperations` event handler to a hillshade layer.
+* Reads hillshade paint properties from the style and passes them to the shader.
+* @param {ImageLayer<Raster>} layer The hillshade layer.
+* @param {Object} glSource The Mapbox/MapLibre Style source object.
+* @param {Object} glLayer The Mapbox/MapLibre Style layer object.
+* @param {Object} options Options including `resolutions` and `projection`.
+* @param {Object} functionCache Cache for style functions.
+*/
+function configureHillshadeLayer(layer, glSource, glLayer, options, functionCache) {
+	layer.getSource().on("beforeoperations", function(event) {
+		resolveHillshade(event.data, glSource, glLayer, options, functionCache, event.resolution, getCenter(event.extent));
+	});
+}
+/**
+* @param {Object<string, number>} previous Previous variables.
+* @param {Object<string, number>} variables Variables with the same names.
+* @return {boolean} A value differs.
+*/
+function variablesChanged(previous, variables) {
+	for (const name in variables) if (variables[name] !== previous[name]) return true;
+	return false;
+}
+/**
+* Shades relief on the GPU with the style of the DEM tile layer, instead of a
+* Raster source. Calls `onCanvas` when the layer turns out to render with
+* Canvas 2D, which cannot apply the style.
+* @param {import("ol/layer/BaseTile.js").default<any, any>} layer The DEM tile layer.
+* @param {Object} glSource The Mapbox/MapLibre Style source object.
+* @param {Object} glLayer The Mapbox/MapLibre Style layer object.
+* @param {Object} options Options including `resolutions` and `projection`.
+* @param {Object} functionCache Cache for style functions.
+* @param {function(): void} [onCanvas] Called outside of rendering when the
+* layer renders with Canvas 2D.
+*/
+function configureHillshadeTileLayer(layer, glSource, glLayer, options, functionCache, onCanvas) {
+	const data = {};
+	/** @type {Object<string, number>|undefined} */
+	let previous;
+	const update = (frameState) => {
+		const viewState = frameState.viewState;
+		resolveHillshade(data, glSource, glLayer, options, functionCache, viewState.resolution, viewState.center);
+		const variables = hillshadeVariables(data, data.resolution / viewState.resolution);
+		if (!previous || variablesChanged(previous, variables)) {
+			previous = variables;
+			/** @type {any} */ layer.updateStyleVariables(variables);
+		}
+	};
+	/** @type {any} */ layer.setStyle({
+		variables: hillshadeVariables(),
+		color: hillshadeColor(glSource.encoding, getValue(glLayer, "paint", "hillshade-method", emptyObj, functionCache))
+	});
+	layer.once("prerender", (event) => {
+		const context = event.context;
+		if (context && typeof context.drawImage === "function") {
+			if (onCanvas) setTimeout(onCanvas);
+			return;
+		}
+		update(event.frameState);
+		layer.on("prerender", (event) => update(event.frameState));
+	});
+}
+/**
+* Keys that indicate a raster layer requires shader operations.
+* @type {Array<string>}
+*/
+var rasterOperationKeys = [
+	"raster-color",
+	"raster-saturation",
+	"raster-contrast",
+	"raster-brightness-max",
+	"raster-brightness-min",
+	"raster-hue-rotate"
+];
+/**
+* Returns a prerender listener for raster layers that updates opacity.
+* @param {Object} glLayer The Mapbox/MapLibre Style layer object.
+* @param {import("ol/layer/Base.js").default} layer The OpenLayers layer.
+* @param {Object} functionCache Cache for style functions.
+* @return {function(import("ol/render/Event.js").default): void} Prerender listener.
+*/
+function prerenderRasterLayer(glLayer, layer, functionCache) {
+	let zoom = null;
+	return function(event) {
+		if (glLayer.paint && "raster-opacity" in glLayer.paint && event.frameState.viewState.zoom !== zoom) {
+			zoom = event.frameState.viewState.zoom;
+			updateRasterLayerProperties(glLayer, layer, zoom, functionCache);
+		}
+	};
+}
+/**
+* @param {Object} glLayer The Mapbox/MapLibre Style layer object.
+* @param {Object} functionCache Cache for style functions.
+* @return {boolean|undefined} `false` for nearest neighbor resampling.
+*/
+function getRasterInterpolate(glLayer, functionCache) {
+	return glLayer.type === "raster" && getValue(glLayer, "paint", "raster-resampling", emptyObj, functionCache) === "nearest" ? false : void 0;
+}
+/**
+* Styles a tile layer like a `raster` or `hillshade` style layer, which is
+* what `stylefunction()` is for vector layers.
+* @param {import("ol/layer/BaseTile.js").default<any, any>} layer Tile layer.
+* @param {Object} glSource The Mapbox/MapLibre Style source object.
+* @param {Object} glLayer The Mapbox/MapLibre Style layer object.
+* @param {Object} options Options including `resolutions` and `projection`.
+* @param {Object} functionCache Cache for style functions.
+* @param {function(): void} [onCanvas] Called when a hillshade layer renders
+* with Canvas 2D, which cannot apply the style.
+* @return {boolean} The tile layer can render the style layer. If not, it
+* needs a Raster source, see `createRasterOpLayer` and `createHillshadeLayer`.
+*/
+function styleRasterLayer(layer, glSource, glLayer, options, functionCache, onCanvas) {
+	if (glLayer.type === "hillshade" && glSource?.type === "raster-dem") {
+		if (typeof layer.setStyle !== "function") return false;
+		configureHillshadeTileLayer(layer, glSource, glLayer, options, functionCache, onCanvas);
+	} else if (glLayer.type !== "raster" || Object.keys(glLayer.paint || {}).some((key) => rasterOperationKeys.includes(key))) return false;
+	else layer.on("prerender", prerenderRasterLayer(glLayer, layer, functionCache));
+	layer.setVisible(!glLayer.layout || getValue(glLayer, "layout", "visibility", emptyObj, functionCache) !== "none");
+	return true;
+}
+/**
+* Updates raster layer opacity from style properties.
+* @param {Object} glLayer The Mapbox/MapLibre Style layer object.
+* @param {import("ol/layer/Base.js").default} layer The OpenLayers layer.
+* @param {number} zoom Current zoom level.
+* @param {Object} functionCache Cache for style functions.
+*/
+function updateRasterLayerProperties(glLayer, layer, zoom, functionCache) {
+	cameraObj.zoom = zoom;
+	cameraObj.distanceFromCenter = 0;
+	const opacity = getValue(glLayer, "paint", "raster-opacity", emptyObj, functionCache);
+	layer.setOpacity(opacity);
+}
+// node_modules/ol-mapbox-style/src/apply.js
+/** @typedef {import("ol/source/Source.js").default} Source */
+/**
+* @typedef {Object} FeatureIdentifier
+* @property {string|number} id The feature id.
+* @property {string} source The source id.
+*/
+/**
+* @typedef {Object} Options
+* @property {string} [accessToken] Access token for 'mapbox://' urls.
+* @property {function(string, import("./util.js").ResourceType): (Request|string|Response|Promise<Request|string|Response>|void)} [transformRequest]
+* Function for controlling how `ol-mapbox-style` fetches resources. Can be used for modifying
+* the url, adding headers or setting credentials options. Called with the url and the resource
+* type as arguments, this function is supposed to return a `Request`, a url `string` or a `Response`, or a promise tehereof.
+* Without a return value the original request will not be modified.
+* @property {string} [projection='EPSG:3857'] Only useful when working with non-standard projections.
+* Code of a projection registered with OpenLayers. All sources of the style must be provided in this
+* projection. The projection must also have a valid extent defined, which will be used to determine the
+* origin and resolutions of the tile grid for all tiled sources of the style. When provided, the bbox
+* placeholder in tile and geojson urls changes: the default is `{bbox-epsg-3857}`, when projection is e.g.
+* set to `EPSG:4326`, the bbox placeholder will be `{bbox-epsg-4326}`.
+* @property {Array<number>} [resolutions] Only useful when working with non-standard projections.
+* Resolutions for mapping resolution to the `zoom` used in the Mapbox/MapLibre style.
+* @property {string} [styleUrl] URL of the Mapbox GL style. Required for styles that were provided
+* as object, when they contain a relative sprite url, or sources referencing data by relative url.
+* @property {string|false} [webfonts] Template for resolving webfonts. Can be used to specify where to fetch
+* web fonts when no `ol:webfonts` metadata is set in the style object. See `getFonts()` and the
+* "Font handling" section in `README.md` for details. Set to `false` to not load web fonts.
+* @property {function(VectorLayer|VectorTileLayer, string):HTMLImageElement|HTMLCanvasElement|string|undefined} [getImage=undefined]
+* Function that returns an image for an icon name. If the result is an HTMLImageElement, it must already be
+* loaded. The layer can be used to call layer.changed() when the loading and processing of the image has finished.
+* This function be used for icons not in the sprite or to override sprite icons.
+* @property {boolean} [interpolate=true] Use interpolated values when resampling raster sources. Can be
+* overridden per raster layer with the `raster-resampling` paint property.
+* @property {string} [accessTokenParam='access_token'] Access token param. For internal use.
+*/
+/**
+* @typedef {Object} ApplyStyleOptions
+* @property {string} [source=''] Source. Default is `''`, which causes the first source in the
+* style to be used.
+* @property {Array<string>} [layers] Layers. If no source is provided, the layers with the
+* provided ids will be used from the style's `layers` array. All layers need to use the same source.
+* @property {boolean} [updateSource=true] Update or create vector (tile) layer source with parameters
+* specified for the source in the mapbox style definition.
+*/
+var SUPPORTED_LAYER_TYPES = [
+	"background",
+	"circle",
+	"fill",
+	"fill-extrusion",
+	"line",
+	"symbol",
+	"raster",
+	"hillshade"
+];
+/**
+* @param {import("ol/proj/Projection.js").default} projection Projection.
+* @param {number} [tileSize] Tile size.
+* @return {Array<number>} Resolutions.
+*/
+function getTileResolutions(projection, tileSize = 512) {
+	return projection.getExtent() ? createXYZ({
+		extent: projection.getExtent(),
+		tileSize,
+		maxZoom: 22
+	}).getResolutions() : defaultResolutions;
+}
+/**
+* @param {string} styleUrl Style URL.
+* @param {Options} options Options.
+* @return {Options} Completed options with accessToken and accessTokenParam.
+*/
+function completeOptions(styleUrl, options) {
+	if (!options.accessToken) {
+		options = Object.assign({}, options);
+		new URL(styleUrl).searchParams.forEach((value, key) => {
+			options.accessToken = value;
+			options.accessTokenParam = key;
+		});
+	}
+	return options;
+}
+/**
+* Applies a style function to an `ol/layer/VectorTile` or `ol/layer/Vector`
+* with an `ol/source/VectorTile` or an `ol/source/Vector`. If the layer does not have a source
+* yet, it will be created and populated from the information in the `glStyle` (unless `updateSource` is
+* set to `false`).
+*
+* **Example:**
+* ```js
+* import {applyStyle} from 'ol-mapbox-style';
+* import {VectorTile} from 'ol/layer.js';
+*
+* const layer = new VectorTile({declutter: true});
+* applyStyle(layer, 'https://api.maptiler.com/maps/basic/style.json?key=YOUR_OPENMAPTILES_TOKEN');
+* ```
+*
+* The style function will render all layers from the `glStyle` object that use the source
+* of the first layer, the specified `source`, or a subset of layers from the same source. The
+* source needs to be a `"type": "vector"` or `"type": "geojson"` source.
+*
+* Two additional properties will be set on the provided layer:
+*
+*  * `mapbox-source`: The `id` of the Mapbox/MapLibre Style document's source that the
+*    OpenLayers layer was created from. Usually `apply()` creates one
+*    OpenLayers layer per Mapbox/MapLibre Style source, unless the layer stack has
+*    layers from different sources in between.
+*  * `mapbox-layers`: The `id`s of the Mapbox/MapLibre Style document's layers that are
+*    included in the OpenLayers layer.
+*
+* @param {VectorTileLayer|VectorLayer|BaseTileLayer} layer OpenLayers layer. When the layer has a source configured,
+* it will be modified to use the configuration from the glStyle's `source`. Options specified on the
+* layer's source will override those from the glStyle's `source`, except for `url` and
+* `tileUrlFunction`. When the source projection is the default (`EPSG:3857`), the `tileGrid` will
+* also be overridden. If you'd rather not have ol-mapbox-style modify the source, configure `applyStyle()`
+* with the `updateSource: false` option.
+* @param {string|Object} glStyle Mapbox/MapLibre Style object.
+* @param {string|Array<string>|Options&ApplyStyleOptions} [sourceOrLayersOrOptions] Options or
+* `source` key or an array of layer `id`s from the Mapbox/MapLibre Style object. When a `source` key is
+* provided, all layers for the specified source will be included in the style function. When layer
+* `id`s are provided, they must be from layers that use the same source. When not provided or a falsey
+* value, all layers using the same source as the first layer matching the provided `layer` type will be rendered.
+* @param {Options&ApplyStyleOptions|string} [optionsOrPath] **Deprecated**. Options. Alternatively the path of the style file
+* (only required when a relative path is used for the `"sprite"` property of the style).
+* @param {Array<number>} [resolutions] **Deprecated**. Resolutions for mapping resolution to zoom level.
+* Only needed when working with non-standard tile grids or projections, can also be supplied with
+* options.
+* @return {Promise} Promise which will be resolved when the style can be used
+* for rendering.
+*/
+function applyStyle(layer, glStyle, sourceOrLayersOrOptions = "", optionsOrPath = {}, resolutions = void 0) {
+	let styleUrl, sourceId;
+	/** @type {Options&ApplyStyleOptions} */
+	let options;
+	let sourceOrLayers;
+	let updateSource = true;
+	if (typeof sourceOrLayersOrOptions !== "string" && !Array.isArray(sourceOrLayersOrOptions)) {
+		options = sourceOrLayersOrOptions;
+		sourceOrLayers = options.source || options.layers;
+		optionsOrPath = options;
+	} else sourceOrLayers = sourceOrLayersOrOptions;
+	if (typeof optionsOrPath === "string") {
+		styleUrl = optionsOrPath;
+		options = {};
+	} else {
+		styleUrl = optionsOrPath.styleUrl;
+		options = optionsOrPath;
+	}
+	if (options.updateSource === false) updateSource = false;
+	if (!resolutions) resolutions = options.resolutions;
+	if (!styleUrl && typeof glStyle === "string" && !glStyle.trim().startsWith("{")) styleUrl = glStyle;
+	if (styleUrl) {
+		styleUrl = styleUrl.startsWith("data:") ? location.href : normalizeStyleUrl(styleUrl, options.accessToken);
+		options = completeOptions(styleUrl, options);
+	}
+	return new Promise(function(resolve, reject) {
+		getGlStyle(glStyle, options).then(function(glStyle) {
+			if (glStyle.version != 8) return reject(/* @__PURE__ */ new Error("glStyle version 8 required."));
+			const layerSource = layer.getSource();
+			if (layer instanceof BaseTileLayer && !(layer instanceof VectorTileLayer)) {
+				const glLayer = glStyle.layers.find((l) => Array.isArray(sourceOrLayers) ? sourceOrLayers.includes(l.id) : sourceOrLayers ? l.source === sourceOrLayers : /^raster/.test(glStyle.sources[l.source]?.type));
+				const glSource = glLayer && glStyle.sources[glLayer.source];
+				const functionCache = getFunctionCache(glStyle);
+				const opts = Object.assign({}, options, { resolutions });
+				if (!glLayer || !styleRasterLayer(layer, glSource, glLayer, opts, functionCache)) return reject(/* @__PURE__ */ new Error("Cannot apply the style to a tile layer"));
+				layer.set("mapbox-source", glLayer.source);
+				layer.set("mapbox-layers", [glLayer.id]);
+				if (!updateSource || layer.getSource()) return resolve();
+				const interpolate = getRasterInterpolate(glLayer, functionCache);
+				return setupRasterSource(glSource, styleUrl, opts, interpolate).then((source) => resolve(layer.setSource(source))).catch(reject);
+			}
+			let isVectorTile;
+			if (layerSource) {
+				if (layerSource instanceof VectorTile) isVectorTile = true;
+				else if (layerSource instanceof VectorSource) isVectorTile = false;
+				else return reject(/* @__PURE__ */ new Error("Can only apply to VectorSource or VectorTileSource"));
+			} else if (layer instanceof VectorLayer || layer instanceof VectorTileLayer) isVectorTile = layer instanceof VectorTileLayer;
+			else return reject(/* @__PURE__ */ new Error("Can only apply to VectorLayer or VectorTileLayer"));
+			const type = isVectorTile ? "vector" : "geojson";
+			if (!sourceOrLayers) {
+				sourceId = glStyle.layers.find(function(layer) {
+					return layer.source && glStyle.sources[layer.source].type === type;
+				}).source;
+				sourceOrLayers = sourceId;
+			} else if (Array.isArray(sourceOrLayers)) sourceId = glStyle.layers.find(function(layer) {
+				return layer.id === sourceOrLayers[0];
+			}).source;
+			else sourceId = sourceOrLayers;
+			if (!sourceId) return reject(/* @__PURE__ */ new Error(`No ${type} source found in the glStyle.`));
+			function assignSource() {
+				if (!updateSource) return Promise.resolve();
+				const layerGetSource = () => layer.getSource();
+				const layerSetSource = (source) => layer.setSource(source);
+				if (isVectorTile) return setupVectorSource(glStyle.sources[sourceId], styleUrl, options).then(function(source) {
+					const targetSource = layerGetSource();
+					if (!targetSource) layerSetSource(source);
+					else if (source !== targetSource) {
+						targetSource.setTileUrlFunction(source.getTileUrlFunction());
+						if (typeof targetSource.setUrls === "function" && typeof source.getUrls === "function") targetSource.setUrls(source.getUrls());
+						if (!targetSource.format_) targetSource.format_ = source.format_;
+						if (!targetSource.getAttributions()) targetSource.setAttributions(source.getAttributions());
+						if (targetSource.getTileLoadFunction() === defaultLoadFunction) targetSource.setTileLoadFunction(source.getTileLoadFunction());
+						if (equivalent$1(targetSource.getProjection(), source.getProjection())) targetSource.tileGrid = source.getTileGrid();
+					}
+					const tileGrid = layerGetSource().getTileGrid();
+					if (!isFinite(layer.getMaxResolution()) && !isFinite(layer.getMinZoom()) && tileGrid.getMinZoom() > 0) layer.setMaxResolution(getResolutionForZoom(Math.max(0, tileGrid.getMinZoom() - 1e-12), tileGrid.getResolutions()));
+				});
+				const glSource = glStyle.sources[sourceId];
+				let source = layerGetSource();
+				if (!source || source.get("mapbox-source") !== glSource) source = setupGeoJSONSource(glSource, styleUrl, options);
+				const targetSource = layerGetSource();
+				if (!targetSource) layerSetSource(source);
+				else if (source !== targetSource) {
+					if (!targetSource.getAttributions()) targetSource.setAttributions(source.getAttributions());
+					if (!targetSource.format_) targetSource.format_ = source.getFormat();
+					targetSource.url_ = source.getUrl();
+				}
+				return Promise.resolve();
+			}
+			let spriteScale, style;
+			const spriteData = {};
+			/** @type {import('./stylefunction.js').SpriteImageUrl} */
+			const spriteImageUrl = {};
+			function onChange() {
+				if (!style && (!glStyle.sprite || spriteData)) {
+					if (options.projection && !resolutions) {
+						const units = get$5(options.projection).getUnits();
+						if (units !== "m") resolutions = defaultResolutions.map((resolution) => resolution / METERS_PER_UNIT$1[units]);
+					}
+					let layerProperty;
+					const source = layer.getSource();
+					if (source instanceof VectorTile) {
+						if (source.format_ instanceof MVT) layerProperty = source.format_.layerName_;
+					}
+					style = stylefunction(layer, glStyle, sourceOrLayers, resolutions, spriteData, spriteImageUrl, (fonts, templateUrl) => getFonts(fonts, templateUrl ? normalizeWebfontsUrl(templateUrl, styleUrl) : options.webfonts), options.getImage, layerProperty);
+					if (!layer.getStyle()) reject(/* @__PURE__ */ new Error(`Nothing to show for source [${sourceId}]`));
+					else assignSource().then(resolve).catch(reject);
+				} else if (style) {
+					/** @type {VectorLayer|VectorTileLayer} */ layer.setStyle(style);
+					assignSource().then(resolve).catch(reject);
+				} else reject(/* @__PURE__ */ new Error("Something went wrong trying to apply style."));
+			}
+			if (glStyle.sprite) {
+				const sprites = normalizeSpriteDefinition(glStyle.sprite, options.accessToken, styleUrl || location.href);
+				spriteScale = WORKER_OFFSCREEN_CANVAS ? 1 : window.devicePixelRatio >= 1.5 ? .5 : 1;
+				const sizeFactor = spriteScale == .5 ? "@2x" : "";
+				Promise.all(sprites.map(function(sprite) {
+					const spriteBaseUrl = new URL(sprite.url);
+					let spriteUrl = spriteBaseUrl.origin + spriteBaseUrl.pathname + sizeFactor + ".json" + spriteBaseUrl.search;
+					return new Promise(function(resolve, reject) {
+						fetchResource("Sprite", spriteUrl, options).then(resolve).catch(function(error) {
+							spriteUrl = spriteBaseUrl.origin + spriteBaseUrl.pathname + ".json" + spriteBaseUrl.search;
+							fetchResource("Sprite", spriteUrl, options).then(resolve).catch(reject);
+						});
+					}).then(function(spritesJson) {
+						if (spritesJson === void 0) reject(/* @__PURE__ */ new Error("No sprites found."));
+						let imageUrl;
+						imageUrl = spriteBaseUrl.origin + spriteBaseUrl.pathname + sizeFactor + ".png" + spriteBaseUrl.search;
+						if (options.transformRequest) {
+							const transformed = options.transformRequest(imageUrl, "SpriteImage") || imageUrl;
+							if (transformed instanceof Request || transformed instanceof Promise) imageUrl = transformed;
+						}
+						spriteImageUrl[sprite.id] = imageUrl;
+						for (const spriteName in spritesJson) {
+							const key = sprite.id == "default" ? spriteName : `${sprite.id}:${spriteName}`;
+							spriteData[key] = spritesJson[spriteName];
+						}
+					}).catch(function(err) {
+						reject(/* @__PURE__ */ new Error(`Sprites cannot be loaded: ${spriteUrl}: ${err.message}`));
+					});
+				})).then(onChange).catch(reject);
+			} else onChange();
+		}).catch(reject);
+	});
+}
+function setFirstBackground(mapOrLayer, glStyle, options) {
+	glStyle.layers.some(function(layer) {
+		if (layer.type === "background") {
+			if (mapOrLayer instanceof Layer) {
+				mapOrLayer.setBackground(function(resolution) {
+					return getBackgroundColor(layer, resolution, options, {});
+				});
+				return true;
+			}
+			if (mapOrLayer instanceof Map$1 || mapOrLayer instanceof LayerGroup) {
+				mapOrLayer.getLayers().insertAt(0, setupBackgroundLayer(layer, options, {}));
+				return true;
+			}
+		}
+	});
+}
+/**
+* Applies properties of the Mapbox/MapLibre Style's first `background` layer to the
+* provided map or layer (group).
+*
+* **Example:**
+* ```js
+* import {applyBackground} from 'ol-mapbox-style';
+* import {Map} from 'ol';
+*
+* const map = new Map({target: 'map'});
+* applyBackground(map, 'https://api.maptiler.com/maps/basic/style.json?key=YOUR_OPENMAPTILES_TOKEN');
+* ```
+* @param {Map|import("ol/layer/Base.js").default} mapOrLayer OpenLayers Map or layer (group).
+* @param {Object|string} glStyle Mapbox/MapLibre Style object or url.
+* @param {Options} options Options.
+* @return {Promise} Promise that resolves when the background is applied.
+*/
+function applyBackground(mapOrLayer, glStyle, options = {}) {
+	return getGlStyle(glStyle, options).then(function(glStyle) {
+		setFirstBackground(mapOrLayer, glStyle, options);
+	});
+}
+var REF_INHERITED_PROPS = [
+	"type",
+	"source",
+	"source-layer",
+	"minzoom",
+	"maxzoom",
+	"filter",
+	"layout"
+];
+function resolveRef(layers, glLayer) {
+	if (!glLayer.ref) return glLayer;
+	const refLayer = layers.find((layer) => layer.id === glLayer.ref);
+	if (!refLayer) return glLayer;
+	const resolved = Object.assign({}, glLayer);
+	for (const key of REF_INHERITED_PROPS) if (!(key in resolved) && key in refLayer) resolved[key] = refLayer[key];
+	return resolved;
+}
+function extentFromTileJSON(tileJSON, projection) {
+	const bounds = tileJSON.bounds;
+	if (bounds) {
+		const ll = fromLonLat([bounds[0], bounds[1]], projection);
+		const tr = fromLonLat([bounds[2], bounds[3]], projection);
+		return [
+			ll[0],
+			ll[1],
+			tr[0],
+			tr[1]
+		];
+	}
+	return get$5(projection).getExtent();
+}
+function sourceOptionsFromTileJSON(glSource, tileJSON, options) {
+	const tileJSONSource = new TileJSON({
+		tileJSON,
+		tileSize: glSource.tileSize || tileJSON.tileSize || 512
+	});
+	const tileJSONDoc = tileJSONSource.getTileJSON();
+	const tileGrid = tileJSONSource.getTileGrid();
+	const projection = get$5(options.projection || "EPSG:3857");
+	const extent = extentFromTileJSON(tileJSONDoc, projection);
+	const projectionExtent = projection.getExtent();
+	const minZoom = tileJSONDoc.minzoom || 0;
+	const maxZoom = tileJSONDoc.maxzoom || 22;
+	/** @type {import("ol/source/VectorTile.js").Options<import("ol/render/Feature.js").default>} */
+	const sourceOptions = {
+		attributions: tileJSONSource.getAttributions(),
+		projection,
+		tileGrid: new TileGrid({
+			origin: projectionExtent ? getTopLeft(projectionExtent) : tileGrid.getOrigin(0),
+			extent: extent || tileGrid.getExtent(),
+			minZoom,
+			resolutions: getTileResolutions(projection, tileJSON.tileSize).slice(0, maxZoom + 1),
+			tileSize: tileGrid.getTileSize(0)
+		})
+	};
+	if (Array.isArray(tileJSONDoc.tiles)) sourceOptions.urls = tileJSONDoc.tiles;
+	else sourceOptions.url = tileJSONDoc.tiles;
+	return sourceOptions;
+}
+function getBackgroundColor(glLayer, resolution, options, functionCache) {
+	const background = {
+		id: glLayer.id,
+		type: glLayer.type
+	};
+	const paint = glLayer.paint || {};
+	background["paint"] = paint;
+	cameraObj.zoom = getZoomForResolution(resolution, options.resolutions || defaultResolutions);
+	cameraObj.distanceFromCenter = 0;
+	let opacity;
+	const bg = getValue(background, "paint", "background-color", emptyObj, functionCache);
+	if (paint["background-opacity"] !== void 0) opacity = getValue(background, "paint", "background-opacity", emptyObj, functionCache);
+	return getValue(background, "layout", "visibility", emptyObj, functionCache) === "none" ? void 0 : colorWithOpacity(bg, opacity);
+}
+/**
+* @param {Object} glLayer Mapbox/MapLibre Style layer object.
+* @param {Options} options Options.
+* @param {Object} functionCache Cache for functions.
+* @return {VectorLayer} OpenLayers layer.
+*/
+function setupBackgroundLayer(glLayer, options, functionCache) {
+	return new VectorLayer({
+		source: new VectorSource(),
+		background: (resolution) => getBackgroundColor(glLayer, resolution, options, functionCache)
+	});
+}
+/**
+* Creates an OpenLayers VectorTile source for a gl source entry.
+* @param {Object} glSource "source" entry from a Mapbox/MapLibre Style object.
+* @param {string|undefined} styleUrl URL to use for the source. This is expected to be the complete http(s) url,
+* with access key applied.
+* @param {Options} options Options.
+* @return {Promise<import("ol/source/VectorTile.js").default>} Promise resolving to a VectorTile source.
+* @private
+*/
+function setupVectorSource(glSource, styleUrl, options) {
+	return new Promise(function(resolve, reject) {
+		getTileJson(glSource, styleUrl, options).then(function({ tileJson, tileLoadFunction }) {
+			const sourceOptions = sourceOptionsFromTileJSON(glSource, tileJson, options);
+			sourceOptions.tileLoadFunction = tileLoadFunction;
+			sourceOptions.format = new MVT({ layerName: "mvt:layer" });
+			const source = new VectorTile(sourceOptions);
+			source.set("mapbox-source", glSource);
+			resolve(source);
+		}).catch(reject);
+	});
+}
+/**
+* @param {Promise<import("ol/source/VectorTile.js").default>} sourcePromise Source.
+* @return {VectorTileLayer} Layer.
+*/
+function setupVectorLayer(sourcePromise) {
+	const layer = new VectorTileLayer({
+		declutter: true,
+		visible: false
+	});
+	sourcePromise.then(function(source) {
+		layer.setSource(source);
+	}).catch(function(error) {
+		layer.setSource(void 0);
+	});
+	return layer;
+}
+function getBboxTemplate(projection) {
+	return `{bbox-${(projection ? projection.getCode() : "EPSG:3857").toLowerCase().replace(/[^a-z0-9]/g, "-")}}`;
+}
+/**
+* @param {Object} glSource glStyle source.
+* @param {string} styleUrl Style URL.
+* @param {Options} options Options.
+* @param {boolean} [interpolate] Whether to use interpolated values when resampling. When
+* `undefined`, the `interpolate` option is used.
+* @return {Promise<TileJSON>} Promise resolving to a TileJSON source.
+*/
+function setupRasterSource(glSource, styleUrl, options, interpolate) {
+	return new Promise(function(resolve, reject) {
+		getTileJson(glSource, styleUrl, options).then(function({ tileJson, tileLoadFunction }) {
+			const source = new TileJSON({
+				interpolate: interpolate !== void 0 ? interpolate : options.interpolate === void 0 ? true : options.interpolate,
+				transition: 0,
+				crossOrigin: "anonymous",
+				tileJSON: tileJson
+			});
+			source.tileGrid = sourceOptionsFromTileJSON(glSource, tileJson, options).tileGrid;
+			if (options.projection) source.projection = get$5(options.projection);
+			const getTileUrl = source.getTileUrlFunction();
+			if (tileLoadFunction) source.setTileLoadFunction(tileLoadFunction);
+			source.setTileUrlFunction(function(tileCoord, pixelRatio, projection) {
+				const bboxTemplate = getBboxTemplate(projection);
+				let src = getTileUrl(tileCoord, pixelRatio, projection);
+				if (src.indexOf(bboxTemplate) != -1) {
+					const bbox = source.getTileGrid().getTileCoordExtent(tileCoord);
+					src = src.replace(bboxTemplate, bbox.toString());
+				}
+				return src;
+			});
+			source.set("mapbox-source", glSource);
+			resolve(source);
+		}).catch(function(error) {
+			reject(error);
+		});
+	});
+}
+/**
+* Replace a layer in a map or group, keeping its properties.
+* @param {Map|LayerGroup|undefined} mapOrGroup Map or group with the layer.
+* @param {Layer} layer Layer to replace.
+* @param {Layer} replacement Replacement.
+*/
+function replaceLayer(mapOrGroup, layer, replacement) {
+	const properties = Object.assign({}, layer.getProperties());
+	delete properties.source;
+	delete properties.map;
+	replacement.setProperties(properties);
+	const layers = mapOrGroup?.getLayers();
+	const index = layers ? layers.getArray().indexOf(layer) : -1;
+	if (index === -1) return;
+	layers.setAt(index, replacement);
+}
+/**
+* @param {Object} glSource glStyle source.
+* @param {string} styleUrl Style URL.
+* @param {Options} options Options.
+* @param {boolean} [interpolate] Whether to use interpolated values when resampling. When
+* `undefined`, the `interpolate` option is used.
+* @return {TileLayer} Configured raster tile layer.
+*/
+function setupRasterLayer(glSource, styleUrl, options, interpolate) {
+	const layer = new TileLayer();
+	setupRasterSource(glSource, styleUrl, options, interpolate).then(function(source) {
+		layer.setSource(source);
+	}).catch(function() {
+		layer.setSource(void 0);
+	});
+	return layer;
+}
+/**
+* @param {Object} glSource glStyle source.
+* @param {string} styleUrl Style URL.
+* @param {Options} options Options.
+* @return {VectorSource} Configured vector source.
+*/
+function setupGeoJSONSource(glSource, styleUrl, options) {
+	const geoJsonFormat = options.projection ? new GeoJSON({ dataProjection: options.projection }) : new GeoJSON();
+	const data = glSource.data;
+	const sourceOptions = {};
+	if (typeof data == "string") {
+		const [geoJsonUrl] = normalizeSourceUrl(data, options.accessToken, options.accessTokenParam || "access_token", styleUrl || location.href);
+		if (/\{bbox-[0-9a-z-]+\}/.test(geoJsonUrl)) {
+			const extentUrl = (extent, resolution, projection) => {
+				const bboxTemplate = getBboxTemplate(projection);
+				return geoJsonUrl.replace(bboxTemplate, `${extent.join(",")}`);
+			};
+			const source = new VectorSource({
+				attributions: glSource.attribution,
+				format: geoJsonFormat,
+				loader: (extent, resolution, projection, success, failure) => {
+					fetchResource("GeoJSON", typeof extentUrl === "function" ? extentUrl(extent, resolution, projection) : extentUrl, options).then((json) => {
+						const features = source.getFormat().readFeatures(json, { featureProjection: projection });
+						source.addFeatures(features);
+						success(features);
+					}).catch(() => {
+						failure();
+					});
+				},
+				strategy: bbox$2
+			});
+			source.set("mapbox-source", glSource);
+			return source;
+		}
+		const source = new VectorSource({
+			attributions: glSource.attribution,
+			format: geoJsonFormat,
+			url: geoJsonUrl,
+			loader: (extent, resolution, projection, success, failure) => {
+				fetchResource("GeoJSON", geoJsonUrl, options).then((json) => {
+					const features = source.getFormat().readFeatures(json, { featureProjection: projection });
+					source.addFeatures(features);
+					success(features);
+				}).catch(() => {
+					failure();
+				});
+			}
+		});
+		return source;
+	}
+	sourceOptions.features = geoJsonFormat.readFeatures(data, { featureProjection: getUserProjection() || "EPSG:3857" });
+	const source = new VectorSource(Object.assign({
+		attributions: glSource.attribution,
+		format: geoJsonFormat
+	}, sourceOptions));
+	source.set("mapbox-source", glSource);
+	return source;
+}
+/**
+* @param {VectorSource} source Source.
+* @return {VectorLayer} Layer.
+*/
+function setupGeoJSONLayer(source) {
+	return new VectorLayer({
+		declutter: true,
+		source,
+		visible: false
+	});
+}
+function manageVisibility(layer, mapOrGroup, functionCache) {
+	function onChange() {
+		const glStyle = mapOrGroup.get("mapbox-style");
+		if (!glStyle) return;
+		const mapboxLayers = derefLayers(glStyle.layers);
+		const layerMapboxLayerids = layer.get("mapbox-layers");
+		const visible = mapboxLayers.filter(function(mapboxLayer) {
+			return layerMapboxLayerids.includes(mapboxLayer.id);
+		}).some(function(mapboxLayer) {
+			return !mapboxLayer.layout || getValue(mapboxLayer, "layout", "visibility", emptyObj, functionCache) === "visible";
+		});
+		if (layer.get("visible") !== visible) layer.setVisible(visible);
+	}
+	layer.on("change", onChange);
+	onChange();
+}
+/**
+* @param {*} glStyle Mapbox/MapLibre Style.
+* @param {string} styleUrl Style URL.
+* @param {*} glLayer Mapbox/MapLibre Style layer.
+* @param {Options} options Options.
+* @param {Map|LayerGroup} [mapOrGroup] Map or group the layer is added to.
+* @return {Layer} Layer.
+*/
+function setupLayer(glStyle, styleUrl, glLayer, options, mapOrGroup) {
+	glLayer = resolveRef(glStyle.layers, glLayer);
+	const functionCache = getFunctionCache(glStyle);
+	const type = glLayer.type;
+	let glSourceId = glLayer.source;
+	const glSource = glStyle.sources[glSourceId];
+	let layer;
+	if (type == "background") {
+		layer = setupBackgroundLayer(glLayer, options, functionCache);
+		glSourceId = void 0;
+	} else if (glSource.type == "vector") {
+		const sourceCache = getSourceCache(glStyle);
+		if (!sourceCache[glSourceId]) sourceCache[glSourceId] = setupVectorSource(glSource, styleUrl, options);
+		layer = setupVectorLayer(sourceCache[glSourceId]);
+	} else if (glSource.type == "raster" || glSource.type == "raster-dem" && type == "hillshade") {
+		const tileLayer = setupRasterLayer(glSource, styleUrl, options, getRasterInterpolate(glLayer, functionCache));
+		if (styleRasterLayer(tileLayer, glSource, glLayer, options, functionCache, () => {
+			const hillshadeLayer = createHillshadeLayer(new TileLayer({ source: tileLayer.getSource() }));
+			configureHillshadeLayer(hillshadeLayer, glSource, glLayer, options, functionCache);
+			replaceLayer(mapOrGroup, tileLayer, hillshadeLayer);
+		})) layer = tileLayer;
+		else if (type == "hillshade") {
+			layer = createHillshadeLayer(tileLayer);
+			configureHillshadeLayer(layer, glSource, glLayer, options, functionCache);
+		} else {
+			layer = createRasterOpLayer(tileLayer);
+			configureRasterOpLayer(layer, glLayer, options, functionCache);
+			layer.on("prerender", prerenderRasterLayer(glLayer, layer, functionCache));
+		}
+		layer.setVisible(glLayer.layout ? getValue(glLayer, "layout", "visibility", emptyObj, functionCache) !== "none" : true);
+	} else if (glSource.type == "geojson") {
+		const sourceCache = getSourceCache(glStyle);
+		if (!sourceCache[glSourceId]) sourceCache[glSourceId] = setupGeoJSONSource(glSource, styleUrl, options);
+		layer = setupGeoJSONLayer(sourceCache[glSourceId]);
+	}
+	if (layer) layer.set("mapbox-source", glSourceId);
+	return layer;
+}
+/**
+* @param {*} glStyle Mapbox/MapLibre Style.
+* @param {Map|LayerGroup} mapOrGroup Map or layer group.
+* @param {string} styleUrl Style URL.
+* @param {Options} options Options.
+* @return {Promise} Promise that resolves when the style is loaded.
+*/
+function processStyle(glStyle, mapOrGroup, styleUrl, options) {
+	if (glStyle.schema) Object.assign(styleConfig, Object.keys(glStyle.schema).reduce((config, key) => {
+		config[key] = glStyle.schema[key]?.default;
+		return config;
+	}, {}));
+	const promises = [];
+	let view = null;
+	if (mapOrGroup instanceof Map$1) {
+		view = mapOrGroup.getView();
+		if (!view.isDef() && !view.getRotation() && !view.getResolutions()) {
+			const projection = options.projection ? get$5(options.projection) : view.getProjection();
+			view = new View(Object.assign(view.getProperties(), {
+				maxResolution: defaultResolutions[0] / METERS_PER_UNIT$1[projection.getUnits()],
+				projection: options.projection || view.getProjection()
+			}));
+			mapOrGroup.setView(view);
+		}
+		if ("center" in glStyle && !view.getCenter()) view.setCenter(fromLonLat(glStyle.center, view.getProjection()));
+		if ("zoom" in glStyle && view.getZoom() === void 0) view.setResolution(defaultResolutions[0] / METERS_PER_UNIT$1[view.getProjection().getUnits()] / Math.pow(2, glStyle.zoom));
+		if (!view.getCenter() || view.getZoom() === void 0) view.fit(view.getProjection().getExtent(), {
+			nearest: true,
+			size: mapOrGroup.getSize()
+		});
+	}
+	mapOrGroup.set("mapbox-style", glStyle);
+	mapOrGroup.set("mapbox-metadata", {
+		styleUrl,
+		options
+	});
+	const glLayers = glStyle.layers;
+	let layerIds = [];
+	let layer, glSourceId, id;
+	for (let i = 0, ii = glLayers.length; i < ii; ++i) {
+		const glLayer = resolveRef(glLayers, glLayers[i]);
+		const type = glLayer.type;
+		if (!SUPPORTED_LAYER_TYPES.includes(type)) {
+			console.warn(`layers[${i}].type "${type}" not supported`);
+			continue;
+		} else {
+			id = glLayer.source;
+			if (!id || id != glSourceId) {
+				if (layerIds.length) {
+					promises.push(finalizeLayer(layer, layerIds, glStyle, styleUrl, mapOrGroup, options));
+					layerIds = [];
+				}
+				layer = setupLayer(glStyle, styleUrl, glLayer, options, mapOrGroup);
+				if (!(layer instanceof VectorLayer || layer instanceof VectorTileLayer)) layerIds = [];
+				glSourceId = layer.get("mapbox-source");
+			}
+			layerIds.push(glLayer.id);
+		}
+	}
+	promises.push(finalizeLayer(layer, layerIds, glStyle, styleUrl, mapOrGroup, options));
+	return Promise.all(promises);
+}
+/**
+* Loads and applies a Mapbox/MapLibre Style object into an OpenLayers Map or LayerGroup.
+* This includes the map background, the layers, and for Map instances that did not
+* have a View defined yet also the center and the zoom.
+*
+* **Example:**
+* ```js
+* import apply from 'ol-mapbox-style';
+*
+* apply('map', 'mapbox://styles/mapbox/bright-v9', {accessToken: 'YOUR_MAPBOX_TOKEN'});
+* ```
+*
+* The center and zoom will only be set if present in the Mapbox/MapLibre Style document,
+* and if not already set on the OpenLayers map.
+*
+* Layers will be added to the OpenLayers map, without affecting any layers that
+* might already be set on the map.
+*
+* Layers added by `apply()` will have two additional properties:
+*
+*  * `mapbox-source`: The `id` of the Mapbox/MapLibre Style document's source that the
+*    OpenLayers layer was created from. Usually `apply()` creates one
+*    OpenLayers layer per Mapbox/MapLibre Style source, unless the layer stack has
+*    layers from different sources in between.
+*  * `mapbox-layers`: The `id`s of the Mapbox/MapLibre Style document's layers that are
+*    included in the OpenLayers layer.
+*
+* This function sets an additional `mapbox-style` property on the OpenLayers
+* Map or LayerGroup instance, which holds the Mapbox/MapLibre Style object.
+*
+* @param {Map|HTMLElement|string|LayerGroup} mapOrGroupOrElement Either an existing
+* OpenLayers Map instance, or a HTML element, or the id of a HTML element that will be
+* the target of a new OpenLayers Map, or a layer group. If layer group, styles
+* releated to the map and view will be ignored.
+* @param {string|Object} style JSON style object or style url pointing to a
+* Mapbox/MapLibre Style object. When using Mapbox APIs, the url is the `styleUrl`
+* shown in Mapbox Studio's "share" panel. In addition, the `accessToken` option
+* (see below) must be set.
+* When passed as JSON style object, all OpenLayers layers created by `apply()`
+* will be immediately available, but they may not have a source yet (i.e. when
+* they are defined by a TileJSON url in the Mapbox/MapLibre Style document). When passed
+* as style url, layers will be added to the map when the Mapbox/MapLibre Style document
+* is loaded and parsed.
+* @param {Options} options Options.
+* @return {Promise<Map|LayerGroup>} A promise that resolves after all layers have been added to
+* the OpenLayers Map instance or LayerGroup, their sources set, and their styles applied. The
+* `resolve` callback will be called with the OpenLayers Map instance or LayerGroup as
+* argument.
+*/
+function apply(mapOrGroupOrElement, style, options = {}) {
+	let promise;
+	/** @type {Map|LayerGroup} */
+	let mapOrGroup;
+	if (WORKER_OFFSCREEN_CANVAS) {
+		if (!(mapOrGroupOrElement instanceof Map$1) && !(mapOrGroupOrElement instanceof LayerGroup)) throw new Error("ol-mapbox-style in a web worker requires a Map or a LayerGroup as first argument");
+		mapOrGroup = mapOrGroupOrElement;
+	} else if (typeof mapOrGroupOrElement === "string" || mapOrGroupOrElement instanceof HTMLElement) mapOrGroup = new Map$1({ target: mapOrGroupOrElement });
+	else mapOrGroup = mapOrGroupOrElement;
+	if (typeof style === "string") {
+		const styleUrl = style.startsWith("data:") ? location.href : normalizeStyleUrl(style, options.accessToken);
+		options = completeOptions(styleUrl, options);
+		promise = new Promise(function(resolve, reject) {
+			getGlStyle(style, options).then(function(glStyle) {
+				processStyle(glStyle, mapOrGroup, styleUrl, options).then(function() {
+					resolve(mapOrGroup);
+				}).catch(reject);
+			}).catch(function(err) {
+				reject(/* @__PURE__ */ new Error(`Could not load ${style}: ${err.message}`));
+			});
+		});
+	} else promise = new Promise(function(resolve, reject) {
+		processStyle(style, mapOrGroup, !options.styleUrl || options.styleUrl.startsWith("data:") ? location.href : normalizeStyleUrl(options.styleUrl, options.accessToken), options).then(function() {
+			resolve(mapOrGroup);
+		}).catch(reject);
+	});
+	return promise;
+}
+/**
+* If layerIds is not empty, applies the style specified in glStyle to the layer,
+* and adds the layer to the map.
+*
+* The layer may not yet have a source when the function is called.  If so, the style
+* is applied to the layer via a once listener on the 'change:source' event.
+*
+* @param {Layer} layer An OpenLayers layer instance.
+* @param {Array<string>} layerIds Array containing layer ids of already-processed layers.
+* @param {Object} glStyle Style as a JSON object.
+* @param {string|undefined} styleUrl The original style URL. Only required
+* when a relative path is used with the `"sprite"` property of the style.
+* @param {Map|LayerGroup} mapOrGroup OpenLayers Map.
+* @param {Options} options Options.
+* @return {Promise} Returns a promise that resolves after the source has
+* been set on the specified layer, and the style has been applied.
+*/
+function finalizeLayer(layer, layerIds, glStyle, styleUrl, mapOrGroup, options = {}) {
+	let minZoom = 24;
+	let maxZoom = 0;
+	let background = false;
+	const glLayers = glStyle.layers;
+	for (let i = 0, ii = glLayers.length; i < ii; ++i) {
+		const glLayer = glLayers[i];
+		if (layerIds.indexOf(glLayer.id) !== -1) {
+			minZoom = Math.min("minzoom" in glLayer ? glLayer.minzoom : 0, minZoom);
+			maxZoom = Math.max("maxzoom" in glLayer ? glLayer.maxzoom : 24, maxZoom);
+			background = background || glLayer.type === "background";
+		}
+	}
+	return new Promise(function(resolve, reject) {
+		const setStyle = function() {
+			const source = layer.getSource();
+			if (!source || source.getState() === "error") {
+				reject(/* @__PURE__ */ new Error("Error accessing data for source " + layer.get("mapbox-source")));
+				return;
+			}
+			if ("getTileGrid" in source) {
+				const tileGrid = source.getTileGrid();
+				if (tileGrid) {
+					const sourceMinZoom = tileGrid.getMinZoom();
+					if (minZoom > 0 || sourceMinZoom > 0) layer.setMaxResolution(Math.min(getResolutionForZoom(Math.max(0, minZoom - 1e-12), defaultResolutions), getResolutionForZoom(Math.max(0, sourceMinZoom - 1e-12), tileGrid.getResolutions())));
+					if (maxZoom < 24) layer.setMinResolution(getResolutionForZoom(maxZoom, defaultResolutions));
+				}
+			} else if (minZoom > 0) layer.setMaxResolution(getResolutionForZoom(Math.max(0, minZoom - 1e-12), defaultResolutions));
+			if (!background && (source instanceof VectorSource || source instanceof VectorTile)) applyStyle(layer, glStyle, layerIds, Object.assign({ styleUrl }, options)).then(function() {
+				manageVisibility(layer, mapOrGroup, getFunctionCache(glStyle));
+				resolve();
+			}).catch(reject);
+			else resolve();
+		};
+		layer.set("mapbox-layers", layerIds);
+		const layers = mapOrGroup.getLayers();
+		if (layers.getArray().indexOf(layer) === -1) layers.push(layer);
+		if (layer.getSource()) setStyle();
+		else layer.once("change:source", setStyle);
+	});
+}
+/**
+* Get the Mapbox Layer object for the provided `layerId`.
+* @param {Map|LayerGroup} mapOrGroup Map or LayerGroup.
+* @param {string} layerId Mapbox Layer id.
+* @return {Object} Mapbox Layer object.
+*/
+function getMapboxLayer(mapOrGroup, layerId) {
+	return mapOrGroup.get("mapbox-style").layers.find(function(layer) {
+		return layer.id === layerId;
+	});
+}
+/**
+* Add a new Mapbox Layer object to the style. The map will be re-rendered.
+* @param {Map|LayerGroup} mapOrGroup The Map or LayerGroup `apply` was called on.
+* @param {Object} mapboxLayer Mapbox Layer object.
+* @param {string} [beforeLayerId] Optional id of the Mapbox Layer before the new layer that will be added.
+* @return {Promise<void>} Resolves when the added layer is available.
+*/
+function addMapboxLayer(mapOrGroup, mapboxLayer, beforeLayerId) {
+	const glStyle = mapOrGroup.get("mapbox-style");
+	clearLayerCache(glStyle, mapboxLayer.id);
+	const mapboxLayers = glStyle.layers;
+	let spliceIndex;
+	let sourceIndex = -1;
+	if (beforeLayerId !== void 0) {
+		const beforeMapboxLayer = getMapboxLayer(mapOrGroup, beforeLayerId);
+		if (beforeMapboxLayer === void 0) throw new Error(`Layer with id "${beforeLayerId}" not found.`);
+		spliceIndex = mapboxLayers.indexOf(beforeMapboxLayer);
+	} else spliceIndex = mapboxLayers.length;
+	let sourceOffset;
+	if (spliceIndex > 0 && mapboxLayers[spliceIndex - 1].source === mapboxLayer.source) {
+		sourceIndex = spliceIndex - 1;
+		sourceOffset = -1;
+	} else if (spliceIndex < mapboxLayers.length && mapboxLayers[spliceIndex].source === mapboxLayer.source) {
+		sourceIndex = spliceIndex;
+		sourceOffset = 0;
+	}
+	if (sourceIndex === -1) {
+		const { options, styleUrl } = mapOrGroup.get("mapbox-metadata");
+		const layer = setupLayer(glStyle, styleUrl, mapboxLayer, options, mapOrGroup);
+		if (beforeLayerId) {
+			const beforeLayer = getLayer(mapOrGroup, beforeLayerId);
+			const beforeLayerIndex = mapOrGroup.getLayers().getArray().indexOf(beforeLayer);
+			mapOrGroup.getLayers().insertAt(beforeLayerIndex, layer);
+		}
+		mapboxLayers.splice(spliceIndex, 0, mapboxLayer);
+		return finalizeLayer(layer, [mapboxLayer.id], glStyle, styleUrl, mapOrGroup, options);
+	}
+	if (mapboxLayers.some((layer) => layer.id === mapboxLayer.id)) throw new Error(`Layer with id "${mapboxLayer.id}" already exists.`);
+	const sourceLayerId = mapboxLayers[sourceIndex].id;
+	const args = getStyleFunctionArgs(getLayer(mapOrGroup, sourceLayerId));
+	mapboxLayers.splice(spliceIndex, 0, mapboxLayer);
+	if (args) {
+		const [olLayer, glStyle, sourceOrLayers, resolutions, spriteData, spriteImageUrl, getFonts, getImage] = args;
+		if (Array.isArray(sourceOrLayers)) {
+			const layerIndex = sourceOrLayers.indexOf(sourceLayerId) + sourceOffset;
+			sourceOrLayers.splice(layerIndex, 0, mapboxLayer.id);
+		}
+		stylefunction(olLayer, glStyle, sourceOrLayers, resolutions, spriteData, spriteImageUrl, getFonts, getImage);
+	} else getLayer(mapOrGroup, mapboxLayers[sourceIndex].id).changed();
+	return Promise.resolve();
+}
+/**
+* Update a Mapbox Layer object in the style. The map will be re-rendered with the new style.
+* @param {Map|LayerGroup} mapOrGroup The Map or LayerGroup `apply` was called on.
+* @param {Object} mapboxLayer Updated Mapbox Layer object.
+* @return {Promise<void>} Resolves when the layer has been updated.
+*/
+function updateMapboxLayer(mapOrGroup, mapboxLayer) {
+	const glStyle = mapOrGroup.get("mapbox-style");
+	const mapboxLayers = glStyle.layers;
+	const index = mapboxLayers.findIndex(function(layer) {
+		return layer.id === mapboxLayer.id;
+	});
+	if (index === -1) throw new Error(`Layer with id "${mapboxLayer.id}" not found.`);
+	if (mapboxLayers[index].source !== mapboxLayer.source) throw new Error("Updated layer and previous version must use the same source.");
+	clearLayerCache(glStyle, mapboxLayer.id);
+	mapboxLayers[index] = mapboxLayer;
+	const args = getStyleFunctionArgs(getLayer(mapOrGroup, mapboxLayer.id));
+	if (args) {
+		stylefunction.apply(void 0, args);
+		return Promise.resolve();
+	}
+	const layer = getLayer(mapOrGroup, mapboxLayer.id);
+	const { options, styleUrl } = mapOrGroup.get("mapbox-metadata");
+	return finalizeLayer(layer, [mapboxLayer.id], glStyle, styleUrl, mapOrGroup, options);
+}
+/**
+* Updates a Mapbox source object in the style. The according OpenLayers source will be replaced
+* and the map will be re-rendered.
+* @param {Map|LayerGroup} mapOrGroup The Map or LayerGroup `apply` was called on.
+* @param {string} id Key of the source in the `sources` object literal.
+* @param {Object} mapboxSource Mapbox source object.
+* @return {Promise<Source>} Promise that resolves when the source has been updated.
+*/
+function updateMapboxSource(mapOrGroup, id, mapboxSource) {
+	const currentSource = getSource(mapOrGroup, id);
+	const layers = mapOrGroup.getLayers().getArray().filter(function(layer) {
+		return (layer instanceof VectorLayer || layer instanceof TileLayer || layer instanceof VectorTileLayer) && layer.getSource() === currentSource;
+	});
+	const metadata = mapOrGroup.get("mapbox-metadata");
+	let newSourcePromise;
+	switch (mapboxSource.type) {
+		case "vector":
+			newSourcePromise = setupVectorSource(mapboxSource, metadata.styleUrl, metadata.options);
+			getSourceCache(mapOrGroup.get("mapbox-style"))[id] = newSourcePromise;
+			break;
+		case "geojson": {
+			const source = setupGeoJSONSource(mapboxSource, metadata.styleUrl, metadata.options);
+			getSourceCache(mapOrGroup.get("mapbox-style"))[id] = source;
+			newSourcePromise = Promise.resolve(source);
+			break;
+		}
+		case "raster":
+		case "raster-dem":
+			newSourcePromise = setupRasterSource(mapboxSource, metadata.styleUrl, metadata.options, currentSource && "getInterpolate" in currentSource ? currentSource.getInterpolate() : void 0);
+			break;
+		default: return Promise.reject(/* @__PURE__ */ new Error("Unsupported source type " + mapboxSource.type));
+	}
+	newSourcePromise.then(function(newSource) {
+		layers.forEach(function(layer) {
+			layer.setSource(newSource);
+		});
+	});
+	return newSourcePromise;
+}
+/**
+* Remove a Mapbox Layer object from the style. The map will be re-rendered.
+* @param {Map|LayerGroup} mapOrGroup The Map or LayerGroup `apply` was called on.
+* @param {string|Object} mapboxLayerIdOrLayer Mapbox Layer id or Mapbox Layer object.
+*/
+function removeMapboxLayer(mapOrGroup, mapboxLayerIdOrLayer) {
+	const mapboxLayerId = typeof mapboxLayerIdOrLayer === "string" ? mapboxLayerIdOrLayer : mapboxLayerIdOrLayer.id;
+	const layer = getLayer(mapOrGroup, mapboxLayerId);
+	/** @type {Array<Object>} */
+	const layerMapboxLayers = layer.get("mapbox-layers");
+	if (layerMapboxLayers.length === 1) throw new Error("Cannot remove last Mapbox layer from an OpenLayers layer.");
+	layerMapboxLayers.splice(layerMapboxLayers.indexOf(mapboxLayerId), 1);
+	const glStyle = mapOrGroup.get("mapbox-style");
+	clearLayerCache(glStyle, mapboxLayerId);
+	const layers = glStyle.layers;
+	layers.splice(layers.findIndex((layer) => layer.id === mapboxLayerId), 1);
+	const args = getStyleFunctionArgs(layer);
+	if (args) {
+		const [olLayer, glStyle, sourceOrLayers, resolutions, spriteData, spriteImageUrl, getFonts, getImage] = args;
+		if (Array.isArray(sourceOrLayers)) sourceOrLayers.splice(sourceOrLayers.findIndex((layer) => layer === mapboxLayerId), 1);
+		stylefunction(olLayer, glStyle, sourceOrLayers, resolutions, spriteData, spriteImageUrl, getFonts, getImage);
+	} else getLayer(mapOrGroup, mapboxLayerId).changed();
+}
+/**
+* Get the OpenLayers layer instance that contains the provided Mapbox/MapLibre Style
+* `layer`. Note that multiple Mapbox/MapLibre Style layers are combined in a single
+* OpenLayers layer instance when they use the same Mapbox/MapLibre Style `source`.
+* @param {Map|LayerGroup} map OpenLayers Map or LayerGroup.
+* @param {string} layerId Mapbox/MapLibre Style layer id.
+* @return {Layer} OpenLayers layer instance.
+*/
+function getLayer(map, layerId) {
+	const layers = map.getLayers().getArray();
+	for (let i = 0, ii = layers.length; i < ii; ++i) {
+		const mapboxLayers = layers[i].get("mapbox-layers");
+		if (mapboxLayers && mapboxLayers.indexOf(layerId) !== -1) return layers[i];
+	}
+}
+/**
+* Get the OpenLayers layer instances for the provided Mapbox/MapLibre Style `source`.
+* @param {Map|LayerGroup} map OpenLayers Map or LayerGroup.
+* @param {string} sourceId Mapbox/MapLibre Style source id.
+* @return {Array<Layer>} OpenLayers layer instances.
+*/
+function getLayers(map, sourceId) {
+	const result = [];
+	const layers = map.getLayers().getArray();
+	for (let i = 0, ii = layers.length; i < ii; ++i) if (layers[i].get("mapbox-source") === sourceId) result.push(layers[i]);
+	return result;
+}
+/**
+* Get the OpenLayers source instance for the provided Mapbox/MapLibre Style `source`.
+* @param {Map|LayerGroup} map OpenLayers Map or LayerGroup.
+* @param {string} sourceId Mapbox/MapLibre Style source id.
+* @return {Source} OpenLayers source instance.
+*/
+function getSource(map, sourceId) {
+	const layers = map.getLayers().getArray();
+	for (let i = 0, ii = layers.length; i < ii; ++i) {
+		const source = layers[i].getSource();
+		if (layers[i].get("mapbox-source") === sourceId) return source;
+	}
+}
+/**
+* Sets or removes a feature state. The feature state is taken into account for styling,
+* just like the feature's properties, and can be used e.g. to conditionally render selected
+* features differently.
+*
+* The feature state will be stored on the OpenLayers layer matching the feature identifier, in the
+* `mapbox-featurestate` property.
+* @param {Map|LayerGroup|VectorLayer|VectorTileLayer} mapOrLayer OpenLayers Map or layer to set the feature
+* state on.
+* @param {FeatureIdentifier} feature Feature identifier.
+* @param {Object|null} state Feature state. Set to `null` to remove the feature state.
+*/
+function setFeatureState(mapOrLayer, feature, state) {
+	const layers = "getLayers" in mapOrLayer ? getLayers(mapOrLayer, feature.source) : [mapOrLayer];
+	for (let i = 0, ii = layers.length; i < ii; ++i) {
+		const featureState = layers[i].get("mapbox-featurestate");
+		if (featureState) {
+			if (state) featureState[feature.id] = state;
+			else delete featureState[feature.id];
+			layers[i].changed();
+		} else throw new Error(`Map or layer for source "${feature.source}" not found.`);
+	}
+}
+/**
+* Sets or removes a feature state. The feature state is taken into account for styling,
+* just like the feature's properties, and can be used e.g. to conditionally render selected
+* features differently.
+* @param {Map|LayerGroup|VectorLayer|VectorTileLayer} mapOrLayer Map or layer to set the feature state on.
+* @param {FeatureIdentifier} feature Feature identifier.
+* @return {Object|null} Feature state or `null` when no feature state is set for the given
+* feature identifier.
+*/
+function getFeatureState(mapOrLayer, feature) {
+	const layers = "getLayers" in mapOrLayer ? getLayers(mapOrLayer, feature.source) : [mapOrLayer];
+	for (let i = 0, ii = layers.length; i < ii; ++i) {
+		const featureState = layers[i].get("mapbox-featurestate");
+		if (featureState && featureState[feature.id]) return featureState[feature.id];
+	}
+}
+// node_modules/ol-mapbox-style/src/MapboxVectorLayer.js
+/** @typedef {import("ol/Map.js").default} Map */
+/**
+* Event emitted on configuration or loading error.
+*/
+var ErrorEvent = class extends BaseEvent {
+	/**
+	* @param {Error} error error object.
+	*/
+	constructor(error) {
+		super(EventType_default$2.ERROR);
+		/**
+		* @type {Error}
+		*/
+		this.error = error;
+	}
+};
+/**
+* @typedef {Object} Options
+* @property {string} styleUrl The URL of the Mapbox/MapLibre Style object to use for this layer.  For a
+* style created with Mapbox Studio and hosted on Mapbox, this will look like
+* 'mapbox://styles/you/your-style'.
+* @property {string} [accessToken] The access token for your Mapbox/MapLibre style. This has to be provided
+* for `mapbox://` style urls. For `https://` and other urls, any access key must be the last query
+* parameter of the style url.
+* @property {string} [source] If your style uses more than one source, you need to use either the
+* `source` property or the `layers` property to limit rendering to a single vector source.  The
+* `source` property corresponds to the id of a vector source in your Mapbox/MapLibre style.
+* @property {Array<string>} [layers] Limit rendering to the list of included layers.  All layers
+* must share the same vector source.  If your style uses more than one source, you need to use
+* either the `source` property or the `layers` property to limit rendering to a single vector
+* source.
+* @property {boolean} [declutter=true] Declutter images and text. Decluttering is applied to all
+* image and text styles of all Vector and VectorTile layers that have set this to `true`. The priority
+* is defined by the z-index of the layer, the `zIndex` of the style and the render order of features.
+* Higher z-index means higher priority. Within the same z-index, a feature rendered before another has
+* higher priority.
+*
+* As an optimization decluttered features from layers with the same `className` are rendered above
+* the fill and stroke styles of all of those layers regardless of z-index.  To opt out of this
+* behavior and place declutterd features with their own layer configure the layer with a `className`
+* other than `ol-layer`.
+* @property {import("ol/layer/Base.js").BackgroundColor|false} [background] Background color for the layer.
+* If not specified, the background from the Mapbox/MapLibre Style object will be used. Set to `false` to prevent
+* the Mapbox/MapLibre style's background from being used.
+* @property {string} [className='ol-layer'] A CSS class name to set to the layer element.
+* @property {number} [opacity=1] Opacity (0, 1).
+* @property {boolean} [visible=true] Visibility.
+* @property {import("ol/extent.js").Extent} [extent] The bounding extent for layer rendering.  The layer will not be
+* rendered outside of this extent.
+* @property {number} [zIndex] The z-index for layer rendering.  At rendering time, the layers
+* will be ordered, first by Z-index and then by position. When `undefined`, a `zIndex` of 0 is assumed
+* for layers that are added to the map's `layers` collection, or `Infinity` when the layer's `setMap()`
+* method was used.
+* @property {number} [minResolution] The minimum resolution (inclusive) at which this layer will be
+* visible.
+* @property {number} [maxResolution] The maximum resolution (exclusive) below which this layer will
+* be visible. If neither `maxResolution` nor `minZoom` are defined, the layer's `maxResolution` will
+* match the style source's `minzoom`.
+* @property {number} [minZoom] The minimum view zoom level (exclusive) above which this layer will
+* be visible. If neither `maxResolution` nor `minZoom` are defined, the layer's `minZoom` will match
+* the style source's `minzoom`.
+* @property {number} [maxZoom] The maximum view zoom level (inclusive) at which this layer will
+* be visible.
+* @property {import("ol/render.js").OrderFunction} [renderOrder] Render order. Function to be used when sorting
+* features before rendering. By default features are drawn in the order that they are created. Use
+* `null` to avoid the sort, but get an undefined draw order.
+* @property {number} [renderBuffer=100] The buffer in pixels around the tile extent used by the
+* renderer when getting features from the vector tile for the rendering or hit-detection.
+* Recommended value: Vector tiles are usually generated with a buffer, so this value should match
+* the largest possible buffer of the used tiles. It should be at least the size of the largest
+* point symbol or line width.
+* @property {import("ol/layer/VectorTile.js").VectorTileRenderType} [renderMode='hybrid'] Render mode for vector tiles:
+*  * `'hybrid'`: Polygon and line elements are rendered as images, so pixels are scaled during zoom
+*    animations. Point symbols and texts are accurately rendered as vectors and can stay upright on
+*    rotated views.
+*  * `'vector'`: Everything is rendered as vectors. Use this mode for improved performance on vector
+*    tile layers with only a few rendered features (e.g. for highlighting a subset of features of
+*    another layer with the same source).
+* @property {import("ol/Map.js").default} [map] Sets the layer as overlay on a map. The map will not manage
+* this layer in its layers collection, and the layer will be rendered on top. This is useful for
+* temporary layers. The standard way to add a layer to a map and have it managed by the map is to
+* use `map.addLayer()`.
+* @property {boolean} [updateWhileAnimating=false] When set to `true`, feature batches will be
+* recreated during animations. This means that no vectors will be shown clipped, but the setting
+* will have a performance impact for large amounts of vector data. When set to `false`, batches
+* will be recreated when no animation is active.
+* @property {boolean} [updateWhileInteracting=false] When set to `true`, feature batches will be
+* recreated during interactions. See also `updateWhileAnimating`.
+* @property {number} [preload=0] Preload. Load low-resolution tiles up to `preload` levels. `0`
+* means no preloading.
+* @property {boolean} [useInterimTilesOnError=true] Use interim tiles on error.
+* @property {Object<string, unknown>} [properties] Arbitrary observable properties. Can be accessed with `#get()` and `#set()`.
+*/
+/**
+* ```js
+* import {MapboxVectorLayer} from 'ol-mapbox-style';
+* ```
+* A vector tile layer based on a Mapbox/MapLibre style that uses a single vector source.  Configure
+* the layer with the `styleUrl` and `accessToken` shown in Mapbox Studio's share panel.
+* If the style uses more than one source, use the `source` property to choose a single
+* vector source.  If you want to render a subset of the layers in the style, use the `layers`
+* property (all layers must share the same vector source).  See the constructor options for
+* more detail.
+*
+*     const map = new Map({
+*       view: new View({
+*         center: [0, 0],
+*         zoom: 1,
+*       }),
+*       layers: [
+*         new MapboxVectorLayer({
+*           styleUrl: 'mapbox://styles/mapbox/bright-v9',
+*           accessToken: 'your-mapbox-access-token-here',
+*         }),
+*       ],
+*       target: 'map',
+*     });
+*
+* On configuration or loading error, the layer will trigger an `'error'` event.  Listeners
+* will receive an object with an `error` property that can be used to diagnose the problem.
+*
+* Instances of this class emit an `error` event when an error occurs during style loading:
+*
+*     layer.on('error', function() {
+*       console.error('Error loading style');
+*     }
+*
+* **Note for users of the full build**: The `MapboxVectorLayer` requires the
+* [ol-mapbox-style](https://github.com/openlayers/ol-mapbox-style) library to be loaded as well.
+*
+* @param {Options} options Options.
+* @extends {VectorTileLayer<import("ol/source/VectorTile.js").default>}
+*/
+var MapboxVectorLayer = class extends VectorTileLayer {
+	/**
+	* @param {Options} options Layer options.  At a minimum, `styleUrl` and `accessToken`
+	* must be provided.
+	*/
+	constructor(options) {
+		const declutter = "declutter" in options ? options.declutter : true;
+		const source = new VectorTile({
+			state: "loading",
+			format: new MVT({ layerName: "mvt:layer" })
+		});
+		super({
+			source,
+			background: options.background === false ? null : options.background,
+			declutter,
+			extent: options.extent,
+			className: options.className,
+			opacity: options.opacity,
+			visible: options.visible,
+			zIndex: options.zIndex,
+			minResolution: options.minResolution,
+			maxResolution: options.maxResolution,
+			minZoom: options.minZoom,
+			maxZoom: options.maxZoom,
+			renderOrder: options.renderOrder,
+			renderBuffer: options.renderBuffer,
+			renderMode: options.renderMode,
+			map: options.map,
+			updateWhileAnimating: options.updateWhileAnimating,
+			updateWhileInteracting: options.updateWhileInteracting,
+			preload: options.preload,
+			useInterimTilesOnError: options.useInterimTilesOnError,
+			properties: options.properties
+		});
+		if (options.accessToken) this.accessToken = options.accessToken;
+		const url = options.styleUrl;
+		const promises = [applyStyle(this, url, options.layers || options.source, { accessToken: this.accessToken })];
+		if (this.getBackground() === void 0) promises.push(applyBackground(this, options.styleUrl, { accessToken: this.accessToken }));
+		Promise.all(promises).then(() => {
+			source.setState("ready");
+		}).catch((error) => {
+			this.dispatchEvent(new ErrorEvent(error));
+			this.getSource().setState("error");
+		});
+	}
+};
+// node_modules/ol-mapbox-style/src/index.js
+var src_exports = /* @__PURE__ */ __exportAll({
+	MapboxVectorLayer: () => MapboxVectorLayer,
+	addMapboxLayer: () => addMapboxLayer,
+	apply: () => apply,
+	applyBackground: () => applyBackground,
+	applyStyle: () => applyStyle,
+	default: () => apply,
+	getFeatureState: () => getFeatureState,
+	getLayer: () => getLayer,
+	getLayers: () => getLayers,
+	getMapboxLayer: () => getMapboxLayer,
+	getSource: () => getSource,
+	getStyleForLayer: () => getStyleForLayer,
+	recordStyleLayer: () => recordStyleLayer,
+	removeMapboxLayer: () => removeMapboxLayer,
+	renderTransparent: () => renderTransparent,
+	setFeatureState: () => setFeatureState,
+	styleConfig: () => styleConfig,
+	stylefunction: () => stylefunction,
+	updateMapboxLayer: () => updateMapboxLayer,
+	updateMapboxSource: () => updateMapboxSource
+});
 // node_modules/@zarrita/storage/dist/src/util.js
 function mergeInit(storeOverrides, requestOverrides) {
 	return {
@@ -85490,7 +100688,7 @@ function fromProjectionDefinition(def) {
 		proj4.defs(code, def);
 		register(proj4);
 	}
-	return get$4(code);
+	return get$5(code);
 }
 // node_modules/ol/source/ogcTileUtil.js
 /**
@@ -85503,8 +100701,8 @@ function fromProjectionDefinition(def) {
 function parseTileMatrixSet$1(sourceInfo, tileMatrixSet, tileUrlTemplate, tileMatrixSetLimits) {
 	let projection = sourceInfo.projection;
 	if (!projection) {
-		if (typeof tileMatrixSet.crs === "string") projection = get$4(tileMatrixSet.crs) ?? void 0;
-		else if ("uri" in tileMatrixSet.crs) projection = get$4(tileMatrixSet.crs.uri) ?? void 0;
+		if (typeof tileMatrixSet.crs === "string") projection = get$5(tileMatrixSet.crs) ?? void 0;
+		else if ("uri" in tileMatrixSet.crs) projection = get$5(tileMatrixSet.crs.uri) ?? void 0;
 		if (!projection) throw new Error(`Unsupported CRS: ${JSON.stringify(tileMatrixSet.crs)}`);
 	}
 	const orderedAxes = tileMatrixSet.orderedAxes;
@@ -86627,7 +101825,7 @@ var GeoZarr = class extends DataTileSource {
 		} catch {}
 		const code = crsHint || (typeof attributes["spatial_ref"] === "string" && attributes["spatial_ref"].includes(":") ? attributes["spatial_ref"] : null);
 		if (code) {
-			const projection = get$4(code);
+			const projection = get$5(code);
 			if (projection) return projection;
 		}
 		const definition = attributes["proj4"] || attributes["proj4_params"];
@@ -86637,7 +101835,7 @@ var GeoZarr = class extends DataTileSource {
 		} catch (err) {
 			warn(`Could not register the proj4 definition: ${/** @type {Error} */ err.message}`);
 		}
-		if (extent && extent[0] >= -360 && extent[2] <= 360.001 && extent[1] >= -90 && extent[3] <= 90) return get$4("EPSG:4326");
+		if (extent && extent[0] >= -360 && extent[2] <= 360.001 && extent[1] >= -90 && extent[3] <= 90) return get$5("EPSG:4326");
 		throw new Error("Could not determine the projection");
 	}
 	/**
@@ -86961,7 +102159,7 @@ function composeData(chunks, chunkResolutions, tileColCount, tileRowCount, tileR
 */
 function getProjectionFromAttributes(attributes) {
 	const projCode = attributes["proj:code"];
-	if (projCode) return get$4(projCode);
+	if (projCode) return get$5(projCode);
 	return fromProjectionDefinition(attributes["proj:projjson"] || attributes["proj:wkt2"]);
 }
 /**

@@ -127,7 +127,10 @@
     
       <div class="class-description col-lg-7 align-self-center ps-0"><p>Renders STAC entities such as STAC Items, Collections, Catalogs or lists of them as returned by APIs.
 Catalogs have no spatial extent, so only their web map links and children can be shown.
-The layers created by this LayerGroup all have a 'stac' value that can be retrieved using <code>layer.get('stac')</code>.</p></div>
+The layers created by this LayerGroup all have a 'stac' value that can be retrieved using <code>layer.get('stac')</code>.
+Layers that are drawn with a style asset also have a 'stacStyle' value with the style asset,
+and a 'stacDefaultStyle' value with the style asset that is applied if no style is requested
+(see the <code>applyStyles</code> option).</p></div>
     
     </div>
 </header>
@@ -153,7 +156,7 @@ The layers created by this LayerGroup all have a 'stac' value that can be retrie
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js">layer/STAC.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L246">line 246</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L272">line 272</a>
         </div>
         
     </div>
@@ -312,8 +315,8 @@ to show. Can be STAC ItemCollections (as ItemCollection or GeoJSON FeatureCollec
                 <p>The the given children, apply the given options.
 By default, the children inherit the following options from this layer: <code>crossOrigin</code>, <code>collectionStyle</code> (as <code>boundsStyle</code>),
 <code>displayGeoTiffByDefault</code>, <code>displayOverview</code>, <code>displayPreview</code>, <code>displayFootprint</code>, <code>useTileLayerAsFallback</code>,
-<code>buildTileUrlTemplate</code>, <code>maxDisplayPixels</code>, <code>getSourceOptions</code>, <code>getLayerOptions</code>, <code>getRequestHeaders</code>,
-<code>getRequestUrl</code> and <code>httpRequestFn</code>.</p></td>
+<code>buildTileUrlTemplate</code>, <code>maxDisplayPixels</code>, <code>applyStyles</code>, <code>styleWebfonts</code>, <code>getSourceOptions</code>, <code>getLayerOptions</code>,
+<code>getRequestHeaders</code>, <code>getRequestUrl</code> and <code>httpRequestFn</code>.</p></td>
         </tr>
 
 	
@@ -648,6 +651,75 @@ If an array of links or link ids (property <code>id</code> in a Link Object) is 
 If set to true or to a specific type of web map link (<code>pmtiles</code>, <code>tilejson</code>, <code>wms</code>, <code>wmts</code>, <code>xyz</code>),
 it lets this library choose a web map link to show, but only if no other data is shown.
 To disable the functionality set this to <code>false</code>.</p></td>
+        </tr>
+
+	
+
+        <tr class="">
+            
+                <td class="name"><code>applyStyles</code></td>
+            
+
+            
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+                
+                    (defaults to true)
+                
+            
+            </td>
+
+            
+
+            <td  class="description last">
+                
+                <p>Applies Mapbox/MapLibre GL style assets (<code>application/vnd.mapbox.style+json</code>)
+to the PMTiles and TileJSON web map links and GeoJSON assets that are shown, if a style source references
+their URL (<code>url</code> of <code>vector</code> sources, also relative and with <code>pmtiles://</code>, or <code>data</code> of <code>geojson</code> sources).
+Style assets with the role <code>default</code> are tried first. A style that <code>getLayerOptions</code> sets is kept.
+Style assets in <code>dataSources</code> replace the style of the data that they reference (the last one wins),
+also if this option is disabled or <code>getLayerOptions</code> sets a style, and show the data if needed.
+Each style source gets its own layer, and of several sources that reference the same data only the first one is used.
+The applied and the automatic style asset are available through <code>layer.get('stacStyle')</code> and <code>layer.get('stacDefaultStyle')</code>.</p></td>
+        </tr>
+
+	
+
+        <tr class="">
+            
+                <td class="name"><code>styleWebfonts</code></td>
+            
+
+            
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+|
+
+<span class="param-type">false</span>
+
+
+                
+                    (defaults to false)
+                
+            
+            </td>
+
+            
+
+            <td  class="description last">
+                
+                <p>The URL template for the web fonts of style assets, see the <code>webfonts</code> option of
+<a href="https://github.com/openlayers/ol-mapbox-style#font-handling">ol-mapbox-style</a>,
+e.g. <code>https://cdn.jsdelivr.net/npm/@fontsource/{font-family}/{fontweight}{-fontstyle}.css</code>.
+By default, no web fonts are loaded and only the fonts that the browser provides are used.
+If set, styles that specify their own font location (<code>ol:webfonts</code> metadata) load their fonts from there,
+which adds stylesheets from servers of their choice to the page.</p></td>
         </tr>
 
 	
@@ -1327,7 +1399,7 @@ The third argument <code>isTemplate</code> is deprecated and always <code>false<
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js">layer/STAC.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L880">line 880</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L940">line 940</a>
         </div>
         
     </div>
@@ -1470,7 +1542,7 @@ Resolves with a list of layers or undefined when complete.
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js">layer/STAC.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L2075">line 2075</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L2555">line 2555</a>
         </div>
         
     </div>
@@ -1562,7 +1634,7 @@ The STAC assets.
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js">layer/STAC.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L2165">line 2165</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L2653">line 2653</a>
         </div>
         
     </div>
@@ -1652,7 +1724,7 @@ Attributions for this layer.
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js">layer/STAC.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L614">line 614</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L672">line 672</a>
         </div>
         
     </div>
@@ -1742,7 +1814,7 @@ The vector layer for the bounds
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js">layer/STAC.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L2054">line 2054</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L2534">line 2534</a>
         </div>
         
     </div>
@@ -1832,7 +1904,7 @@ The STAC child entities.
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js">layer/STAC.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L2044">line 2044</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L2524">line 2524</a>
         </div>
         
     </div>
@@ -1922,7 +1994,7 @@ The STAC object.
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js">layer/STAC.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L2064">line 2064</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L2544">line 2544</a>
         </div>
         
     </div>
@@ -2012,7 +2084,7 @@ The data sources.
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js">layer/STAC.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L2095">line 2095</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L2575">line 2575</a>
         </div>
         
     </div>
@@ -2108,7 +2180,7 @@ The layer extent.
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js">layer/STAC.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L1904">line 1904</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L2384">line 2384</a>
         </div>
         
     </div>
@@ -2198,7 +2270,7 @@ An array of links.
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js">layer/STAC.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L1891">line 1891</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L2371">line 2371</a>
         </div>
         
     </div>
@@ -2288,7 +2360,7 @@ An array of links.
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js">layer/STAC.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L626">line 626</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L684">line 684</a>
         </div>
         
     </div>
@@ -2379,7 +2451,7 @@ Is the layer empty?
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js">layer/STAC.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L1994">line 1994</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L2474">line 2474</a>
         </div>
         
     </div>
@@ -2546,7 +2618,7 @@ Resolves when all assets are rendered.
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js">layer/STAC.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L2009">line 2009</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L2489">line 2489</a>
         </div>
         
     </div>
@@ -2801,8 +2873,8 @@ to show. Can be STAC ItemCollections (as ItemCollection or GeoJSON FeatureCollec
                 <p>The the given children, apply the given options.
 By default, the children inherit the following options from this layer: <code>crossOrigin</code>, <code>collectionStyle</code> (as <code>boundsStyle</code>),
 <code>displayGeoTiffByDefault</code>, <code>displayOverview</code>, <code>displayPreview</code>, <code>displayFootprint</code>, <code>useTileLayerAsFallback</code>,
-<code>buildTileUrlTemplate</code>, <code>maxDisplayPixels</code>, <code>getSourceOptions</code>, <code>getLayerOptions</code>, <code>getRequestHeaders</code>,
-<code>getRequestUrl</code> and <code>httpRequestFn</code>.</p></td>
+<code>buildTileUrlTemplate</code>, <code>maxDisplayPixels</code>, <code>applyStyles</code>, <code>styleWebfonts</code>, <code>getSourceOptions</code>, <code>getLayerOptions</code>,
+<code>getRequestHeaders</code>, <code>getRequestUrl</code> and <code>httpRequestFn</code>.</p></td>
         </tr>
 
 	
@@ -3137,6 +3209,75 @@ If an array of links or link ids (property <code>id</code> in a Link Object) is 
 If set to true or to a specific type of web map link (<code>pmtiles</code>, <code>tilejson</code>, <code>wms</code>, <code>wmts</code>, <code>xyz</code>),
 it lets this library choose a web map link to show, but only if no other data is shown.
 To disable the functionality set this to <code>false</code>.</p></td>
+        </tr>
+
+	
+
+        <tr class="">
+            
+                <td class="name"><code>options.applyStyles</code></td>
+            
+
+            
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+                
+                    (defaults to true)
+                
+            
+            </td>
+
+            
+
+            <td  class="description last">
+                
+                <p>Applies Mapbox/MapLibre GL style assets (<code>application/vnd.mapbox.style+json</code>)
+to the PMTiles and TileJSON web map links and GeoJSON assets that are shown, if a style source references
+their URL (<code>url</code> of <code>vector</code> sources, also relative and with <code>pmtiles://</code>, or <code>data</code> of <code>geojson</code> sources).
+Style assets with the role <code>default</code> are tried first. A style that <code>getLayerOptions</code> sets is kept.
+Style assets in <code>dataSources</code> replace the style of the data that they reference (the last one wins),
+also if this option is disabled or <code>getLayerOptions</code> sets a style, and show the data if needed.
+Each style source gets its own layer, and of several sources that reference the same data only the first one is used.
+The applied and the automatic style asset are available through <code>layer.get('stacStyle')</code> and <code>layer.get('stacDefaultStyle')</code>.</p></td>
+        </tr>
+
+	
+
+        <tr class="">
+            
+                <td class="name"><code>options.styleWebfonts</code></td>
+            
+
+            
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+|
+
+<span class="param-type">false</span>
+
+
+                
+                    (defaults to false)
+                
+            
+            </td>
+
+            
+
+            <td  class="description last">
+                
+                <p>The URL template for the web fonts of style assets, see the <code>webfonts</code> option of
+<a href="https://github.com/openlayers/ol-mapbox-style#font-handling">ol-mapbox-style</a>,
+e.g. <code>https://cdn.jsdelivr.net/npm/@fontsource/{font-family}/{fontweight}{-fontstyle}.css</code>.
+By default, no web fonts are loaded and only the fonts that the browser provides are used.
+If set, styles that specify their own font location (<code>ol:webfonts</code> metadata) load their fonts from there,
+which adds stylesheets from servers of their choice to the page.</p></td>
         </tr>
 
 	
@@ -3777,7 +3918,7 @@ Resolves when all items are rendered.
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js">layer/STAC.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L1958">line 1958</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L2438">line 2438</a>
         </div>
         
     </div>
@@ -3947,7 +4088,7 @@ Resolves when all data sources are rendered.
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js">layer/STAC.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L1932">line 1932</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L2412">line 2412</a>
         </div>
         
     </div>
@@ -4089,7 +4230,7 @@ Resolves once the layers are updated.
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js">layer/STAC.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L1913">line 1913</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L2393">line 2393</a>
         </div>
         
     </div>
@@ -4218,7 +4359,7 @@ Resolves once the layers are updated.
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js">layer/STAC.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L1728">line 1728</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.9.1/src/ol/layer/STAC.js#L2186">line 2186</a>
         </div>
         
     </div>

@@ -18,6 +18,7 @@
     "url": "https://github.com/sponsors/m-mohr"
   },
   "dependencies": {
+    "ol-mapbox-style": "^13.11.0",
     "ol-pmtiles": "^2.0.0",
     "proj4": "^2.16.1",
     "stac-js": "^0.5.6",
