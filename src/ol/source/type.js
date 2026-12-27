@@ -55,7 +55,7 @@ class SourceType {
    */
   static GeoZarr = new SourceType('GeoZarr');
   /**
-   * GRIB2 (experimental), only used for explicitly requested data sources
+   * GRIB2, only used for explicitly requested data sources
    * @see {@link module:ol/source/GRIB2~GRIB2}
    * @api
    */

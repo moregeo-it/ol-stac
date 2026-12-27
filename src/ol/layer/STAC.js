@@ -132,7 +132,7 @@ import LayerType from './type.js';
  * Plain objects are converted to Links (if they have a `rel`) or Assets.
  * The data sources are rendered in the given order, i.e. the last one is rendered on top.
  * null shows the default visualization, an empty array shows no data source.
- * GRIB2 assets (media type `application/grib; edition=2`) are experimental and never part of the
+ * GRIB2 assets (media type `application/grib; edition=2`) are never part of the
  * default visualization, they are only rendered if they are requested here. One message
  * (field) of a GRIB2 file is shown: the first entry of `bands` (or `message` in the source
  * options for `SourceType.GRIB2`, see `getSourceOptions`), otherwise the first message.
@@ -2186,7 +2186,7 @@ class STACLayer extends LayerGroup {
   }
 
   /**
-   * Adds a layer for a GRIB2 asset (experimental). Only used for explicitly
+   * Adds a layer for a GRIB2 asset. Only used for explicitly
    * requested data sources, as a GRIB2 file can't be shown as a whole.
    * @param {Asset} asset The GRIB2 asset to show.
    * @return {Promise<Layer|undefined>} The layer, if one was added.
