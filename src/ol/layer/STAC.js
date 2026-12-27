@@ -138,7 +138,7 @@ import LayerType from './type.js';
  * Plain objects are converted to Links (if they have a `rel`) or Assets.
  * The data sources are rendered in the given order, i.e. the last one is rendered on top.
  * null shows the default visualization, an empty array shows no data source.
- * GeoPackage assets (experimental, vector features only) are never part of the default
+ * GeoPackage assets (vector features only) are never part of the default
  * visualization and are only shown if they are listed here; their loader is configured
  * with `SourceType.GeoPackage` in `getSourceOptions`, e.g. to choose the `table`.
  * @property {Array<string|Asset>|null} [assets=null] Deprecated, use `dataSources` instead.

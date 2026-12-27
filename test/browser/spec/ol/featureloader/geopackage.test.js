@@ -87,12 +87,17 @@ describe('ol/featureloader/geopackage', function () {
     target.loader.dispose();
   });
 
-  it('limits the number of features per view', async function () {
+  it('shows the overview for views with more features than the limit', async function () {
     const target = create({maxFeatures: 20});
     const {features, limit} = await load(target, [-0.5, -0.5, 4.5, 4.5]);
-    expect(features).to.have.length(20);
+    // Only some parts of the view would show data
+    expect(features).to.have.length(0);
     expect(limit.reason).to.equal('features');
     expect(limit.estimate).to.equal(25);
+    const cells = await target.loader.getOverviewFeatures('EPSG:4326');
+    expect(cells.reduce((sum, f) => sum + f.get('count'), 0)).to.be.at.least(
+      25,
+    );
     target.loader.dispose();
   });
 

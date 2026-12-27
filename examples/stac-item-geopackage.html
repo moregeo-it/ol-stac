@@ -1,6 +1,6 @@
 ---
 layout: example.html
-title: GeoPackage asset in a STAC Item (experimental)
+title: GeoPackage asset in a STAC Item
 shortdesc: Rendering a GeoPackage asset of a STAC Item on demand through the dataSources option
 docs: >
   GeoPackage assets (media type `application/geopackage+sqlite3`) are never shown by default, as they are not
@@ -8,7 +8,7 @@ docs: >
   or the `setDataSources` method. The vector features are read through HTTP range requests, see the
   GeoPackage example for the limits that apply. Use `SourceType.GeoPackage` in `getSourceOptions` to configure
   the loader, e.g. to choose the table.
-tags: "stac, stac item, geopackage, vector, assets, data sources, experimental"
+tags: "stac, stac item, geopackage, vector, assets, data sources"
 ---
 <div id="map" class="map"></div>
 
