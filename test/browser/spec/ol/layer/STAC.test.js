@@ -1,10 +1,13 @@
+import {PMTilesVectorSource} from 'ol-pmtiles';
 import Map from 'ol/Map.js';
 import View from 'ol/View.js';
 import TileLayer from 'ol/layer/Tile.js';
+import VectorLayer from 'ol/layer/Vector.js';
 import VectorTileLayer from 'ol/layer/VectorTile.js';
 import {transformExtent} from 'ol/proj.js';
 import GeoTIFF from 'ol/source/GeoTIFF.js';
 import XYZ from 'ol/source/XYZ.js';
+import {createDefaultStyle} from 'ol/style/Style.js';
 import create from 'stac-js';
 import STAC from '../../../../../src/ol/layer/STAC.js';
 import LayerType from '../../../../../src/ol/layer/type.js';
@@ -2042,6 +2045,30 @@ describe('ol/layer/STAC', function () {
       expect(getWmsLayers(group)).to.deep.equal(['b', 'c']);
     });
 
+    it('keeps web map links that share the URL with a data source', async function () {
+      const wms = (layer) => ({
+        rel: 'wms',
+        href: 'https://example.com/wms',
+        type: 'image/png',
+        'wms:layers': [layer],
+      });
+      const getWmsLayers = (group) =>
+        group
+          .getLayersArray()
+          .filter((layer) => layer.get('stac')?.isLink)
+          .map((layer) => layer.getSource().getParams().LAYERS)
+          .sort();
+
+      const group = new STAC({
+        data: createItem(ASSETS, [{...wms('b'), id: 'b'}]),
+        dataSources: [wms('a')],
+        displayWebMapLink: ['b'],
+      });
+      await waitFor(() => getWmsLayers(group).length === 2);
+      await group.updateLayers();
+      expect(getWmsLayers(group)).to.deep.equal(['a', 'b']);
+    });
+
     it('distinguishes web map links that only differ in properties without prefix', async function () {
       const link = (version) => ({
         ...XYZ_LINK,
@@ -2280,6 +2307,667 @@ describe('ol/layer/STAC', function () {
       await waitFor(() => errors.length > 0);
       expect(errors[0].name).to.equal('DisplayLimitError');
       expect(errors[0].asset).to.equal(group.getDataSources()[0]);
+    });
+  });
+
+  describe('style assets', function () {
+    const COLLECTION_URL = 'https://example.com/collection/collection.json';
+    const STYLE_URL = 'https://example.com/collection/styles/default.json';
+    const OTHER_STYLE_URL = 'https://example.com/collection/styles/other.json';
+    const PMTILES_URL = 'https://example.com/collection/data.pmtiles';
+    const SECOND_PMTILES_URL = 'https://example.com/collection/second.pmtiles';
+
+    const TILEJSON_URL = 'https://example.com/collection/tiles.json';
+    const GEOJSON_URL = 'https://example.com/collection/data.geojson';
+
+    let fetchStub;
+    let styleBody;
+    let jsonResponses;
+    let map;
+
+    beforeEach(function () {
+      styleBody = JSON.stringify(createStyle());
+      jsonResponses = {
+        [TILEJSON_URL]: {
+          tilejson: '3.0.0',
+          tiles: ['https://example.com/tiles/{z}/{x}/{y}.pbf'],
+          vector_layers: [{id: 'data', fields: {}}],
+        },
+        [GEOJSON_URL]: {type: 'FeatureCollection', features: []},
+      };
+      fetchStub = vi.spyOn(window, 'fetch').mockImplementation((input) => {
+        const url = typeof input === 'string' ? input : input.url;
+        if (url.endsWith('.pmtiles')) {
+          return Promise.resolve(pmtilesResponse());
+        }
+        if (url === STYLE_URL) {
+          return Promise.resolve(new Response(styleBody, {status: 200}));
+        }
+        if (url === OTHER_STYLE_URL) {
+          const other = createStyle();
+          other.layers[0].id = 'other';
+          return Promise.resolve(
+            new Response(JSON.stringify(other), {status: 200}),
+          );
+        }
+        if (url in jsonResponses) {
+          return Promise.resolve(
+            new Response(JSON.stringify(jsonResponses[url]), {status: 200}),
+          );
+        }
+        return Promise.resolve(new Response('', {status: 404}));
+      });
+    });
+
+    afterEach(function () {
+      fetchStub.mockRestore();
+      fetchStub = null;
+      map?.dispose();
+      map = null;
+    });
+
+    function createStyle() {
+      return {
+        version: 8,
+        sources: {
+          data: {type: 'vector', url: 'pmtiles://../data.pmtiles'},
+        },
+        layers: [
+          {
+            id: 'fill',
+            type: 'fill',
+            source: 'data',
+            'source-layer': 'data',
+            paint: {'fill-color': '#ff0000'},
+          },
+        ],
+      };
+    }
+
+    /**
+     * Serves a minimal PMTiles archive with vector tiles.
+     * @return {Response} The response.
+     */
+    function pmtilesResponse() {
+      const bytes = new Uint8Array(200);
+      const view = new DataView(bytes.buffer);
+      view.setUint16(0, 19792, true); // magic number 'PM'
+      bytes[7] = 3; // spec version
+      view.setUint32(8, 127, true); // root directory offset
+      view.setUint32(16, 1, true); // root directory length
+      bytes[97] = 1; // internal compression: none
+      bytes[98] = 1; // tile compression: none
+      bytes[99] = 1; // tile type: Mvt
+      return new Response(bytes, {
+        status: 200,
+        headers: {'Content-Length': String(bytes.length)},
+      });
+    }
+
+    function createStyledCollection() {
+      const collection = createCollection();
+      collection.links.push({
+        rel: 'pmtiles',
+        href: PMTILES_URL,
+        type: 'application/vnd.pmtiles',
+      });
+      collection.assets = {
+        style: {
+          href: './styles/default.json',
+          type: 'application/vnd.mapbox.style+json',
+          roles: ['style', 'default'],
+        },
+      };
+      return collection;
+    }
+
+    function getStyleRequests() {
+      return fetchStub.mock.calls.filter(([input]) => input === STYLE_URL);
+    }
+
+    async function getVectorTileLayers(group) {
+      await waitFor(() =>
+        group.getLayersArray().some((l) => l instanceof VectorTileLayer),
+      );
+      return group
+        .getLayersArray()
+        .filter((layer) => layer instanceof VectorTileLayer);
+    }
+
+    function collectErrors(group) {
+      const errors = [];
+      group.on('error', (event) => errors.push(event.error));
+      map = new Map({layers: [group]});
+      return errors;
+    }
+
+    it('applies a style that references the PMTiles archive of the web map link', async function () {
+      const group = new STAC({
+        data: createStyledCollection(),
+        url: COLLECTION_URL,
+        displayWebMapLink: true,
+      });
+      const [layer] = await getVectorTileLayers(group);
+      expect(layer.getStyle()).not.to.equal(createDefaultStyle);
+      expect(layer.get('mapbox-layers')).to.eql(['fill']);
+    });
+
+    it('tries the style with the role default first', async function () {
+      const collection = createStyledCollection();
+      collection.assets = {
+        other: {
+          href: './styles/other.json',
+          type: 'application/vnd.mapbox.style+json',
+          roles: ['style'],
+        },
+        style: collection.assets.style,
+      };
+      const group = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        displayWebMapLink: true,
+      });
+      const [layer] = await getVectorTileLayers(group);
+      expect(layer.get('mapbox-layers')).to.eql(['fill']);
+      const urls = fetchStub.mock.calls.map(([input]) => input);
+      expect(urls).not.to.contain(
+        'https://example.com/collection/styles/other.json',
+      );
+    });
+
+    it('applies the first matching style if no style has the role default', async function () {
+      const collection = createStyledCollection();
+      collection.assets = {
+        other: {
+          href: './styles/other.json',
+          type: 'application/vnd.mapbox.style+json',
+          roles: ['style'],
+        },
+        style: {...collection.assets.style, roles: ['style']},
+      };
+      const group = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        displayWebMapLink: true,
+      });
+      const [layer] = await getStyledLayers(group);
+      const other = group.getData().getAsset('other');
+      expect(layer.get('mapbox-layers')).to.eql(['other']);
+      expect(layer.get('stacStyle')).to.equal(other);
+      expect(layer.get('stacDefaultStyle')).to.equal(other);
+    });
+
+    it('does not apply styles if applyStyles is false', async function () {
+      const group = new STAC({
+        data: createStyledCollection(),
+        url: COLLECTION_URL,
+        displayWebMapLink: true,
+        applyStyles: false,
+      });
+      const [layer] = await getVectorTileLayers(group);
+      expect(layer.getStyle()).to.equal(createDefaultStyle);
+      expect(getStyleRequests()).to.have.length(0);
+    });
+
+    it('keeps the style from getLayerOptions', async function () {
+      const style = () => null;
+      const group = new STAC({
+        data: createStyledCollection(),
+        url: COLLECTION_URL,
+        displayWebMapLink: true,
+        getLayerOptions: (type, options) => Object.assign(options, {style}),
+      });
+      const [layer] = await getVectorTileLayers(group);
+      expect(layer.getStyle()).to.equal(style);
+      expect(getStyleRequests()).to.have.length(0);
+    });
+
+    it('keeps a null style from getLayerOptions', async function () {
+      const group = new STAC({
+        data: createStyledCollection(),
+        url: COLLECTION_URL,
+        displayWebMapLink: true,
+        getLayerOptions: (type, options) =>
+          Object.assign(options, {style: null}),
+      });
+      const [layer] = await getVectorTileLayers(group);
+      expect(layer.getStyle()).to.equal(null);
+      expect(getStyleRequests()).to.have.length(0);
+    });
+
+    it('ignores styles that reference other archives', async function () {
+      const style = createStyle();
+      style.sources.data.url = 'pmtiles://https://example.com/other.pmtiles';
+      styleBody = JSON.stringify(style);
+      const group = new STAC({
+        data: createStyledCollection(),
+        url: COLLECTION_URL,
+        displayWebMapLink: true,
+      });
+      const [layer] = await getVectorTileLayers(group);
+      expect(getStyleRequests()).to.have.length(1);
+      expect(layer.getStyle()).to.equal(createDefaultStyle);
+    });
+
+    it('reports invalid styles and keeps the default style', async function () {
+      styleBody = '{"version": 8, "layers": [';
+      const group = new STAC({
+        data: createStyledCollection(),
+        url: COLLECTION_URL,
+        displayWebMapLink: true,
+      });
+      const errors = collectErrors(group);
+      const [layer] = await getVectorTileLayers(group);
+      expect(layer.getStyle()).to.equal(createDefaultStyle);
+      await waitFor(() => errors.length > 0);
+      expect(errors[0].message).to.contain('Invalid style');
+    });
+
+    it('sends the request headers for the style', async function () {
+      const group = new STAC({
+        data: createStyledCollection(),
+        url: COLLECTION_URL,
+        displayWebMapLink: true,
+        getRequestHeaders: () => AUTH_HEADERS,
+      });
+      await getVectorTileLayers(group);
+      const [request] = getStyleRequests();
+      expect(request[1].headers).to.eql(AUTH_HEADERS);
+    });
+
+    it('shows a style asset requested through dataSources', async function () {
+      const captured = [];
+      const group = new STAC({
+        data: createStyledCollection(),
+        url: COLLECTION_URL,
+        dataSources: ['style'],
+        getSourceOptions: (type, options) => {
+          captured.push({type, url: options.url});
+          return options;
+        },
+      });
+      const layers = await getVectorTileLayers(group);
+      expect(layers).to.have.length(1);
+      expect(layers[0].get('stac').rel).to.equal('pmtiles');
+      expect(layers[0].get('stacStyle')).to.equal(
+        group.getData().getAsset('style'),
+      );
+      expect(layers[0].getSource()).to.be.instanceOf(PMTilesVectorSource);
+      expect(layers[0].get('mapbox-layers')).to.eql(['fill']);
+      expect(captured[0]).to.eql({type: SourceType.PMTiles, url: PMTILES_URL});
+    });
+
+    it('applies a requested style to the layer of its requested data', async function () {
+      const collection = createStyledCollection();
+      const group = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        dataSources: ['style', collection.links.at(-1)],
+      });
+      const [layer] = await getStyledLayers(group);
+      await group.updateLayers();
+      const layers = group
+        .getLayersArray()
+        .filter((l) => l instanceof VectorTileLayer);
+      expect(layers).to.eql([layer]);
+      expect(layer.get('stac').rel).to.equal('pmtiles');
+      expect(layer.get('stacStyle')).to.equal(
+        group.getData().getAsset('style'),
+      );
+      expect(getStyleRequests()).to.have.length(1);
+    });
+
+    function addOtherStyle(collection) {
+      collection.assets.other = {
+        href: './styles/other.json',
+        type: 'application/vnd.mapbox.style+json',
+        roles: ['style'],
+      };
+      return collection;
+    }
+
+    it('reports the style asset that is applied automatically', async function () {
+      const group = new STAC({
+        data: createStyledCollection(),
+        url: COLLECTION_URL,
+        displayWebMapLink: true,
+      });
+      const [layer] = await getStyledLayers(group);
+      expect(layer.get('stacStyle')).to.equal(
+        group.getData().getAsset('style'),
+      );
+      expect(layer.get('stacDefaultStyle')).to.equal(
+        group.getData().getAsset('style'),
+      );
+    });
+
+    it('applies a requested style instead of the default style', async function () {
+      const collection = addOtherStyle(createStyledCollection());
+      const group = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        dataSources: [collection.links.at(-1), 'other'],
+      });
+      const [layer] = await getStyledLayers(group);
+      expect(layer.get('mapbox-layers')).to.eql(['other']);
+      expect(layer.get('stacStyle')).to.equal(
+        group.getData().getAsset('other'),
+      );
+      expect(layer.get('stacDefaultStyle')).to.equal(
+        group.getData().getAsset('style'),
+      );
+      expect(
+        group.getLayersArray().filter((l) => l instanceof VectorTileLayer),
+      ).to.have.length(1);
+    });
+
+    it('applies the last requested style that references the data', async function () {
+      const collection = addOtherStyle(createStyledCollection());
+      const group = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        dataSources: ['style', 'other'],
+      });
+      const [layer] = await getStyledLayers(group);
+      expect(layer.get('mapbox-layers')).to.eql(['other']);
+      expect(
+        group.getLayersArray().filter((l) => l instanceof VectorTileLayer),
+      ).to.have.length(1);
+    });
+
+    it('restores the default style when the requested style is removed', async function () {
+      const collection = addOtherStyle(createStyledCollection());
+      const link = collection.links.at(-1);
+      const group = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        dataSources: [link, 'other'],
+      });
+      await getStyledLayers(group);
+      await group.setDataSources([group.getDataSources()[0]]);
+      const [layer] = await getStyledLayers(group);
+      expect(layer.get('mapbox-layers')).to.eql(['fill']);
+      expect(layer.get('stacStyle')).to.equal(
+        group.getData().getAsset('style'),
+      );
+    });
+
+    it('keeps the layer if the requested style is already applied', async function () {
+      const collection = createStyledCollection();
+      const group = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        dataSources: [collection.links.at(-1)],
+      });
+      const [layer] = await getStyledLayers(group);
+      await group.setDataSources([group.getDataSources()[0], 'style']);
+      const [kept] = await getStyledLayers(group);
+      expect(kept).to.equal(layer);
+    });
+
+    function addSecondArchive(collection) {
+      collection.links.push({
+        rel: 'pmtiles',
+        href: SECOND_PMTILES_URL,
+        type: 'application/vnd.pmtiles',
+      });
+      const style = createStyle();
+      style.sources.second = {
+        type: 'vector',
+        url: 'pmtiles://../second.pmtiles',
+      };
+      style.layers.push({
+        id: 'second',
+        type: 'line',
+        source: 'second',
+        'source-layer': 'second',
+      });
+      return style;
+    }
+
+    function getStyledLayersNow(group) {
+      return group.getLayersArray().filter((l) => l.get('mapbox-layers'));
+    }
+
+    it('adds the data of a requested style in the drawing order of its sources', async function () {
+      const collection = createStyledCollection();
+      const style = addSecondArchive(collection);
+      // The sources are listed in another order than the layers draw them
+      style.sources = {second: style.sources.second, data: style.sources.data};
+      styleBody = JSON.stringify(style);
+      const group = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        dataSources: ['style'],
+      });
+      await waitFor(() => getStyledLayersNow(group).length === 2);
+      expect(
+        getStyledLayersNow(group).map((l) => l.get('mapbox-layers')),
+      ).to.eql([['fill'], ['second']]);
+    });
+
+    it('shows the data of a kept style again that a removed style replaced', async function () {
+      const collection = addOtherStyle(createStyledCollection());
+      styleBody = JSON.stringify(addSecondArchive(collection));
+      const group = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        dataSources: ['style', 'other'],
+      });
+      await waitFor(() => getStyledLayersNow(group).length === 2);
+      await group.setDataSources(['style']);
+      await waitFor(() => getStyledLayersNow(group).length === 2);
+      const style = group.getData().getAsset('style');
+      expect(getStyledLayersNow(group).map((l) => l.get('stacStyle'))).to.eql([
+        style,
+        style,
+      ]);
+    });
+
+    it('restores the drawing order of a style after a removed style', async function () {
+      const collection = addOtherStyle(createStyledCollection());
+      styleBody = JSON.stringify(addSecondArchive(collection));
+      const group = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        dataSources: ['style', 'other'],
+      });
+      await waitFor(() => getStyledLayersNow(group).length === 2);
+      await group.setDataSources(['style']);
+      await waitFor(() => getStyledLayersNow(group).length === 2);
+      expect(
+        getStyledLayersNow(group).map((l) => l.get('mapbox-layers')),
+      ).to.eql([['fill'], ['second']]);
+    });
+
+    it('does not add a web map link twice that a requested style styles', async function () {
+      const collection = createStyledCollection();
+      collection.links.at(-1).id = 'tiles';
+      const group = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        displayWebMapLink: ['tiles'],
+        dataSources: ['style'],
+      });
+      await getStyledLayers(group);
+      await group.updateLayers();
+      await group.updateLayers();
+      expect(
+        group.getLayersArray().filter((l) => l instanceof VectorTileLayer),
+      ).to.have.length(1);
+    });
+
+    it('removes the data that is only shown for a removed style', async function () {
+      const group = new STAC({
+        data: createStyledCollection(),
+        url: COLLECTION_URL,
+        dataSources: ['style'],
+      });
+      await getStyledLayers(group);
+      await group.setDataSources([]);
+      expect(
+        group.getLayersArray().filter((l) => l instanceof VectorTileLayer),
+      ).to.have.length(0);
+    });
+
+    async function getStyledLayers(group) {
+      await waitFor(() =>
+        group.getLayersArray().some((l) => l.get('mapbox-layers')),
+      );
+      return group.getLayersArray().filter((l) => l.get('mapbox-layers'));
+    }
+
+    function setStyleSource(source, layer = {}) {
+      const style = createStyle();
+      style.sources.data = source;
+      Object.assign(style.layers[0], layer);
+      styleBody = JSON.stringify(style);
+    }
+
+    it('matches style sources with plain URLs to PMTiles links', async function () {
+      setStyleSource({type: 'vector', url: '../data.pmtiles'});
+      const group = new STAC({
+        data: createStyledCollection(),
+        url: COLLECTION_URL,
+        displayWebMapLink: true,
+      });
+      const [layer] = await getStyledLayers(group);
+      expect(layer.getSource()).to.be.instanceOf(PMTilesVectorSource);
+      expect(layer.get('mapbox-layers')).to.eql(['fill']);
+    });
+
+    it('shows style sources with plain URLs through dataSources', async function () {
+      setStyleSource({type: 'vector', url: '../data.pmtiles'});
+      const group = new STAC({
+        data: createStyledCollection(),
+        url: COLLECTION_URL,
+        dataSources: ['style'],
+      });
+      const [layer] = await getStyledLayers(group);
+      expect(layer.getSource()).to.be.instanceOf(PMTilesVectorSource);
+    });
+
+    it('skips style sources without a matching link or asset', async function () {
+      const style = createStyle();
+      style.sources.other = {
+        type: 'vector',
+        url: 'pmtiles://https://example.com/other.pmtiles',
+      };
+      style.layers.push({
+        id: 'other',
+        type: 'line',
+        source: 'other',
+        'source-layer': 'other',
+      });
+      styleBody = JSON.stringify(style);
+      const group = new STAC({
+        data: createStyledCollection(),
+        url: COLLECTION_URL,
+        dataSources: ['style'],
+      });
+      const errors = collectErrors(group);
+      const layers = await getStyledLayers(group);
+      expect(layers.map((l) => l.get('mapbox-layers'))).to.eql([['fill']]);
+      expect(errors).to.have.length(0);
+      const urls = fetchStub.mock.calls.map(([input]) =>
+        typeof input === 'string' ? input : input.url,
+      );
+      expect(urls).not.to.contain('https://example.com/other.pmtiles');
+    });
+
+    it('applies styles to vector TileJSON links', async function () {
+      setStyleSource({type: 'vector', url: '../tiles.json'});
+      const collection = createStyledCollection();
+      collection.links = collection.links.filter((l) => l.rel !== 'pmtiles');
+      collection.links.push({
+        rel: 'tilejson',
+        href: TILEJSON_URL,
+        type: 'application/json',
+      });
+      const group = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        displayWebMapLink: true,
+      });
+      const [layer] = await getStyledLayers(group);
+      expect(layer).to.be.instanceOf(VectorTileLayer);
+      expect(layer.getSource()).not.to.be.instanceOf(PMTilesVectorSource);
+      expect(layer.get('mapbox-layers')).to.eql(['fill']);
+    });
+
+    function createGeoJsonCollection() {
+      setStyleSource(
+        {type: 'geojson', data: '../data.geojson'},
+        {'source-layer': undefined},
+      );
+      const collection = createStyledCollection();
+      collection.assets.data = {
+        href: './data.geojson',
+        type: 'application/geo+json',
+        roles: ['data'],
+      };
+      return collection;
+    }
+
+    it('applies styles to GeoJSON assets', async function () {
+      const group = new STAC({
+        data: createGeoJsonCollection(),
+        url: COLLECTION_URL,
+        dataSources: ['data'],
+      });
+      const [layer] = await getStyledLayers(group);
+      expect(layer).to.be.instanceOf(VectorLayer);
+      expect(layer.get('stac')).to.equal(group.getData().getAsset('data'));
+      expect(layer.get('mapbox-layers')).to.eql(['fill']);
+    });
+
+    it('keeps the GeoJSON style from getLayerOptions', async function () {
+      const style = () => null;
+      const group = new STAC({
+        data: createGeoJsonCollection(),
+        url: COLLECTION_URL,
+        dataSources: ['data'],
+        getLayerOptions: (type, options) =>
+          type === LayerType.Vector ? Object.assign(options, {style}) : options,
+      });
+      const dataLayer = () =>
+        group
+          .getLayersArray()
+          .find((l) => l.get('stac') === group.getData().getAsset('data'));
+      await waitFor(() => dataLayer());
+      expect(dataLayer().getStyle()).to.equal(style);
+      expect(getStyleRequests()).to.have.length(0);
+    });
+
+    it('shows GeoJSON sources of a style asset', async function () {
+      const group = new STAC({
+        data: createGeoJsonCollection(),
+        url: COLLECTION_URL,
+        dataSources: ['style'],
+      });
+      const [layer] = await getStyledLayers(group);
+      expect(layer).to.be.instanceOf(VectorLayer);
+      expect(layer.get('stac')).to.equal(group.getData().getAsset('data'));
+      expect(layer.get('stacStyle')).to.equal(
+        group.getData().getAsset('style'),
+      );
+      expect(layer.get('mapbox-layers')).to.eql(['fill']);
+    });
+
+    it('aborts the style request when the layer is disposed', async function () {
+      let signal;
+      fetchStub.mockImplementation((input, init) => {
+        signal = init?.signal;
+        return new Promise(() => {});
+      });
+      const group = new STAC({
+        data: createStyledCollection(),
+        url: COLLECTION_URL,
+        dataSources: ['style'],
+      });
+      await waitFor(() => signal);
+      group.dispose();
+      expect(signal.aborted).to.equal(true);
     });
   });
 });
