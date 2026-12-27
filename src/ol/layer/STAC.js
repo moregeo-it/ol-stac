@@ -40,6 +40,7 @@ import {
 import {
   applyStyle,
   findSource,
+  getDrawnSources,
   getSourceUrl,
   isSameUrl,
   loadStyle,
@@ -166,27 +167,18 @@ import LayerType from './type.js';
  * If set to true or to a specific type of web map link (`pmtiles`, `tilejson`, `wms`, `wmts`, `xyz`),
  * it lets this library choose a web map link to show, but only if no other data is shown.
  * To disable the functionality set this to `false`.
- * @property {boolean} [applyStyles=true] Experimental: Applies Mapbox/MapLibre GL style assets
- * (`application/vnd.mapbox.style+json`) of the STAC entity to the vector layers that are shown for
- * PMTiles and TileJSON web map links and GeoJSON assets, if a source of the style references the data
- * by URL: the `url` of `vector` sources (absolute or relative to the style, optionally with `pmtiles://`)
- * and the `data` of `geojson` sources.
- * Style assets with the role `default` are tried first, the first matching style is applied.
- * The style of the layer is kept if `getLayerOptions` sets one, or if the style can't be applied.
- * Style assets that are requested through `dataSources` replace the style of the layers for the data
- * that they reference, regardless of this option and of a style that `getLayerOptions` sets.
- * If several requested style assets reference the same data, the last one is applied.
- * The data is shown even if it isn't requested itself, for the style sources that reference
- * PMTiles or TileJSON links or GeoJSON assets of the same STAC entity. Other style sources are skipped.
- * Each layer shows the data of one style source, so the style layers of different sources aren't interleaved.
- * The style asset that is applied to a layer is available through `layer.get('stacStyle')`,
- * the one that would be applied without a requested style through `layer.get('stacDefaultStyle')`.
- * @property {string|false} [styleWebfonts=false] Experimental: The URL template for loading the web fonts
- * that style assets use, see the `webfonts` option of
+ * @property {boolean} [applyStyles=true] Applies Mapbox/MapLibre GL style assets (`application/vnd.mapbox.style+json`)
+ * to the PMTiles and TileJSON web map links and GeoJSON assets that are shown, if a style source references
+ * their URL (`url` of `vector` sources, also relative and with `pmtiles://`, or `data` of `geojson` sources).
+ * Style assets with the role `default` are tried first. A style that `getLayerOptions` sets is kept.
+ * Style assets in `dataSources` replace the style of the data that they reference (the last one wins),
+ * also if this option is disabled or `getLayerOptions` sets a style, and show the data if needed.
+ * Each style source gets its own layer, and of several sources that reference the same data only the first one is used.
+ * The applied and the automatic style asset are available through `layer.get('stacStyle')` and `layer.get('stacDefaultStyle')`.
+ * @property {string|false} [styleWebfonts=false] The URL template for the web fonts of style assets, see the `webfonts` option of
  * [ol-mapbox-style](https://github.com/openlayers/ol-mapbox-style#font-handling),
  * e.g. `https://cdn.jsdelivr.net/npm/@fontsource/{font-family}/{fontweight}{-fontstyle}.css`.
- * By default, no fonts are loaded (also not from the `ol:webfonts` metadata of the style)
- * and only fonts that the browser provides are used.
+ * By default, no web fonts are loaded and only the fonts that the browser provides are used.
  * @property {import("ol/layer/WebGLTile.js").Style|null} [style=null] The style for GeoTIFF and GeoZarr layers (WebGLTileLayer style).
  * @property {Array<import("ol/color.js").Color|string>|null} [defaultColormap=null] The colors of the colormap
  * that is used for continuous single-band data when neither the STAC metadata nor the `style` option define
@@ -2132,7 +2124,9 @@ class STACLayer extends LayerGroup {
     const data = asset.getContext?.() || this.getData();
     const styleUrl = asset.getAbsoluteUrl();
     const refs = [];
-    for (const glSource of Object.values(glStyle.sources || {})) {
+    // In drawing order, as each source gets its own layer
+    for (const id of getDrawnSources(glStyle)) {
+      const glSource = glStyle.sources[id];
       const url = getSourceUrl(glSource, styleUrl);
       const ref = url && this.findStyleDataSource_(data, url, glSource.type);
       if (ref && !refs.includes(ref)) {
@@ -2210,7 +2204,11 @@ class STACLayer extends LayerGroup {
     // Show the web map links provided by the user
     if (Array.isArray(this.displayWebMapLink_)) {
       const promises = this.getWebMapLinks()
-        .filter((link) => this.getDataSourcePosition_(link) < 0)
+        .filter(
+          (link) =>
+            this.getDataSourcePosition_(link) < 0 &&
+            !this.hasLayerForData_(link),
+        )
         .map(async (link) => await this.addLayerForLink(link));
       await Promise.all(promises);
     }
@@ -2256,10 +2254,9 @@ class STACLayer extends LayerGroup {
       await Promise.all(promises);
       // After the other data sources, so that a style is applied to the layer of its data
       // instead of showing the data twice
+      // Also for kept styles, of which only some data may be shown (e.g. after removing another style)
       for (const ref of dataSources.filter(isStyle)) {
-        if (!keptPositions.includes(this.getDataSourcePosition_(ref))) {
-          await this.addStyle_(ref);
-        }
+        await this.addStyle_(ref);
       }
     }
 

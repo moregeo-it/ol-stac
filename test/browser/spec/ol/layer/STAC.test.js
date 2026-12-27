@@ -2291,6 +2291,7 @@ describe('ol/layer/STAC', function () {
     const STYLE_URL = 'https://example.com/collection/styles/default.json';
     const OTHER_STYLE_URL = 'https://example.com/collection/styles/other.json';
     const PMTILES_URL = 'https://example.com/collection/data.pmtiles';
+    const SECOND_PMTILES_URL = 'https://example.com/collection/second.pmtiles';
 
     const TILEJSON_URL = 'https://example.com/collection/tiles.json';
     const GEOJSON_URL = 'https://example.com/collection/data.geojson';
@@ -2678,6 +2679,82 @@ describe('ol/layer/STAC', function () {
       await group.setDataSources([group.getDataSources()[0], 'style']);
       const [kept] = await getStyledLayers(group);
       expect(kept).to.equal(layer);
+    });
+
+    function addSecondArchive(collection) {
+      collection.links.push({
+        rel: 'pmtiles',
+        href: SECOND_PMTILES_URL,
+        type: 'application/vnd.pmtiles',
+      });
+      const style = createStyle();
+      style.sources.second = {
+        type: 'vector',
+        url: 'pmtiles://../second.pmtiles',
+      };
+      style.layers.push({
+        id: 'second',
+        type: 'line',
+        source: 'second',
+        'source-layer': 'second',
+      });
+      return style;
+    }
+
+    function getStyledLayersNow(group) {
+      return group.getLayersArray().filter((l) => l.get('mapbox-layers'));
+    }
+
+    it('adds the data of a requested style in the drawing order of its sources', async function () {
+      const collection = createStyledCollection();
+      const style = addSecondArchive(collection);
+      // The sources are listed in another order than the layers draw them
+      style.sources = {second: style.sources.second, data: style.sources.data};
+      styleBody = JSON.stringify(style);
+      const group = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        dataSources: ['style'],
+      });
+      await waitFor(() => getStyledLayersNow(group).length === 2);
+      expect(
+        getStyledLayersNow(group).map((l) => l.get('mapbox-layers')),
+      ).to.eql([['fill'], ['second']]);
+    });
+
+    it('shows the data of a kept style again that a removed style replaced', async function () {
+      const collection = addOtherStyle(createStyledCollection());
+      styleBody = JSON.stringify(addSecondArchive(collection));
+      const group = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        dataSources: ['style', 'other'],
+      });
+      await waitFor(() => getStyledLayersNow(group).length === 2);
+      await group.setDataSources(['style']);
+      await waitFor(() => getStyledLayersNow(group).length === 2);
+      const style = group.getData().getAsset('style');
+      expect(getStyledLayersNow(group).map((l) => l.get('stacStyle'))).to.eql([
+        style,
+        style,
+      ]);
+    });
+
+    it('does not add a web map link twice that a requested style styles', async function () {
+      const collection = createStyledCollection();
+      collection.links.at(-1).id = 'tiles';
+      const group = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        displayWebMapLink: ['tiles'],
+        dataSources: ['style'],
+      });
+      await getStyledLayers(group);
+      await group.updateLayers();
+      await group.updateLayers();
+      expect(
+        group.getLayersArray().filter((l) => l instanceof VectorTileLayer),
+      ).to.have.length(1);
     });
 
     it('removes the data that is only shown for a removed style', async function () {

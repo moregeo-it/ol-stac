@@ -238,6 +238,23 @@ function derefLayers(layers) {
 }
 
 /**
+ * Returns the ids of the sources that the layers of a style use, in the order in which they are drawn first.
+ * Layers with `ref` use the source of the referenced layer.
+ * @param {Object} glStyle The style.
+ * @return {Array<string>} The source ids.
+ */
+export function getDrawnSources(glStyle) {
+  const ids = [];
+  for (const glLayer of derefLayers(glStyle.layers || [])) {
+    const id = glLayer?.source;
+    if (typeof id === 'string' && glStyle.sources?.[id] && !ids.includes(id)) {
+      ids.push(id);
+    }
+  }
+  return ids;
+}
+
+/**
  * Resolves layers with `ref` and removes the web fonts location from the style metadata
  * unless web fonts are enabled.
  * @param {Object} glStyle The style.
