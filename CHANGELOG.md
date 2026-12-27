@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Support for JPEG 2000 (JP2) assets, which are only shown if they are requested through `dataSources`
+- `JPEG2000` source to show JPEG 2000 files without STAC metadata
+
 ## [1.10.0] - 2026-12-27
 
 ### Added
