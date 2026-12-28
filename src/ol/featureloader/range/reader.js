@@ -48,7 +48,7 @@ import {serializeFeature} from './geometry.js';
  * @property {Extent} extent The extent in the coordinate reference system of the data.
  * @property {number} count The number of features.
  * @property {boolean} exact Whether the number is exact or estimated.
- * @property {number} [sample] The id of a feature in the cell, for samples.
+ * @property {number} [sample] The id of a feature in the cell, for samples, if the reader provides them.
  */
 
 /**
@@ -76,9 +76,9 @@ import {serializeFeature} from './geometry.js';
  * Searches the spatial index.
  * @property {function(Array<number>, {signal?: AbortSignal}):Promise<Array<import("ol/Feature.js").default>>} readIds
  * Reads features by their ids.
- * @property {function(Array<Array<number>>, {signal?: AbortSignal, maxBytes?: number}):Promise<Array<import("ol/Feature.js").default>>} read
+ * @property {function(Array<Array<number>>, {signal?: AbortSignal, maxBytes?: number}):Promise<{features: Array<import("ol/Feature.js").default>, truncated: boolean}>} read
  * Reads the features of hits. Readers that support `maxBytes` read only the features of the
- * first hits that fit (at least one), so that fewer features than hits are returned.
+ * first hits that fit (at least one) and set `truncated` if they left out hits.
  * @property {function(ScanOptions):Promise<Array<import("ol/Feature.js").default>|null>} scan
  * Reads all features, `null` if a limit is reached.
  * @property {function({signal?: AbortSignal, maxCells: number}):Promise<Array<OverviewCell>>} overview
@@ -87,6 +87,7 @@ import {serializeFeature} from './geometry.js';
  */
 
 /**
+ * The options for opening a reader, plus the format specific `readerOptions` of the loader.
  * @typedef {Object} OpenOptions
  * @property {Object<string, string>} [headers] The HTTP headers to send.
  * @property {number} [size] The size of the file in bytes, if the server may not tell it.
@@ -127,8 +128,11 @@ export function createReaderHandlers(open) {
   });
 
   return {
-    async open({url, headers, size}, signal) {
-      const reader = await open(url, {headers, size, signal});
+    async open({url, headers, size, options}, signal) {
+      const reader = await open(
+        url,
+        Object.assign({}, options, {headers, size, signal}),
+      );
       const handle = nextHandle++;
       readers.set(handle, reader);
       return {handle, info: reader.info, stats: stats(reader)};
@@ -144,10 +148,13 @@ export function createReaderHandlers(open) {
     },
     async read({handle, hits, maxBytes}, signal) {
       const reader = get(handle);
-      const features = await reader.read(hits, {signal, maxBytes});
+      const {features, truncated} = await reader.read(hits, {
+        signal,
+        maxBytes,
+      });
       return {
         features: features.map(serializeFeature),
-        truncated: features.length < hits.length,
+        truncated,
         stats: stats(reader),
       };
     },

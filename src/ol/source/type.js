@@ -34,7 +34,11 @@
  * @typedef {import("../featureloader/flatgeobuf.js").Options & {attributions?: import("ol/source/Source.js").AttributionLike}} FlatGeobufOptions
  */
 /**
- * @typedef {FlatGeobufOptions|GeoTIFFOptions|GeoZarrOptions|ImageStaticOptions|TileJSONOptions|TileWMSOptions|WMTSOptions|XYZOptions|Object<string, *>} SourceOptions
+ * The options of the GeoPackage loader, `attributions` are passed to the vector source.
+ * @typedef {import("../featureloader/geopackage.js").Options & {attributions?: import("ol/source/Source.js").AttributionLike}} GeoPackageOptions
+ */
+/**
+ * @typedef {FlatGeobufOptions|GeoPackageOptions|GeoTIFFOptions|GeoZarrOptions|ImageStaticOptions|TileJSONOptions|TileWMSOptions|WMTSOptions|XYZOptions|Object<string, *>} SourceOptions
  */
 
 /**
@@ -49,6 +53,12 @@ class SourceType {
    * @api
    */
   static FlatGeobuf = new SourceType('FlatGeobuf');
+  /**
+   * GeoPackage (vector features)
+   * @see {@link https://www.geopackage.org}
+   * @api
+   */
+  static GeoPackage = new SourceType('GeoPackage');
   /**
    * GeoTiff
    * @see {@link https://openlayers.org/en/latest/apidoc/module-ol_source_GeoTIFF.html}

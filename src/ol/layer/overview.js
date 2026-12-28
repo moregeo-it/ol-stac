@@ -20,7 +20,7 @@ const MAX_HEATMAP_WEIGHT = 0.8;
  * How views with too many features or too much data to load are shown:
  * `clusters` as markers with the number of features, `heatmap` as a heatmap of the
  * number of features, `none` (or `0`) not at all. A number shows up to this number of the
- * features as samples (one per cell of the spatial index, needs about one request per feature).
+ * features as samples (one per cell of the spatial index, see `RangeLoader#getSamples` for the costs).
  * @typedef {'clusters'|'heatmap'|'none'|number} OverviewMode
  */
 
@@ -112,9 +112,10 @@ function createClusterStyle(color) {
 function createSampleStyle(style, color) {
   const dot = new Style({
     image: new Circle({
-      radius: 3,
+      radius: 5,
       fill: new Fill({color}),
-      stroke: new Stroke({color: '#ffffff', width: 1}),
+      // Dark, as base maps often have lines in similar colors
+      stroke: new Stroke({color: '#333333', width: 1.5}),
     }),
     geometry: (feature) => {
       const geometry = feature.getGeometry();

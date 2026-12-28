@@ -45,7 +45,7 @@ class LayerType {
    */
   static Tile = new LayerType('Tile');
   /**
-   * Vector layer (`VectorLayer`), used for GeoJSON assets.
+   * Vector layer (`VectorLayer`), used for GeoJSON, FlatGeobuf and GeoPackage assets.
    * @see {@link https://openlayers.org/en/latest/apidoc/module-ol_layer_Vector-VectorLayer.html}
    * @api
    */

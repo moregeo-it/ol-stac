@@ -7,8 +7,8 @@ docs: >
   The number of features in the view is estimated from the spatial index of the file, which is read level by level.
   Views with far too many features are not loaded, instead the upper levels of the spatial index show where the
   data is: as markers with the number of features (`vectorOverview: 'clusters'`, the default), as a heatmap
-  (`vectorOverview: 'heatmap'`) or as some of the features (e.g. `vectorOverview: 100` for up to 100 features,
-  which needs about one request per feature). The overview follows the view: the cells are taken from the level of the
+  (`vectorOverview: 'heatmap'`) or as some of the features (e.g. `vectorOverview: 50` for up to 50 features,
+  which needs two requests per feature). The overview follows the view: the cells are taken from the level of the
   spatial index where the search for the view stopped. The `loadlimit` event reports why a view isn't
   loaded completely.
   The file is read in a web worker. Zoom into the US to see features appear.
@@ -23,7 +23,7 @@ tags: "stac, stac item, flatgeobuf, assets"
       <select class="form-select" id="overview">
         <option value="clusters" selected>Clusters</option>
         <option value="heatmap">Heatmap</option>
-        <option value="100">100 samples</option>
+        <option value="50">50 samples</option>
         <option value="none">None</option>
       </select>
     </div>

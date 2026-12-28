@@ -9,6 +9,7 @@ import {
 import {get as getCachedProjection} from 'ol/proj/projections.js';
 import proj4 from 'proj4';
 import {isObject} from 'stac-js/src/utils.js';
+import {getProjectionCodeLookup} from './shim/proj4.js';
 
 /**
  * @typedef {import('ol/proj.js').ProjectionLike} ProjectionLike
@@ -75,7 +76,7 @@ export async function getProjection(reference, defaultProjection = undefined) {
       projection = await registerProjection(code, 'wkt2');
     } else if (code) {
       try {
-        const lookup = await getLookupFn();
+        const lookup = getProjectionCodeLookup();
         projection = await registerProjection(String(code), 'code', lookup);
       } catch (error) {
         // Fall back to the default projection, but let users know
@@ -141,27 +142,4 @@ function getCustomProjectionName(projDef) {
   }
   // Get a base64 hash of the string to create a unique projection name
   return `CUSTOM:${btoa(projDef)}`;
-}
-
-async function getLookupFn() {
-  try {
-    const olProj = await import('ol/proj/proj4.js');
-    const {getProjectionCodeLookup, getEPSGLookup} = olProj;
-    if (getProjectionCodeLookup) {
-      return getProjectionCodeLookup();
-    }
-    if (getEPSGLookup) {
-      return (code) => {
-        if (code.startsWith('EPSG:')) {
-          const epsgCode = code.split(':')[1];
-          const epsgLookup = getEPSGLookup();
-          return epsgLookup(epsgCode);
-        }
-        return null;
-      };
-    }
-  } catch {
-    // Don't resolve projections form external sources
-  }
-  return null;
 }
