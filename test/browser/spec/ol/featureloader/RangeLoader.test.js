@@ -1,5 +1,7 @@
 import {get as getProjection} from 'ol/proj.js';
+import {register} from 'ol/proj/proj4.js';
 import VectorSource from 'ol/source/Vector.js';
+import proj4 from 'proj4';
 import {createFlatGeobufLoader} from '../../../../../src/ol/featureloader/flatgeobuf.js';
 import {subtractExtents} from '../../../../../src/ol/featureloader/RangeLoader.js';
 import {
@@ -390,6 +392,70 @@ describe('ol/featureloader/RangeLoader', function () {
     fail = false;
     await load(target, [10.5, 10.5, 12.5, 11.5]);
     const {features} = await load(target, view);
+    expect(features).to.have.length(2);
+  });
+
+  it('does not restart a slow view load that is requested again after a view change', async function () {
+    const {fetch} = createRangeFetch({
+      [URL]: buildFlatGeobuf(createGrid(20, 20), 4),
+    });
+    window.fetch = /** @type {*} */ (
+      async (input, init) => {
+        // Like fetch, the request is cancelled once aborted
+        await new Promise((resolve, reject) => {
+          const timer = setTimeout(resolve, 200);
+          init?.signal?.addEventListener('abort', () => {
+            clearTimeout(timer);
+            reject(new DOMException('Aborted', 'AbortError'));
+          });
+        });
+        return fetch(input, init);
+      }
+    );
+    const target = create({maxFeatures: 200, loadDelay: 20});
+    await target.loader.getInfo();
+    const projection = getProjection('EPSG:4326');
+    let view = [0, 0, 10, 10];
+    let starts = 0;
+    target.source.on('featuresloadstart', () => starts++);
+    // Like a map, which renders the current view again after each change
+    target.source.on('change', () =>
+      target.source.loadFeatures(view, 0.001, projection),
+    );
+    target.source.loadFeatures(view, 0.001, projection);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    view = [0, 5, 10, 15];
+    target.source.loadFeatures(view, 0.001, projection);
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    expect(starts).to.be.lessThan(5);
+    const names = target.source.getFeatures().map((f) => f.get('name'));
+    expect(names).to.include('p245');
+  });
+
+  it('does not place local coordinates on the map', async function () {
+    // proj4 accepts local coordinate reference systems
+    register(proj4);
+    const wkt =
+      'LOCAL_CS["Undefined SRS",LOCAL_DATUM["unknown",32767],UNIT["unknown",0],AXIS["Easting",EAST],AXIS["Northing",NORTH]]';
+    serve(buildFlatGeobuf(createGrid(20, 20), 4, true, wkt));
+    const target = create({});
+    const errors = [];
+    target.loader.on('error', (event) => errors.push(event.error));
+    const failed = new Promise((resolve) =>
+      target.source.once('featuresloaderror', resolve),
+    );
+    target.source.loadFeatures(
+      [2.5, 2.5, 4.5, 3.5],
+      0.001,
+      getProjection('EPSG:4326'),
+    );
+    await failed;
+    expect(errors).to.have.length(1);
+    expect(errors[0].message).to.match(/undefined/);
+
+    // Unless the projection is known from elsewhere
+    const known = create({projection: 'EPSG:4326', maxFeatures: 100});
+    const {features} = await load(known, [2.5, 2.5, 4.5, 3.5]);
     expect(features).to.have.length(2);
   });
 
