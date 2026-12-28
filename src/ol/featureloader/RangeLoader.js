@@ -1012,6 +1012,27 @@ class RangeLoader extends Observable {
         this.reportError_(error);
       }
     }
+    if (limit && loadedCalls.length > 0 && !signal.aborted && !this.disposed) {
+      // The overview replaces the features of all extents of the view (e.g. on both sides of the antimeridian)
+      for (let i = 0; i < loadedCalls.length; i++) {
+        const call = loadedCalls[i];
+        this.loaded_ = this.loaded_.filter((extent) => extent !== call.extent);
+        try {
+          const result = await this.limitView_(
+            call,
+            limit,
+            [covered[i]],
+            opened,
+            timeout.signal,
+          );
+          viewCells.push(...result.cells);
+        } catch (_) {
+          // The overview of this extent is missing, its features are removed anyway
+        }
+      }
+      loadedCalls.length = 0;
+      covered.length = 0;
+    }
     clearTimeout(timer);
     signal.removeEventListener('abort', abort);
     if (signal.aborted || this.disposed) {
@@ -1032,7 +1053,11 @@ class RangeLoader extends Observable {
       }
     }
     this.limit_ = limit;
-    this.viewCells_ = viewCells.length > 0 ? viewCells : null;
+    // Cells that intersect several extents of the view (e.g. across the antimeridian) are counted once
+    const unique = new Map(
+      viewCells.map((cell) => [`${cell.sample}|${cell.extent.join()}`, cell]),
+    );
+    this.viewCells_ = unique.size > 0 ? Array.from(unique.values()) : null;
     this.overviewRevision_++;
     if (limit) {
       this.dispatchEvent(new RangeLoaderEvent('loadlimit', limit));
