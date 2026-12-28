@@ -368,7 +368,7 @@ export default class FlatGeobufReader {
           leaf,
         );
         const next = [];
-        /** @type {Array<import("../range/reader.js").OverviewCell>} */
+        /** @type {Array<{level: number, node: number, record: Array<number>}>} */
         const cells = [];
         estimate = 0;
         for (const node of nodes) {
@@ -385,14 +385,8 @@ export default class FlatGeobufReader {
             ]);
             continue;
           }
-          const count = this.countBelow_(level, node);
-          estimate += count * overlap(record, extent);
-          cells.push({
-            extent: record.slice(0, 4),
-            count,
-            exact: true,
-            sample: this.firstId_(level, node),
-          });
+          estimate += this.countBelow_(level, node) * overlap(record, extent);
+          cells.push({level, node, record});
           const childEnd = Math.min(
             record[4] + nodeSize,
             this.levels_[level - 1][1],
@@ -411,7 +405,16 @@ export default class FlatGeobufReader {
             nodes = next;
             continue;
           }
-          return {hits: [], estimate, skipped: true, cells};
+          return {
+            hits: [],
+            estimate,
+            skipped: true,
+            cells: await this.splitWideCells_(
+              cells,
+              extent,
+              options.maxCells || 0,
+            ),
+          };
         }
         nodes = next;
         if (nodes.length === 0) {
@@ -420,6 +423,64 @@ export default class FlatGeobufReader {
       }
       return {hits, estimate: hits.length, skipped: false};
     });
+  }
+
+  /**
+   * Replaces the nodes that are wider or higher than half of the extent by their children,
+   * as their center doesn't tell where the features are (e.g. nodes with features on both
+   * sides of the antimeridian). Single features can't be split.
+   * @param {Array<{level: number, node: number, record: Array<number>}>} nodes The nodes.
+   * @param {Extent} extent The searched extent.
+   * @param {number} maxCells The maximum number of cells.
+   * @return {Promise<Array<import("../range/reader.js").OverviewCell>>} The cells.
+   * @private
+   */
+  async splitWideCells_(nodes, extent, maxCells) {
+    const bounds = extent.every(Number.isFinite) ? extent : this.info.extent;
+    const nodeSize = this.reader_.header.indexNodeSize;
+    const wide = (entry) =>
+      bounds &&
+      entry.level > 0 &&
+      (entry.record[2] - entry.record[0] > (bounds[2] - bounds[0]) / 2 ||
+        entry.record[3] - entry.record[1] > (bounds[3] - bounds[1]) / 2);
+    let current = nodes;
+    for (let level = this.levels_.length - 1; level > 0; level--) {
+      const split = current.filter(
+        (entry) => entry.level === level && wide(entry),
+      );
+      if (
+        split.length === 0 ||
+        current.length + split.length * (nodeSize - 1) > maxCells
+      ) {
+        continue;
+      }
+      const [start, end] = this.levels_[level - 1];
+      const children = split.flatMap(({record}) =>
+        Array.from(
+          {
+            length: Math.max(
+              0,
+              Math.min(record[4] + nodeSize, end) - record[4],
+            ),
+          },
+          (_, i) => record[4] + i,
+        ),
+      );
+      const records = await this.readNodes_(children, start, end, false);
+      current = current.filter((entry) => !split.includes(entry));
+      for (const node of children) {
+        const record = records.get(node);
+        if (record && intersects(record, extent)) {
+          current.push({level: level - 1, node, record});
+        }
+      }
+    }
+    return current.map(({level, node, record}) => ({
+      extent: record.slice(0, 4),
+      count: this.countBelow_(level, node),
+      exact: true,
+      sample: this.firstId_(level, node),
+    }));
   }
 
   /**

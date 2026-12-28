@@ -73,6 +73,36 @@ describe('ol/featureloader/flatgeobuf/reader', function () {
     expect(features.map((f) => f.get('name'))).to.eql(['p0', 'p4', 'p8']);
   });
 
+  it('splits cells that are wider than half of the extent, within maxCells', async function () {
+    // Four index nodes, the first one with features far apart
+    const points = /** @type {Array<[number, number]>} */ ([
+      [0, 0],
+      [0, 1],
+      [100, 0],
+      [100, 1],
+      ...[10, 20, 30].flatMap((x) => [
+        [x, 0],
+        [x, 1],
+        [x + 1, 0],
+        [x + 1, 1],
+      ]),
+    ]);
+    serve(buildFlatGeobuf(points, 4));
+    const reader = await FlatGeobufReader.open(URL);
+    const extent = [-1, -1, 102, 2];
+    const {cells} = await reader.search(extent, {
+      maxEstimate: 0,
+      maxCells: 100,
+    });
+    expect(cells).to.have.length(7);
+    expect(cells.reduce((sum, cell) => sum + cell.count, 0)).to.equal(16);
+    const widths = cells.map((cell) => cell.extent[2] - cell.extent[0]);
+    expect(Math.max(...widths)).to.be.lessThan(51.5);
+
+    const limited = await reader.search(extent, {maxEstimate: 0, maxCells: 4});
+    expect(limited.cells).to.have.length(4);
+  });
+
   it('summarizes the data with exact counts', async function () {
     serve(buildFlatGeobuf(createGrid(20, 20), 4));
     const reader = await FlatGeobufReader.open(URL);
