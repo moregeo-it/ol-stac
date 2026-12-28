@@ -19,9 +19,10 @@ import Point from 'ol/geom/Point.js';
  * @param {Array<number>} envelope The envelope.
  * @param {number} indexNodeSize The node size.
  * @param {number} featuresCount The number of features, 0 if unknown.
+ * @param {string} [wkt] The WKT of the coordinate reference system, EPSG:4326 if not given.
  * @return {Uint8Array} The size-prefixed header.
  */
-function buildHeader(meta, envelope, indexNodeSize, featuresCount) {
+function buildHeader(meta, envelope, indexNodeSize, featuresCount, wkt) {
   const builder = new flatbuffers.Builder();
   const columns = meta.columns.map((column) => {
     const name = builder.createString(column.name);
@@ -32,8 +33,13 @@ function buildHeader(meta, envelope, indexNodeSize, featuresCount) {
   });
   const columnsOffset = Header.createColumnsVector(builder, columns);
   const envelopeOffset = Header.createEnvelopeVector(builder, envelope);
+  const wktOffset = wkt ? builder.createString(wkt) : 0;
   Crs.startCrs(builder);
-  Crs.addCode(builder, 4326);
+  if (wkt) {
+    Crs.addWkt(builder, wktOffset);
+  } else {
+    Crs.addCode(builder, 4326);
+  }
   const crs = Crs.endCrs(builder);
   Header.startHeader(builder);
   Header.addCrs(builder, crs);
@@ -53,9 +59,15 @@ function buildHeader(meta, envelope, indexNodeSize, featuresCount) {
  * @param {Array<[number, number]>} points The points in EPSG:4326.
  * @param {number} indexNodeSize The node size, 0 for no index.
  * @param {boolean} [withCount] Whether the header has the number of features, true by default.
+ * @param {string} [wkt] The WKT of the coordinate reference system, EPSG:4326 if not given.
  * @return {Uint8Array} The file.
  */
-export function buildFlatGeobuf(points, indexNodeSize, withCount = true) {
+export function buildFlatGeobuf(
+  points,
+  indexNodeSize,
+  withCount = true,
+  wkt = undefined,
+) {
   const features = points.map(
     ([x, y], i) => new Feature({geometry: new Point([x, y]), name: `p${i}`}),
   );
@@ -83,6 +95,7 @@ export function buildFlatGeobuf(points, indexNodeSize, withCount = true) {
     envelope,
     indexNodeSize,
     withCount ? meta.featuresCount : 0,
+    wkt,
   );
 
   let tree = new Uint8Array(0);

@@ -191,6 +191,10 @@ function transformCells(cells, source, target) {
  * @return {Promise<Projection>} The projection.
  */
 async function resolveProjection(crs, fallback) {
+  if (crs?.definition && isEngineeringCrs(crs.definition)) {
+    // Local coordinates (e.g. GDAL's "Undefined SRS") can't be placed on a map, proj4 would accept them anyway
+    crs = {};
+  }
   const code = crs?.code;
   if (code) {
     const projection = getProjection(code);
@@ -224,9 +228,23 @@ async function resolveProjection(crs, fallback) {
   if (!crs) {
     return getProjection('EPSG:4326');
   }
+  if (!code && !crs.definition) {
+    throw new Error('The coordinate reference system of the data is undefined');
+  }
   throw new Error(
     `Unsupported coordinate reference system ${code || 'without code'}, register proj4 to support it`,
   );
+}
+
+/**
+ * @param {string|Object} definition The WKT or PROJJSON definition.
+ * @return {boolean} Whether it is a local (engineering) coordinate reference system.
+ */
+function isEngineeringCrs(definition) {
+  if (typeof definition === 'string') {
+    return /^\s*(LOCAL_CS|ENGCRS|ENGINEERINGCRS)\s*[[(]/i.test(definition);
+  }
+  return definition?.type === 'EngineeringCRS';
 }
 
 /**
@@ -395,6 +413,13 @@ class RangeLoader extends Observable {
      * @private
      */
     this.controller_ = null;
+
+    /**
+     * The calls that are loading and a promise that resolves once they are done.
+     * @type {{calls: Array<LoadCall>, done: Promise<void>}|null}
+     * @private
+     */
+    this.running_ = null;
 
     /**
      * The extents (in the data projection) that are loaded completely.
@@ -779,16 +804,38 @@ class RangeLoader extends Observable {
     calls
       .filter((call) => call.frame !== this.frame_)
       .forEach((call) => this.skip_(call));
+    const running = this.running_;
+    if (
+      running &&
+      current.length > 0 &&
+      current.every((call) =>
+        running.calls.some(
+          (other) =>
+            other.resolution === call.resolution &&
+            equals(other.extent, call.extent),
+        ),
+      )
+    ) {
+      // The view is requested again while loading (skipping the earlier view unmarks the
+      // overlapping extents), restarting the load would never finish on slow servers.
+      const resolve = () => current.forEach((call) => call.success([]));
+      running.done.then(resolve, resolve);
+      return;
+    }
     if (this.controller_) {
       this.controller_.abort();
     }
     const controller = new AbortController();
     this.controller_ = controller;
-    this.loadCalls_(current, controller.signal).finally(() => {
+    const done = this.loadCalls_(current, controller.signal).finally(() => {
       if (this.controller_ === controller) {
         this.controller_ = null;
       }
+      if (this.running_ && this.running_.calls === current) {
+        this.running_ = null;
+      }
     });
+    this.running_ = {calls: current, done};
   }
 
   /**
