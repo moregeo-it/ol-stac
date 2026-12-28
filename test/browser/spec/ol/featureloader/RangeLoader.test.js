@@ -221,20 +221,45 @@ describe('ol/featureloader/RangeLoader', function () {
     serve(buildFlatGeobuf(createGrid(20, 20), 4));
     const target = create({maxFeatures: 5});
     const limits = [];
-    target.loader.on('loadlimit', (event) => limits.push(event.limit));
-    let ended = 0;
     const done = new Promise((resolve) =>
-      target.source.on('featuresloadend', () => ++ended === 2 && resolve()),
+      target.loader.on('loadlimit', (event) => {
+        limits.push(event.limit);
+        resolve();
+      }),
     );
     const projection = getProjection('EPSG:4326');
     // Like both sides of the antimeridian
     target.source.loadFeatures([0.5, 0.5, 2.5, 2.5], 0.001, projection);
     target.source.loadFeatures([8.5, 0.5, 10.5, 2.5], 0.001, projection);
     await done;
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    // The second extent doesn't fit into the remaining limit, so it shows the overview
-    expect(target.source.getFeatures()).to.have.length(4);
+    // The second extent doesn't fit into the remaining limit, so the whole view shows the overview
+    expect(target.source.getFeatures()).to.have.length(0);
     expect(limits.map((limit) => limit.reason)).to.eql(['features']);
+    const cells = await target.loader.getOverviewFeatures(projection);
+    const near = (x) =>
+      cells.some(
+        (cell) => Math.abs(cell.getGeometry().getCoordinates()[0] - x) < 3,
+      );
+    expect(near(1.5)).to.equal(true);
+    expect(near(9.5)).to.equal(true);
+  });
+
+  it('counts the cells that intersect several extents of a frame once', async function () {
+    serve(buildFlatGeobuf(createGrid(20, 20), 4));
+    const target = create({maxFeatures: 5});
+    const done = new Promise((resolve) =>
+      target.loader.on('loadlimit', resolve),
+    );
+    const projection = getProjection('EPSG:4326');
+    target.source.loadFeatures([-1, -1, 12, 20], 0.001, projection);
+    target.source.loadFeatures([8, -1, 20, 20], 0.001, projection);
+    await done;
+    const cells = await target.loader.getOverviewFeatures(projection);
+    const keys = cells.map((cell) => cell.get('extent').join());
+    expect(new Set(keys).size).to.equal(keys.length);
+    expect(cells.reduce((sum, cell) => sum + cell.get('count'), 0)).to.equal(
+      400,
+    );
   });
 
   it('removes the features of earlier views when a view hits a limit', async function () {
