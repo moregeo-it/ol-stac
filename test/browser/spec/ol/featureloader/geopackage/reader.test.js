@@ -52,6 +52,21 @@ describe('ol/featureloader/geopackage/reader', function () {
       expect(other.hasSpatialIndex()).to.equal(false);
     });
 
+    it('skips feature tables with an empty spatial index by default', async function () {
+      const points = await geopackage.getFeatureTable('points');
+      expect(await points.isEmpty()).to.equal(false);
+      const root = points.rtreeNodes_.rootPage;
+      const db = geopackage.db;
+      const getRows = db.getRows.bind(db);
+      // A root node without entries
+      db.getRows = async (rootPage, rowids, signal) =>
+        rootPage === root
+          ? new Map([[1, [1, new Uint8Array(4)]]])
+          : getRows(rootPage, rowids, signal);
+      const table = await geopackage.getFeatureTable();
+      expect(table.name).to.equal('no_index');
+    });
+
     it('searches the spatial index', async function () {
       const table = await geopackage.getFeatureTable();
       const result = await table.search([2.5, 3.5, 5.5, 4.5]);

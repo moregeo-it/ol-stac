@@ -69,6 +69,20 @@ describe('ol/featureloader/geopackage/HttpReader', function () {
     expect(ranges.length).to.equal(1);
   });
 
+  it('keeps the pages from gaps up to the cache size', async function () {
+    const ranges = [];
+    // A gap of 5 pages, 2 requested pages: overhead 3 allows the gap
+    const reader = createReader(ranges, {
+      maxCacheBytes: 8 * 512,
+      maxOverhead: 3,
+    });
+    await reader.getPages([10, 16]);
+    for (let page = 11; page <= 15; page++) {
+      expect((await reader.getPage(page))[0]).to.equal(page - 1);
+    }
+    expect(ranges.length).to.equal(1);
+  });
+
   it('caches pages and evicts the least recently used ones', async function () {
     const ranges = [];
     const reader = createReader(ranges, {

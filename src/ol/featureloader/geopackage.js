@@ -21,7 +21,7 @@ export const geoPackageMediaTypes = ['application/geopackage+sqlite3'];
  * @typedef {Object} Options
  * @property {string} url The URL of the GeoPackage file. The server must support HTTP range requests.
  * @property {string} [table] The name of the feature table to show, defaults to the first
- * feature table in `gpkg_contents`.
+ * feature table in `gpkg_contents` whose spatial index isn't empty.
  * @property {Object<string, string>} [headers] The HTTP headers to send with the requests.
  * @property {import("ol/proj.js").ProjectionLike} [projection] The projection of the data,
  * only used if the spatial reference system of the table can't be resolved.

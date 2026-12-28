@@ -13,7 +13,7 @@ import HttpReader from './HttpReader.js';
 
 /**
  * @typedef {Object} Options
- * @property {string} [table] The name of the feature table, defaults to the first feature table.
+ * @property {string} [table] The name of the feature table, defaults to the first feature table whose spatial index isn't empty.
  */
 
 /**

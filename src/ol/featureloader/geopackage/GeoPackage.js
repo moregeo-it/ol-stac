@@ -186,15 +186,10 @@ export class FeatureTable {
     if (this.content.extent) {
       return this.content.extent;
     }
-    if (!this.rtreeNodes_) {
+    const view = await this.readRoot_(signal);
+    if (!view) {
       return null;
     }
-    const rows = await this.db_.getRows(this.rtreeNodes_.rootPage, [1], signal);
-    const blob = rows.get(1)?.[1];
-    if (!(blob instanceof Uint8Array)) {
-      return null;
-    }
-    const view = new DataView(blob.buffer, blob.byteOffset, blob.length);
     const extent = [Infinity, Infinity, -Infinity, -Infinity];
     for (let i = 0, pos = 4; i < view.getUint16(2); i++, pos += 24) {
       extent[0] = Math.min(extent[0], view.getFloat32(pos + 8));
@@ -203,6 +198,32 @@ export class FeatureTable {
       extent[3] = Math.max(extent[3], view.getFloat32(pos + 20));
     }
     return extent[0] <= extent[2] ? extent : null;
+  }
+
+  /**
+   * @param {AbortSignal} [signal] Aborts the requests.
+   * @return {Promise<boolean>} Whether the spatial index has no entries, `false` without spatial index.
+   */
+  async isEmpty(signal) {
+    const view = await this.readRoot_(signal);
+    return view !== null && view.getUint16(2) === 0;
+  }
+
+  /**
+   * @param {AbortSignal} [signal] Aborts the requests.
+   * @return {Promise<DataView|null>} The root node of the spatial index, if any.
+   * @private
+   */
+  async readRoot_(signal) {
+    if (!this.rtreeNodes_) {
+      return null;
+    }
+    const rows = await this.db_.getRows(this.rtreeNodes_.rootPage, [1], signal);
+    const blob = rows.get(1)?.[1];
+    if (!(blob instanceof Uint8Array)) {
+      return null;
+    }
+    return new DataView(blob.buffer, blob.byteOffset, blob.length);
   }
 
   /**
@@ -527,20 +548,43 @@ class GeoPackage {
 
   /**
    * Opens a feature table.
-   * @param {string} [name] The table name, defaults to the first feature table.
+   * @param {string} [name] The table name, defaults to the first feature table whose spatial index
+   * isn't empty (tables without spatial index count as not empty), or the first feature table.
    * @param {AbortSignal} [signal] Aborts the requests.
    * @return {Promise<FeatureTable>} The feature table.
    */
   async getFeatureTable(name = undefined, signal = undefined) {
     const candidates = this.getFeatureContents();
-    const content = name
-      ? candidates.find((c) => c.tableName.toLowerCase() === name.toLowerCase())
-      : candidates[0];
-    if (!content) {
-      throw new Error(
-        name ? `No feature table ${name}` : 'The GeoPackage has no features',
+    if (name) {
+      const content = candidates.find(
+        (c) => c.tableName.toLowerCase() === name.toLowerCase(),
       );
+      if (!content) {
+        throw new Error(`No feature table ${name}`);
+      }
+      return this.openFeatureTable_(content, signal);
     }
+    if (candidates.length === 0) {
+      throw new Error('The GeoPackage has no features');
+    }
+    let first;
+    for (const content of candidates) {
+      const table = await this.openFeatureTable_(content, signal);
+      if (!(await table.isEmpty(signal))) {
+        return table;
+      }
+      first ??= table;
+    }
+    return first;
+  }
+
+  /**
+   * @param {Content} content The content of the feature table.
+   * @param {AbortSignal} [signal] Aborts the requests.
+   * @return {Promise<FeatureTable>} The feature table.
+   * @private
+   */
+  async openFeatureTable_(content, signal) {
     const info = this.geometryColumns_.find(
       (g) =>
         String(g.table_name).toLowerCase() === content.tableName.toLowerCase(),

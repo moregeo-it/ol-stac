@@ -4,7 +4,8 @@
 
 /**
  * @typedef {Object} Options
- * @property {number} [maxCacheBytes=8388608] The maximum size of the page cache in bytes.
+ * @property {number} [maxCacheBytes=8388608] The maximum size of the page cache in bytes. Pages that are read
+ * in gaps without being requested are cached separately, up to the same size.
  * @property {number} [maxGapBytes=1048576] Pages that are requested together are merged into a single
  * request if they are at most this many bytes apart.
  * @property {number} [maxOverhead=2] Gaps are merged (smallest first) as long as the bytes in the gaps
@@ -395,7 +396,8 @@ class HttpReader {
     cache.set(page, bytes);
     let size =
       (extra ? this.extraCacheBytes_ : this.cacheBytes_) + bytes.length;
-    const max = extra ? this.maxCacheBytes_ / 4 : this.maxCacheBytes_;
+    // Gap pages must survive until the next reads of a view need them, merged requests are up to 4 MiB
+    const max = this.maxCacheBytes_;
     for (const [key, value] of cache) {
       if (size <= max) {
         break;
