@@ -54,6 +54,7 @@ import {
   defaultCollectionStyle,
   exceedsDisplayLimit,
   getBoundsStyle,
+  getDefaultGeoFile,
   getDisplayPixels,
   getGeoTiffSourceInfoFromAsset,
   getGeoTiffStyleFromAsset,
@@ -2307,7 +2308,8 @@ class STACLayer extends LayerGroup {
         let layer;
         if (this.displayOverview_ && !layer) {
           // Find a GeoTiff asset that we can visualize
-          const geotiff = data.getDefaultGeoFile(
+          const geotiff = getDefaultGeoFile(
+            data,
             'geotiff',
             true,
             !this.displayGeoTiffByDefault_,
@@ -2317,7 +2319,7 @@ class STACLayer extends LayerGroup {
           }
         }
         if (this.displayOverview_ && !layer) {
-          const geozarr = data.getDefaultGeoFile('geozarr', true, false);
+          const geozarr = getDefaultGeoFile(data, 'geozarr', true, false);
           if (geozarr) {
             layer = await this.addGeoZarr_(geozarr, true);
           }
