@@ -1461,6 +1461,25 @@ describe('ol/util', function () {
       expect(asset.getContext()).to.equal(alternate.getAsset('s3'));
     });
 
+    it('uses optimized alternates of files that are not optimized', function () {
+      const item = getItem({
+        data: {
+          href: 'https://example.com/data.tif',
+          type: geotiff,
+          roles: ['data'],
+          alternate: {
+            cog: {href: 'https://example.com/data-cog.tif', type: cog},
+          },
+        },
+      });
+      for (const httpOnly of [true, false]) {
+        const asset = getDefaultGeoFile(item, 'geotiff', httpOnly, true);
+        expect(asset.getAbsoluteUrl()).to.equal(
+          'https://example.com/data-cog.tif',
+        );
+      }
+    });
+
     it('chooses GeoZarr files', function () {
       const item = getItem({
         plain: {

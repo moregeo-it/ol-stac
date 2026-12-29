@@ -1785,8 +1785,8 @@ const roleScores = {data: 1, visual: 2, thumbnail: 2, overview: 3};
  * - +2 if the media type is optimized for visualization (e.g. COG), unless `optimizedOnly` is set
  * - +1 if the asset has RGB bands
  *
- * If `httpOnly` is set and an asset can't be accessed via HTTP(S), its first suitable alternate
- * asset is used instead (merged with the metadata of the asset, see `Asset.getAlternates`).
+ * If an asset doesn't fulfill `httpOnly` or `optimizedOnly`, its first alternate asset that does
+ * is used instead (merged with the metadata of the asset, see `Asset.getAlternates`).
  * @param {STAC} stac The STAC entity.
  * @param {string} type The file type: `geotiff` or `geozarr`.
  * @param {boolean} [httpOnly] Only assets that can be accessed via HTTP(S).
@@ -1811,11 +1811,10 @@ export function getDefaultGeoFile(
   let bestScore = -Infinity;
   for (const original of stac.getAssetsByTypes(fileType.mediaTypes)) {
     // see https://github.com/radiantearth/stac-browser/issues/910
-    const asset =
-      !httpOnly || isUsable(original)
-        ? original
-        : original.getAlternates(true).find(isUsable);
-    if (!asset || !isUsable(asset)) {
+    const asset = isUsable(original)
+      ? original
+      : original.getAlternates(true).find(isUsable);
+    if (!asset) {
       continue;
     }
     const roles = Object.keys(roleScores).filter((role) =>
