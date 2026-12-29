@@ -2293,7 +2293,7 @@ describe('ol/layer/STAC', function () {
     beforeEach(function () {
       calls = [];
       failing = [];
-      mock('addLayerForLink', true);
+      mock('addLayerForLink_', true);
       mock('addGeoTiff_');
       mock('addGeoZarr_');
       mock('addGeoJson_');
@@ -2791,6 +2791,81 @@ describe('ol/layer/STAC', function () {
       const [layer] = await getVectorTileLayers(group);
       expect(layer.getStyle()).not.to.equal(createDefaultStyle);
       expect(layer.get('mapbox-layers')).to.eql(['fill']);
+    });
+
+    it('skips automatic styles that exceed limits.bytes silently', async function () {
+      const group = new STAC({
+        data: createStyledCollection(),
+        url: COLLECTION_URL,
+        displayWebMapLink: true,
+        limits: {bytes: 10},
+      });
+      const errors = collectErrors(group);
+      const [layer] = await getVectorTileLayers(group);
+      await group.updateLayers();
+      expect(layer.get('mapbox-layers')).to.equal(undefined);
+      expect(errors).to.eql([]);
+    });
+
+    it('applies requested styles regardless of limits.bytes', async function () {
+      const collection = createStyledCollection();
+      const group = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        dataSources: ['style', collection.links.at(-1)],
+        limits: {bytes: 10},
+      });
+      const [layer] = await getStyledLayers(group);
+      expect(layer.get('stacStyle')).to.equal(
+        group.getData().getAsset('style'),
+      );
+    });
+
+    it('skips TileJSON links of the default visualization that exceed limits.bytes', async function () {
+      const link = {
+        rel: 'tilejson',
+        href: TILEJSON_URL,
+        type: 'application/json',
+      };
+      const collection = createCollection();
+      collection.links.push(link);
+      const automatic = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        displayWebMapLink: true,
+        limits: {bytes: 10},
+      });
+      await automatic.initialLayers_;
+      expect(
+        automatic.getLayersArray().filter((l) => l.get('stac')?.isLink),
+      ).to.have.length(0);
+      const requested = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        dataSources: [link],
+        limits: {bytes: 10},
+      });
+      await requested.initialLayers_;
+      expect(
+        requested.getLayersArray().filter((l) => l.get('stac')?.isLink),
+      ).to.have.length(1);
+    });
+
+    it('skips WMTS capabilities that exceed the limit', async function () {
+      const capabilities =
+        '<Capabilities xmlns="http://www.opengis.net/wmts/1.0" version="1.0.0"></Capabilities>';
+      fetchStub.mockImplementation(() =>
+        Promise.resolve(new Response(capabilities, {status: 200})),
+      );
+      const link = {rel: 'wmts', href: 'https://example.com/wmts'};
+      const group = new STAC({data: createCollection()});
+      const url = 'https://example.com/wmts/WMTSCapabilities.xml';
+      expect(await group.getWmtsCapabilities_(url, link, 'rest', 10)).to.equal(
+        null,
+      );
+      expect(await group.getWmtsCapabilities_(url, link, 'rest')).not.to.equal(
+        null,
+      );
     });
 
     it('tries the style with the role default first', async function () {

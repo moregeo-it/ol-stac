@@ -118,9 +118,12 @@ import LayerType from './type.js';
  * Larger assets are not chosen for the default visualization, and selecting one explicitly through `dataSources`
  * reports an error through the `error` event (or renders through the tile server if `buildTileUrlTemplate`
  * and `useTileLayerAsFallback` are set). Set to `Infinity` to display assets of any size.
- * @property {number} [bytes=20971520] The maximum number of bytes of a GeoJSON asset that is chosen for the default
- * visualization, from `file:size` or the `Content-Length` of the response (the download is aborted once it exceeds
- * the limit).
+ * @property {number} [bytes=20971520] The maximum number of bytes of a document that is downloaded completely
+ * for data that this layer chooses itself: GeoJSON assets and the TileJSON manifests and WMTS capabilities of web map
+ * links of the default visualization, and style assets that are applied automatically (see `applyStyles`).
+ * The size is checked through `file:size` (for GeoJSON), the `Content-Length` of the response and while downloading,
+ * the download is aborted once it exceeds the limit. Larger documents are skipped, explicitly requested data sources
+ * are not limited.
  */
 
 /**
@@ -696,71 +699,69 @@ class STACLayer extends LayerGroup {
    * @param {string} url The URL to request.
    * @param {string} responseType The return type, either `json` (default) or `text`.
    * @param {Asset|Link|STACObject|null} [ref] The STAC Asset or Link the request is made for, if available.
-   * @return {Promise<*>} The (parsed) response body.
+   * @param {{maxBytes: (number|undefined), signal: (AbortSignal|undefined)}} [options] `maxBytes` is the
+   * maximum size of the response body, checked through the `Content-Length` and while it is downloaded.
+   * `signal` aborts the request.
+   * @return {Promise<*>} The (parsed) response body, `null` if it exceeds `maxBytes`.
    */
-  async fetchData_(url, responseType = 'json', ref = null) {
+  async fetchData_(url, responseType = 'json', ref = null, options = {}) {
+    const {maxBytes = Infinity, signal} = options;
     const headers = this.getRequestHeadersFor_(url, ref);
-    const response = await fetch(url, headers ? {headers} : undefined);
+    const controller = maxBytes < Infinity ? new AbortController() : null;
+    const signals = [signal, controller?.signal].filter(Boolean);
+    /** @type {RequestInit} */
+    const init = {};
+    if (headers) {
+      init.headers = headers;
+    }
+    if (signals.length > 0) {
+      init.signal = signals.length > 1 ? AbortSignal.any(signals) : signals[0];
+    }
+    const response = await fetch(
+      url,
+      Object.keys(init).length > 0 ? init : undefined,
+    );
     if (!response.ok) {
       throw new Error(`Unexpected response from ${url}: ${response.status}`);
     }
-    if (responseType === 'json') {
-      return await response.json();
-    }
-    if (responseType === 'text') {
-      return await response.text();
-    }
-    return null;
-  }
-
-  /**
-   * Requests JSON with the Fetch API (see `fetchData_`), unless it exceeds the given size.
-   * @param {string} url The URL to request.
-   * @param {Asset|Link|STACObject|null} ref The STAC Asset or Link the request is made for.
-   * @param {number} maxBytes The maximum size of the response body.
-   * @return {Promise<*>} The parsed response body, `null` if it exceeds `maxBytes`.
-   * @private
-   */
-  async fetchJsonWithin_(url, ref, maxBytes) {
-    const headers = this.getRequestHeadersFor_(url, ref);
-    const controller = new AbortController();
-    const response = await fetch(url, {
-      headers: headers || undefined,
-      signal: controller.signal,
-    });
-    if (!response.ok) {
-      throw new Error(`Unexpected response from ${url}: ${response.status}`);
-    }
-    const length = Number(response.headers.get('Content-Length'));
-    if (length > maxBytes) {
-      controller.abort();
-      return null;
-    }
-    if (!response.body) {
-      return await response.json();
-    }
-    const reader = response.body.getReader();
-    const chunks = [];
-    let total = 0;
-    for (;;) {
-      const {done, value} = await reader.read();
-      if (done) {
-        break;
-      }
-      total += value.byteLength;
-      if (total > maxBytes) {
+    let text;
+    if (controller && response.body) {
+      if (Number(response.headers.get('Content-Length')) > maxBytes) {
         controller.abort();
         return null;
       }
-      chunks.push(value);
+      const reader = response.body.getReader();
+      const chunks = [];
+      let total = 0;
+      for (;;) {
+        const {done, value} = await reader.read();
+        if (done) {
+          break;
+        }
+        total += value.byteLength;
+        if (total > maxBytes) {
+          controller.abort();
+          return null;
+        }
+        chunks.push(value);
+      }
+      const body = new Uint8Array(total);
+      let offset = 0;
+      for (const chunk of chunks) {
+        body.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      text = new TextDecoder().decode(body);
+    } else {
+      text = await response.text();
     }
-    const body = new Uint8Array(total);
-    let offset = 0;
-    for (const chunk of chunks) {
-      body.set(chunk, offset);
-      offset += chunk.byteLength;
+    if (responseType === 'json') {
+      return JSON.parse(text);
     }
-    return JSON.parse(new TextDecoder().decode(body));
+    if (responseType === 'text') {
+      return text;
+    }
+    return null;
   }
 
   /**
@@ -1047,7 +1048,21 @@ class STACLayer extends LayerGroup {
    * @api
    */
   async addLayerForLink(link) {
-    const result = await this.createSourcesForLink_(link);
+    return await this.addLayerForLink_(link);
+  }
+
+  /**
+   * @param {Link} link A web map link
+   * @param {boolean} [autoDisplay] Whether the link was chosen automatically: skip it
+   * if its TileJSON manifest or WMTS capabilities exceed `limits.bytes`.
+   * @return {Promise<Array<Layer>|undefined>} Resolves with a list of layers or undefined when complete.
+   * @private
+   */
+  async addLayerForLink_(link, autoDisplay = false) {
+    const result = await this.createSourcesForLink_(
+      link,
+      autoDisplay ? this.limits_.bytes : Infinity,
+    );
     if (!result) {
       return;
     }
@@ -1095,11 +1110,12 @@ class STACLayer extends LayerGroup {
   /**
    * Creates the sources for a web map link.
    * @param {Link} link A web map link
+   * @param {number} [maxBytes] The maximum size of a TileJSON manifest or WMTS capabilities document.
    * @return {Promise<{sources: Array<import("ol/source/Source.js").default>, sourceBounds: globalThis.Map<import("ol/source/Source.js").default, Array<number>>}|undefined>}
    * The sources and the bounding boxes (WGS84) that they declare, or undefined if the link can't be shown.
    * @private
    */
-  async createSourcesForLink_(link) {
+  async createSourcesForLink_(link, maxBytes = Infinity) {
     // Replace any occurances of {s} if possible, otherwise return
     let url = getSpecificWebMapUrl(link);
     if (!url) {
@@ -1199,9 +1215,14 @@ class STACLayer extends LayerGroup {
           // Load the manifest through the request function so that
           // credentials are attached
           try {
-            tileJSON = await this.fetchData_(tjOptions.url, 'json', link);
+            tileJSON = await this.fetchData_(tjOptions.url, 'json', link, {
+              maxBytes,
+            });
           } catch (error) {
             this.handleError_(error);
+            return;
+          }
+          if (tileJSON === null) {
             return;
           }
         }
@@ -1275,6 +1296,7 @@ class STACLayer extends LayerGroup {
           url,
           link,
           link['wmts:encoding'],
+          maxBytes,
         );
         if (!wmtsCapabilities) {
           return;
@@ -1715,10 +1737,7 @@ class STACLayer extends LayerGroup {
     if (typeof size === 'number' && size > maxBytes) {
       return null;
     }
-    const geojson =
-      maxBytes === Infinity
-        ? await this.fetchData_(url, 'json', asset)
-        : await this.fetchJsonWithin_(url, asset, maxBytes);
+    const geojson = await this.fetchData_(url, 'json', asset, {maxBytes});
     if (geojson === null) {
       return null;
     }
@@ -1977,10 +1996,12 @@ class STACLayer extends LayerGroup {
   /**
    * Loads the style document of a style asset through the request options of this layer.
    * @param {Asset} asset The style asset.
+   * @param {number} [maxBytes] The maximum size of the document, larger documents
+   * reject with an error named `SizeLimitError`.
    * @return {Promise<Object>} The style.
    * @private
    */
-  async loadStyle_(asset) {
+  async loadStyle_(asset, maxBytes = Infinity) {
     const styleUrl = asset.getAbsoluteUrl();
     if (!styleUrl) {
       throw new Error(`Style asset ${asset.getKey()} has no absolute URL`);
@@ -1989,14 +2010,31 @@ class STACLayer extends LayerGroup {
     let style = this.styles_.get(url);
     if (!style) {
       style = loadStyle(url, {
-        headers: this.getRequestHeadersFor_(url, asset),
-        signal: this.abortController_.signal,
+        request: async (u) => {
+          const body = await this.fetchData_(u, 'text', asset, {
+            maxBytes,
+            signal: this.abortController_.signal,
+          });
+          if (body === null) {
+            const error = new Error(`Style ${u} exceeds limits.bytes`);
+            throw Object.assign(error, {name: 'SizeLimitError'});
+          }
+          return body;
+        },
       });
       this.styles_.set(url, style);
       style.catch(() => this.styles_.delete(url));
     }
-    // Applying a style may change it
-    return structuredClone(await style);
+    try {
+      // Applying a style may change it
+      return structuredClone(await style);
+    } catch (error) {
+      if (error.name === 'SizeLimitError' && maxBytes === Infinity) {
+        // Loaded with a limit for another layer, load it again without the limit
+        return await this.loadStyle_(asset);
+      }
+      throw error;
+    }
   }
 
   /**
@@ -2055,16 +2093,17 @@ class STACLayer extends LayerGroup {
    * @param {Asset} asset The style asset.
    * @param {string} url The absolute URL of the data.
    * @param {string} type The type of the style source (`vector` or `geojson`).
+   * @param {number} [maxBytes] The maximum size of the style document, larger styles are skipped silently.
    * @return {Promise<{asset: Asset, glStyle: Object, source: string}|null>} The style and its source, or `null`.
    * @private
    */
-  async matchStyle_(asset, url, type) {
+  async matchStyle_(asset, url, type, maxBytes = Infinity) {
     try {
-      const glStyle = await this.loadStyle_(asset);
+      const glStyle = await this.loadStyle_(asset, maxBytes);
       const source = findSource(glStyle, asset.getAbsoluteUrl(), url, type);
       return source ? {asset, glStyle, source} : null;
     } catch (error) {
-      if (!this.disposed) {
+      if (!this.disposed && error.name !== 'SizeLimitError') {
         this.handleError_(error);
       }
       return null;
@@ -2137,7 +2176,7 @@ class STACLayer extends LayerGroup {
     if (automatic && this.applyStyles_) {
       const assets = this.getStyleAssets_(ref.getContext?.() || this.getData());
       for (const asset of assets) {
-        fallback = await this.matchStyle_(asset, url, type);
+        fallback = await this.matchStyle_(asset, url, type, this.limits_.bytes);
         if (fallback || this.disposed) {
           break;
         }
@@ -2449,7 +2488,7 @@ class STACLayer extends LayerGroup {
       link,
       kind: /** @type {'alone'} */ ('alone'),
       add: async () => {
-        const layers = await this.addLayerForLink(link);
+        const layers = await this.addLayerForLink_(link, true);
         return layers && layers.length > 0 ? layers : null;
       },
     }));
@@ -2858,18 +2897,22 @@ class STACLayer extends LayerGroup {
    * @param {string} url Base URL for the WMTS
    * @param {Link} link The web map link the request is made for.
    * @param {string} [encoding] The request encoding, either `kvp` (default) or `rest`.
-   * @return {Promise<Object|null>} Resolves with the WMTS Capabilities object
+   * @param {number} [maxBytes] The maximum size of the document.
+   * @return {Promise<Object|null>} Resolves with the WMTS Capabilities object,
+   * `null` if it can't be loaded or exceeds `maxBytes`.
    * @private
    */
-  async getWmtsCapabilities_(url, link, encoding = 'kvp') {
+  async getWmtsCapabilities_(url, link, encoding = 'kvp', maxBytes = Infinity) {
     try {
       const urlObj = new URL(url);
       if (encoding !== 'rest') {
         urlObj.searchParams.set('service', 'wmts');
         urlObj.searchParams.set('request', 'GetCapabilities');
       }
-      const response = await this.fetchData_(urlObj.toString(), 'text', link);
-      return new WMTSCapabilities().read(response);
+      const response = await this.fetchData_(urlObj.toString(), 'text', link, {
+        maxBytes,
+      });
+      return response === null ? null : new WMTSCapabilities().read(response);
     } catch (_) {
       return null;
     }

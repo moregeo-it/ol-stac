@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Option `limits` for the limits of loading and displaying data: `pixels` (replaces `maxDisplayPixels`) and `bytes`
+  (the size of GeoJSON assets, TileJSON manifests and WMTS capabilities that are chosen automatically, and of
+  style assets that are applied automatically)
 - GeoJSON assets can be chosen for the default visualization if they are within `limits.bytes`
 
 ### Changed
