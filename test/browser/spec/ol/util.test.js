@@ -1,5 +1,6 @@
 import create from 'stac-js';
 import {
+  getDefaultGeoFile,
   getGeoTiffSourceInfoFromAsset,
   getGeoTiffStyleFromAsset,
   getGeoZarrSourceOptionsFromAsset,
@@ -1333,6 +1334,164 @@ describe('ol/util', function () {
           [0, 100],
         ]),
       );
+    });
+  });
+
+  describe('getDefaultGeoFile', function () {
+    const cog = 'image/tiff; application=geotiff; profile=cloud-optimized';
+    const geotiff = 'image/tiff; application=geotiff';
+    const woz = 'application/vnd.zarr; version=3; profile=multiscales';
+
+    function getItem(assets) {
+      return create(
+        {
+          stac_version: '1.1.0',
+          type: 'Feature',
+          id: 'test',
+          geometry: null,
+          properties: {datetime: '2026-01-01T00:00:00Z'},
+          links: [],
+          assets,
+        },
+        false,
+      );
+    }
+
+    const key = (asset) => (asset ? asset.getKey() : null);
+
+    it('prefers the assets with the higher roles', function () {
+      const item = getItem({
+        udm: {href: 'https://example.com/udm.tif', type: cog},
+        analytic: {
+          href: 'https://example.com/analytic.tif',
+          type: cog,
+          roles: ['data'],
+        },
+        visual: {
+          href: 'https://example.com/visual.tif',
+          type: cog,
+          roles: ['visual'],
+        },
+      });
+      expect(key(getDefaultGeoFile(item, 'geotiff'))).to.equal('visual');
+    });
+
+    it('treats asset keys like roles', function () {
+      const item = getItem({
+        analytic: {
+          href: 'https://example.com/analytic.tif',
+          type: cog,
+          roles: ['data'],
+        },
+        overview: {href: 'https://example.com/overview.tif', type: cog},
+      });
+      expect(key(getDefaultGeoFile(item, 'geotiff'))).to.equal('overview');
+    });
+
+    it('prefers assets with RGB bands', function () {
+      const item = getItem({
+        gray: {
+          href: 'https://example.com/gray.tif',
+          type: cog,
+          roles: ['data'],
+        },
+        rgb: {
+          href: 'https://example.com/rgb.tif',
+          type: cog,
+          roles: ['data'],
+          bands: rgbBands,
+        },
+      });
+      expect(key(getDefaultGeoFile(item, 'geotiff'))).to.equal('rgb');
+    });
+
+    it('prefers optimized files unless only those are allowed', function () {
+      const item = getItem({
+        overview: {
+          href: 'https://example.com/overview.tif',
+          type: geotiff,
+          roles: ['overview'],
+        },
+        data: {
+          href: 'https://example.com/data.tif',
+          type: cog,
+          roles: ['data'],
+        },
+      });
+      // Both score 3, the first one wins
+      expect(key(getDefaultGeoFile(item, 'geotiff'))).to.equal('overview');
+      expect(key(getDefaultGeoFile(item, 'geotiff', true, true))).to.equal(
+        'data',
+      );
+    });
+
+    it('uses only assets that are accessible via HTTP(S) or their alternates', function () {
+      const item = getItem({
+        s3: {href: 's3://bucket/s3.tif', type: cog, roles: ['overview']},
+        data: {
+          href: 'https://example.com/data.tif',
+          type: cog,
+          roles: ['data'],
+        },
+      });
+      expect(key(getDefaultGeoFile(item, 'geotiff'))).to.equal('data');
+      expect(key(getDefaultGeoFile(item, 'geotiff', false))).to.equal('s3');
+
+      const alternate = getItem({
+        s3: {
+          href: 's3://bucket/s3.tif',
+          type: cog,
+          title: 'S3',
+          roles: ['overview'],
+          alternate: {https: {href: 'https://example.com/s3.tif'}},
+        },
+        data: {
+          href: 'https://example.com/data.tif',
+          type: cog,
+          roles: ['data'],
+        },
+      });
+      const asset = getDefaultGeoFile(alternate, 'geotiff');
+      expect(asset.getAbsoluteUrl()).to.equal('https://example.com/s3.tif');
+      expect(asset.type).to.equal(cog);
+      expect(asset.title).to.equal('S3');
+      expect(asset.getContext()).to.equal(alternate.getAsset('s3'));
+    });
+
+    it('chooses GeoZarr files', function () {
+      const item = getItem({
+        plain: {
+          href: 'https://example.com/plain.zarr',
+          type: 'application/vnd.zarr',
+          roles: ['visual'],
+        },
+        multiscales: {
+          href: 'https://example.com/multiscales.zarr',
+          type: woz,
+          roles: ['data'],
+        },
+      });
+      expect(key(getDefaultGeoFile(item, 'geozarr'))).to.equal('multiscales');
+      const plain = getItem({
+        plain: {
+          href: 'https://example.com/plain.zarr',
+          type: 'application/vnd.zarr',
+        },
+      });
+      expect(key(getDefaultGeoFile(plain, 'geozarr'))).to.equal('plain');
+      expect(getDefaultGeoFile(plain, 'geozarr', true, true)).to.equal(null);
+    });
+
+    it('returns null without suitable assets or for unknown types', function () {
+      const item = getItem({
+        thumbnail: {
+          href: 'https://example.com/thumbnail.png',
+          type: 'image/png',
+          roles: ['thumbnail'],
+        },
+      });
+      expect(getDefaultGeoFile(item, 'geotiff')).to.equal(null);
+      expect(getDefaultGeoFile(item, 'invalid')).to.equal(null);
     });
   });
 });
