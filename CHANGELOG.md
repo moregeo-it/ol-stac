@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and tries the next one if one can't be shown
 - Raster data in the default visualization is shown together with the best vector data on top
 - Web map links are sorted by type: PMTiles, TileJSON, XYZ, WMTS, WMS
+- `httpRequestFn` is only used for STAC documents. GeoJSON and style assets, TileJSON manifests and WMTS capabilities
+  are requested with the Fetch API and the `getRequestHeaders` and `getRequestUrl` options, like other data
 
 ### Deprecated
 

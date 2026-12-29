@@ -2458,16 +2458,58 @@ describe('ol/layer/STAC', function () {
       expect(await show(GEOJSON, {limits: {bytes: 1000}})).to.equal(0);
     });
 
-    it('needs file:size with a custom httpRequestFn', async function () {
+    it('checks the size also with a custom httpRequestFn', async function () {
+      fetchStub = vi
+        .spyOn(window, 'fetch')
+        .mockImplementation(() =>
+          Promise.resolve(
+            new Response(FEATURES, {headers: {'Content-Length': '1000000'}}),
+          ),
+        );
       const httpRequestFn = vi.fn(() => Promise.resolve(JSON.parse(FEATURES)));
-      expect(await show(GEOJSON, {httpRequestFn})).to.equal(0);
-      expect(httpRequestFn).not.toHaveBeenCalledWith(
-        GEOJSON.href,
-        'json',
-        expect.anything(),
+      expect(
+        await show(GEOJSON, {httpRequestFn, limits: {bytes: 1000}}),
+      ).to.equal(0);
+      expect(await show(GEOJSON, {httpRequestFn})).to.equal(1);
+      expect(httpRequestFn).not.toHaveBeenCalled();
+    });
+
+    it('requests data and web map services with fetch, also with a custom httpRequestFn', async function () {
+      const tileJsonLink = {
+        rel: 'tilejson',
+        href: 'https://example.com/tiles.json',
+        type: 'application/json',
+      };
+      fetchStub = vi.spyOn(window, 'fetch').mockImplementation((url) =>
+        Promise.resolve(
+          new Response(
+            String(url).endsWith('tiles.json')
+              ? JSON.stringify({
+                  tilejson: '3.0.0',
+                  tiles: ['https://example.com/{z}/{x}/{y}.png'],
+                })
+              : FEATURES,
+          ),
+        ),
       );
-      const sized = Object.assign({'file:size': 100}, GEOJSON);
-      expect(await show(sized, {httpRequestFn})).to.equal(1);
+      const httpRequestFn = vi.fn(() => Promise.resolve({}));
+      const group = new STAC({
+        data: createItem({geojson: GEOJSON}, [tileJsonLink]),
+        dataSources: ['geojson', tileJsonLink],
+        httpRequestFn,
+        getRequestHeaders: () => AUTH_HEADERS,
+      });
+      group.on('error', () => {});
+      await waitFor(() => fetchStub.mock.calls.length === 2);
+      const requests = fetchStub.mock.calls.map(([url, init]) => [
+        String(url),
+        init.headers,
+      ]);
+      expect(requests).to.have.deep.members([
+        [GEOJSON.href, AUTH_HEADERS],
+        [tileJsonLink.href, AUTH_HEADERS],
+      ]);
+      expect(httpRequestFn).not.toHaveBeenCalled();
     });
 
     it('applies no limit to requested GeoJSON assets', async function () {

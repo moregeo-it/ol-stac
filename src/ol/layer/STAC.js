@@ -120,7 +120,7 @@ import LayerType from './type.js';
  * and `useTileLayerAsFallback` are set). Set to `Infinity` to display assets of any size.
  * @property {number} [bytes=20971520] The maximum number of bytes of a GeoJSON asset that is chosen for the default
  * visualization, from `file:size` or the `Content-Length` of the response (the download is aborted once it exceeds
- * the limit). With a custom `httpRequestFn`, only GeoJSON assets with `file:size` are chosen.
+ * the limit).
  */
 
 /**
@@ -228,7 +228,10 @@ import LayerType from './type.js';
  * @property {Object<string, *>} [properties] Arbitrary observable properties. Can be accessed with `#get()` and `#set()`. `stac` and `bounds` are reserved and may be overridden.
  * @property {boolean} [disableMigration=false] Disable the migration of the STAC object to the latest version.
  * Only enable this if you are sure that the STAC object is already in the latest version.
- * @property {function(string,string):(*)} [httpRequestFn=null] Sets a custom function to make HTTP requests with.
+ * @property {function(string,string):(*)} [httpRequestFn=null] Sets a custom function to request STAC documents with:
+ * the STAC entity if it is loaded from `url` and the source Items of the label extension.
+ * Data and web map services (e.g. GeoJSON and style assets, TileJSON manifests, WMTS capabilities) are requested
+ * with the Fetch API, `getRequestHeaders` and `getRequestUrl` instead.
  * The first parameter is the URL to request and the output is a promise that resolves with the response body.
  * The second parameter is the return type, either `json` (default) or `text`.
  * The STAC Asset or Link the request is made for is passed as third parameter, if available.
@@ -238,9 +241,10 @@ import LayerType from './type.js';
  * is called with the STAC Asset or Link that is shown (if available) and the URL that is requested.
  * Use a function to restrict the headers to specific hosts, as tile server URLs and asset URLs
  * may point to hosts that should not receive the credentials.
- * The headers are attached to requests made by the default `httpRequestFn`, to GeoTIFF, GeoZarr
- * and PMTiles requests, and via image/tile load functions (through the Fetch API and object URLs)
- * to preview images and XYZ, TileJSON, WMS and WMTS tiles.
+ * The headers are attached to requests made by the default `httpRequestFn`, to the requests for GeoJSON
+ * and style assets, TileJSON manifests and WMTS capabilities, to GeoTIFF, GeoZarr and PMTiles requests,
+ * and via image/tile load functions (through the Fetch API and object URLs) to preview images and
+ * XYZ, TileJSON, WMS and WMTS tiles.
  * @property {function((Asset|Link|STACObject|null), string, boolean):(string|null)} [getRequestUrl=null]
  * Rewrites a URL before a request is made or a source is created, e.g. to append query
  * parameters for authentication (signed URLs, API keys). The function is called with the
@@ -674,7 +678,7 @@ class STACLayer extends LayerGroup {
   }
 
   /**
-   * Default function make HTTP requests with.
+   * Requests STAC documents, replaced by `httpRequestFn` if given.
    *
    * @param {string} url The URL to request and the output is a promise that resolves with the response body.
    * @param {string} responseType The return type, either `json` (default) or `text`.
@@ -682,6 +686,19 @@ class STACLayer extends LayerGroup {
    * @return {Promise<*>} The (parsed) response body.
    */
   async fetch_(url, responseType = 'json', ref = null) {
+    return await this.fetchData_(url, responseType, ref);
+  }
+
+  /**
+   * Requests data and web map service documents (e.g. GeoJSON, styles, TileJSON, WMTS capabilities)
+   * with the Fetch API, `getRequestHeaders` and `getRequestUrl`, also if `httpRequestFn` is given.
+   *
+   * @param {string} url The URL to request.
+   * @param {string} responseType The return type, either `json` (default) or `text`.
+   * @param {Asset|Link|STACObject|null} [ref] The STAC Asset or Link the request is made for, if available.
+   * @return {Promise<*>} The (parsed) response body.
+   */
+  async fetchData_(url, responseType = 'json', ref = null) {
     const headers = this.getRequestHeadersFor_(url, ref);
     const response = await fetch(url, headers ? {headers} : undefined);
     if (!response.ok) {
@@ -697,7 +714,7 @@ class STACLayer extends LayerGroup {
   }
 
   /**
-   * Requests JSON with the default fetch function, unless it exceeds the given size.
+   * Requests JSON with the Fetch API (see `fetchData_`), unless it exceeds the given size.
    * @param {string} url The URL to request.
    * @param {Asset|Link|STACObject|null} ref The STAC Asset or Link the request is made for.
    * @param {number} maxBytes The maximum size of the response body.
@@ -1182,7 +1199,7 @@ class STACLayer extends LayerGroup {
           // Load the manifest through the request function so that
           // credentials are attached
           try {
-            tileJSON = await this.fetch_(tjOptions.url, 'json', link);
+            tileJSON = await this.fetchData_(tjOptions.url, 'json', link);
           } catch (error) {
             this.handleError_(error);
             return;
@@ -1695,20 +1712,15 @@ class STACLayer extends LayerGroup {
   async getGeoJsonAssetLayerOptions_(asset, maxBytes = Infinity) {
     const url = this.getRequestUrlFor_(asset.getAbsoluteUrl(), asset);
     const size = asset.getMetadata('file:size');
-    let geojson;
-    if (maxBytes === Infinity || (typeof size === 'number' && size >= 0)) {
-      if (size > maxBytes) {
-        return null;
-      }
-      geojson = await this.fetch_(url, 'json', asset);
-    } else if (this.httpRequestFn_) {
-      // A custom request function doesn't tell the size before the download
+    if (typeof size === 'number' && size > maxBytes) {
       return null;
-    } else {
-      geojson = await this.fetchJsonWithin_(url, asset, maxBytes);
-      if (geojson === null) {
-        return null;
-      }
+    }
+    const geojson =
+      maxBytes === Infinity
+        ? await this.fetchData_(url, 'json', asset)
+        : await this.fetchJsonWithin_(url, asset, maxBytes);
+    if (geojson === null) {
+      return null;
     }
     const vectorOptions = this.getGeoJsonLayerOptions_(geojson);
     vectorOptions.source.setAttributions(this.getAttributionFor_(asset));
@@ -1976,12 +1988,10 @@ class STACLayer extends LayerGroup {
     const url = this.getRequestUrlFor_(styleUrl, asset);
     let style = this.styles_.get(url);
     if (!style) {
-      style = this.httpRequestFn_
-        ? loadStyle(url, {request: (u) => this.fetch_(u, 'text', asset)})
-        : loadStyle(url, {
-            headers: this.getRequestHeadersFor_(url, asset),
-            signal: this.abortController_.signal,
-          });
+      style = loadStyle(url, {
+        headers: this.getRequestHeadersFor_(url, asset),
+        signal: this.abortController_.signal,
+      });
       this.styles_.set(url, style);
       style.catch(() => this.styles_.delete(url));
     }
@@ -2858,7 +2868,7 @@ class STACLayer extends LayerGroup {
         urlObj.searchParams.set('service', 'wmts');
         urlObj.searchParams.set('request', 'GetCapabilities');
       }
-      const response = await this.fetch_(urlObj.toString(), 'text', link);
+      const response = await this.fetchData_(urlObj.toString(), 'text', link);
       return new WMTSCapabilities().read(response);
     } catch (_) {
       return null;
