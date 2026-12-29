@@ -699,7 +699,7 @@ class STACLayer extends LayerGroup {
    * @param {string} url The URL to request.
    * @param {string} responseType The return type, either `json` (default) or `text`.
    * @param {Asset|Link|STACObject|null} [ref] The STAC Asset or Link the request is made for, if available.
-   * @param {{maxBytes: (number|undefined), signal: (AbortSignal|undefined)}} [options] `maxBytes` is the
+   * @param {{maxBytes?: number, signal?: AbortSignal}} [options] `maxBytes` is the
    * maximum size of the response body, checked through the `Content-Length` and while it is downloaded.
    * `signal` aborts the request.
    * @return {Promise<*>} The (parsed) response body, `null` if it exceeds `maxBytes`.
