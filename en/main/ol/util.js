@@ -8,6 +8,7 @@ import Fill from 'ol/style/Fill.js';
 import Stroke from 'ol/style/Stroke.js';
 import Style from 'ol/style/Style.js';
 import { VERSION } from 'ol/util.js';
+import { cogMediaTypes, geotiffMediaTypes, wozMediaTypes, zarrMediaTypes, } from 'stac-js/src/mediatypes.js';
 import { URI, isObject } from 'stac-js/src/utils.js';
 /**
  * @typedef {import('ol/colorlike.js').ColorLike} ColorLike
@@ -1562,5 +1563,68 @@ function getRenderedBandCount(asset, selected) {
     return selected.length > 0
         ? selected.length
         : Math.max(asset.getBands().length, 1);
+}
+/**
+ * The media types of the files that `getDefaultGeoFile` chooses from, and of those that are
+ * optimized for visualization (e.g. COG), by file type.
+ * @type {Map<string, {mediaTypes: Array<string>, optimized: Array<string>}>}
+ */
+const geoFileTypes = new Map([
+    ['geotiff', { mediaTypes: geotiffMediaTypes, optimized: cogMediaTypes }],
+    ['geozarr', { mediaTypes: zarrMediaTypes, optimized: wozMediaTypes }],
+]);
+/**
+ * The scores of the roles (and asset keys), see `getDefaultGeoFile`.
+ * @type {Object<string, number>}
+ */
+const roleScores = { data: 1, visual: 2, thumbnail: 2, overview: 3 };
+/**
+ * Returns the asset of a file type to visualize by default: the one with the highest score,
+ * the first one in the STAC entity if several have it. The score is the sum of:
+ * - the highest score of the roles (and keys) of the asset:
+ *   `overview` +3, `visual` and `thumbnail` +2, `data` +1
+ * - +2 if the media type is optimized for visualization (e.g. COG), unless `optimizedOnly` is set
+ * - +1 if the asset has RGB bands
+ *
+ * If an asset doesn't fulfill `httpOnly` or `optimizedOnly`, its first alternate asset that does
+ * is used instead (merged with the metadata of the asset, see `Asset.getAlternates`).
+ * @param {STAC} stac The STAC entity.
+ * @param {string} type The file type: `geotiff` or `geozarr`.
+ * @param {boolean} [httpOnly] Only assets that can be accessed via HTTP(S).
+ * @param {boolean} [optimizedOnly] Only files that are optimized for visualization.
+ * @return {Asset|null} The asset, `null` if there's none.
+ * @api
+ */
+export function getDefaultGeoFile(stac, type, httpOnly = true, optimizedOnly = false) {
+    const fileType = geoFileTypes.get(type);
+    if (!fileType) {
+        return null;
+    }
+    const isUsable = (asset) => (!httpOnly || asset.isHTTP) &&
+        (!optimizedOnly || asset.isType(fileType.optimized));
+    let best = null;
+    let bestScore = -Infinity;
+    for (const original of stac.getAssetsByTypes(fileType.mediaTypes)) {
+        // see https://github.com/radiantearth/stac-browser/issues/910
+        const asset = isUsable(original)
+            ? original
+            : original.getAlternates(true).find(isUsable);
+        if (!asset) {
+            continue;
+        }
+        const roles = Object.keys(roleScores).filter((role) => asset.hasRole(role, true));
+        let score = Math.max(0, ...roles.map((role) => roleScores[role]));
+        if (!optimizedOnly && asset.isType(fileType.optimized)) {
+            score += 2;
+        }
+        if (asset.findVisualBands()) {
+            score += 1;
+        }
+        if (score > bestScore) {
+            best = asset;
+            bestScore = score;
+        }
+    }
+    return best;
 }
 //# sourceMappingURL=util.js.map

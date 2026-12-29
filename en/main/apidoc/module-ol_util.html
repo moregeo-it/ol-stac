@@ -92,6 +92,7 @@
             <li data-name="getboundsstyle"><a href="module-ol_util.html#.getBoundsStyle">getBoundsStyle</a>
             <li data-name="getclassificationclasses"><a href="module-ol_util.html#.getClassificationClasses">getClassificationClasses</a>
             <li data-name="getclassificationstyle"><a href="module-ol_util.html#.getClassificationStyle">getClassificationStyle</a>
+            <li data-name="getdefaultgeofile"><a href="module-ol_util.html#.getDefaultGeoFile">getDefaultGeoFile</a>
             <li data-name="getdisplaypixels"><a href="module-ol_util.html#.getDisplayPixels">getDisplayPixels</a>
             <li data-name="getgeotiffstylefromasset"><a href="module-ol_util.html#.getGeoTiffStyleFromAsset">getGeoTiffStyleFromAsset</a>
             <li data-name="getgeozarrsourceoptionsfromasset"><a href="module-ol_util.html#.getGeoZarrSourceOptionsFromAsset">getGeoZarrSourceOptionsFromAsset</a>
@@ -312,7 +313,7 @@
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js">util.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L645">line 645</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L651">line 651</a>
         </div>
         
     </div>
@@ -476,7 +477,7 @@ the coarsest available resolution requires excessive tile loads.</p>
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js">util.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L482">line 482</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L488">line 488</a>
         </div>
         
     </div>
@@ -640,7 +641,7 @@ The adapted style for the footprint.
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js">util.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L1565">line 1565</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L1571">line 1571</a>
         </div>
         
     </div>
@@ -804,7 +805,7 @@ The classification classes, or null
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js">util.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L1605">line 1605</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L1611">line 1611</a>
         </div>
         
     </div>
@@ -984,6 +985,228 @@ A WebGL tile layer style object, or null
 <dt class="">
     
     <div class="nameContainer">
+        <div class="anchor" id=".getDefaultGeoFile">
+        </div>
+        <h4 class="name">
+            getDefaultGeoFile<span class="signature">(stac, type, <span class="optional">httpOnly</span>, <span class="optional">optimizedOnly</span>)</span><span class="fa fa-arrow-circle-right"></span><span class="type-signature returnType">{<a href="module-ol_util.html#~Asset">Asset</a> | null}</span>
+            
+            
+
+        </h4>
+        
+        <div class="tag-source">
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js">util.js</a>,
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L1797">line 1797</a>
+        </div>
+        
+    </div>
+    
+    
+</dt>
+<dd class="">
+
+
+    
+    <pre class="prettyprint source"><code>import {getDefaultGeoFile} from 'ol/util';</code></pre>
+
+
+    
+    <div class="description">
+        <p>Returns the asset of a file type to visualize by default: the one with the highest score,
+the first one in the STAC entity if several have it. The score is the sum of:</p>
+<ul>
+<li>the highest score of the roles (and keys) of the asset:
+<code>overview</code> +3, <code>visual</code> and <code>thumbnail</code> +2, <code>data</code> +1</li>
+<li>+2 if the media type is optimized for visualization (e.g. COG), unless <code>optimizedOnly</code> is set</li>
+<li>+1 if the asset has RGB bands</li>
+</ul>
+<p>If an asset doesn't fulfill <code>httpOnly</code> or <code>optimizedOnly</code>, its first alternate asset that does
+is used instead (merged with the metadata of the asset, see <code>Asset.getAlternates</code>).</p>
+    </div>
+    
+
+    
+
+    
+
+    
+    
+        
+
+<table class="params">
+    <thead>
+	<tr>
+		
+		<th>Name</th>
+		
+
+		<th>Type</th>
+
+		<th class="last">Description</th>
+	</tr>
+	</thead>
+
+	<tbody>
+	
+
+        <tr class="">
+            
+                <td class="name"><code>stac</code></td>
+            
+
+            
+            <td class="type">
+            
+                
+<span class="param-type"><a href="module-ol_util.html#~STAC">STAC</a></span>
+
+
+                
+            
+            </td>
+
+            
+
+            <td  class="description last">
+                
+                <p>The STAC entity.</p></td>
+        </tr>
+
+	
+
+        <tr class="">
+            
+                <td class="name"><code>type</code></td>
+            
+
+            
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+                
+            
+            </td>
+
+            
+
+            <td  class="description last">
+                
+                <p>The file type: <code>geotiff</code> or <code>geozarr</code>.</p></td>
+        </tr>
+
+	
+
+        <tr class="">
+            
+                <td class="name"><code>httpOnly</code></td>
+            
+
+            
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+ | undefined
+                
+            
+            </td>
+
+            
+
+            <td  class="description last">
+                
+                <p>Only assets that can be accessed via HTTP(S).</p></td>
+        </tr>
+
+	
+
+        <tr class="">
+            
+                <td class="name"><code>optimizedOnly</code></td>
+            
+
+            
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+ | undefined
+                
+            
+            </td>
+
+            
+
+            <td  class="description last">
+                
+                <p>Only files that are optimized for visualization.</p></td>
+        </tr>
+
+	
+	</tbody>
+</table>
+    
+    
+
+    
+<dl class="details">
+    
+        
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+</dl>
+
+
+    
+
+    
+
+    
+
+    
+
+    
+    
+    
+
+
+<h5>Returns:</h5>
+The asset, <code>null</code> if there's none.
+<br />
+
+    
+
+    
+</dd>
+
+        
+            
+            
+<dt class="">
+    
+    <div class="nameContainer">
         <div class="anchor" id=".getDisplayPixels">
         </div>
         <h4 class="name">
@@ -995,7 +1218,7 @@ A WebGL tile layer style object, or null
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js">util.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L606">line 606</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L612">line 612</a>
         </div>
         
     </div>
@@ -1135,7 +1358,7 @@ The number of pixels, or <code>Infinity</code> if unknown.
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js">util.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L1673">line 1673</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L1679">line 1679</a>
         </div>
         
     </div>
@@ -1343,7 +1566,7 @@ A WebGL tile layer style object, or null
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js">util.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L505">line 505</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L511">line 511</a>
         </div>
         
     </div>
@@ -1512,7 +1735,7 @@ The GeoZarr source options
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js">util.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L1039">line 1039</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L1045">line 1045</a>
         </div>
         
     </div>
@@ -1716,7 +1939,7 @@ A WebGLTileLayer style, or <code>null</code> if the metadata provides none.
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js">util.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L662">line 662</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L668">line 668</a>
         </div>
         
     </div>
@@ -1857,7 +2080,7 @@ The render object, or <code>null</code>.
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js">util.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L178">line 178</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L184">line 184</a>
         </div>
         
     </div>
@@ -2070,7 +2293,7 @@ A list of STAC objects
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js">util.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L128">line 128</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L134">line 134</a>
         </div>
         
     </div>
@@ -2283,7 +2506,7 @@ The style for visualization.
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js">util.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L1486">line 1486</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L1492">line 1492</a>
         </div>
         
     </div>
@@ -2482,7 +2705,7 @@ An array of links.
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js">util.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L1725">line 1725</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L1731">line 1731</a>
         </div>
         
     </div>
@@ -2650,7 +2873,7 @@ values between two classes don't belong to any class.</p>
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js">util.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L57">line 57</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L63">line 63</a>
         </div>
         
     </div>
@@ -2794,7 +3017,7 @@ The continuous 2D bounding box.
         
         <div class="tag-source">
             <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js">util.js</a>,
-            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L87">line 87</a>
+            <a href="https://github.com/moregeo-it/ol-stac/blob/v1.10.0/src/ol/util.js#L93">line 93</a>
         </div>
         
     </div>

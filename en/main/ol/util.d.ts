@@ -248,6 +248,24 @@ export function getGeoTiffStyleFromAsset(asset: any, sourceInfo: import("ol/sour
  */
 export function isClassifiedGeoTiff(asset: any, sourceInfo: import("ol/source/GeoTIFF.js").SourceInfo): boolean;
 /**
+ * Returns the asset of a file type to visualize by default: the one with the highest score,
+ * the first one in the STAC entity if several have it. The score is the sum of:
+ * - the highest score of the roles (and keys) of the asset:
+ *   `overview` +3, `visual` and `thumbnail` +2, `data` +1
+ * - +2 if the media type is optimized for visualization (e.g. COG), unless `optimizedOnly` is set
+ * - +1 if the asset has RGB bands
+ *
+ * If an asset doesn't fulfill `httpOnly` or `optimizedOnly`, its first alternate asset that does
+ * is used instead (merged with the metadata of the asset, see `Asset.getAlternates`).
+ * @param {STAC} stac The STAC entity.
+ * @param {string} type The file type: `geotiff` or `geozarr`.
+ * @param {boolean} [httpOnly] Only assets that can be accessed via HTTP(S).
+ * @param {boolean} [optimizedOnly] Only files that are optimized for visualization.
+ * @return {Asset|null} The asset, `null` if there's none.
+ * @api
+ */
+export function getDefaultGeoFile(stac: STAC, type: string, httpOnly?: boolean, optimizedOnly?: boolean): Asset | null;
+/**
  * @typedef {import('ol/colorlike.js').ColorLike} ColorLike
  */
 /**

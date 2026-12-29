@@ -31,7 +31,7 @@ import { createImageLoadFunction, createTileLoadFunction, createVectorTileLoadFu
 import { applyStyle, findSource, getDrawnSources, getSourceUrl, isSameUrl, loadStyle, mapboxStyleMediaType, } from '../mapboxStyle.js';
 import { getProjection } from '../proj.js';
 import SourceType from '../source/type.js';
-import { LABEL_EXTENSION, defaultBoundsStyle, defaultCollectionStyle, exceedsDisplayLimit, getBoundsStyle, getDisplayPixels, getGeoTiffSourceInfoFromAsset, getGeoTiffStyleFromAsset, getGeoZarrSourceOptionsFromAsset, getGeoZarrStyleFromAsset, getSpecificWebMapUrl, getWebMapLinks, isClassifiedGeoTiff, isScalar, olVersionAtLeast, toContinuousBBox, toOlExtent, } from '../util.js';
+import { LABEL_EXTENSION, defaultBoundsStyle, defaultCollectionStyle, exceedsDisplayLimit, getBoundsStyle, getDefaultGeoFile, getDisplayPixels, getGeoTiffSourceInfoFromAsset, getGeoTiffStyleFromAsset, getGeoZarrSourceOptionsFromAsset, getGeoZarrStyleFromAsset, getSpecificWebMapUrl, getWebMapLinks, isClassifiedGeoTiff, isScalar, olVersionAtLeast, toContinuousBBox, toOlExtent, } from '../util.js';
 import LayerType from './type.js';
 /**
  * @typedef {import("ol/extent.js").Extent} Extent
@@ -2016,13 +2016,13 @@ class STACLayer extends LayerGroup {
                 let layer;
                 if (this.displayOverview_ && !layer) {
                     // Find a GeoTiff asset that we can visualize
-                    const geotiff = data.getDefaultGeoFile('geotiff', true, !this.displayGeoTiffByDefault_);
+                    const geotiff = getDefaultGeoFile(data, 'geotiff', true, !this.displayGeoTiffByDefault_);
                     if (geotiff) {
                         layer = await this.addGeoTiff_(geotiff, true);
                     }
                 }
                 if (this.displayOverview_ && !layer) {
-                    const geozarr = data.getDefaultGeoFile('geozarr', true, false);
+                    const geozarr = getDefaultGeoFile(data, 'geozarr', true, false);
                     if (geozarr) {
                         layer = await this.addGeoZarr_(geozarr, true);
                     }
