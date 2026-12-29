@@ -1,6 +1,7 @@
 import create from 'stac-js';
 import {
   getDefaultGeoFile,
+  getGeoFiles,
   getGeoTiffSourceInfoFromAsset,
   getGeoTiffStyleFromAsset,
   getGeoZarrSourceOptionsFromAsset,
@@ -1502,6 +1503,31 @@ describe('ol/util', function () {
       });
       expect(key(getDefaultGeoFile(plain, 'geozarr'))).to.equal('plain');
       expect(getDefaultGeoFile(plain, 'geozarr', true, true)).to.equal(null);
+    });
+
+    it('ranks several file types together', function () {
+      const item = getItem({
+        geojson: {
+          href: 'https://example.com/data.geojson',
+          type: 'application/geo+json',
+          roles: ['data'],
+        },
+        tiff: {href: 'https://example.com/data.tif', type: geotiff},
+        zarr: {href: 'https://example.com/data.zarr', type: woz},
+      });
+      const files = getGeoFiles(item, ['geotiff', 'geozarr', 'geojson']);
+      expect(files.map(({asset, type}) => [asset.getKey(), type])).to.eql([
+        ['zarr', 'geozarr'],
+        ['geojson', 'geojson'],
+        ['tiff', 'geotiff'],
+      ]);
+      // Only Web-Optimized Zarr is optimized here
+      expect(
+        getGeoFiles(item, ['geotiff', 'geozarr', 'geojson'], true, true).map(
+          ({asset}) => asset.getKey(),
+        ),
+      ).to.eql(['zarr']);
+      expect(key(getDefaultGeoFile(item, 'geojson'))).to.equal('geojson');
     });
 
     it('returns null without suitable assets or for unknown types', function () {

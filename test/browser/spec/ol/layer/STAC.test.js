@@ -2231,6 +2231,395 @@ describe('ol/layer/STAC', function () {
     });
   });
 
+  describe('default visualization', function () {
+    const COG = {
+      href: 'https://example.com/cog.tif',
+      type: 'image/tiff; application=geotiff; profile=cloud-optimized',
+      roles: ['data'],
+    };
+    const TIFF = {
+      href: 'https://example.com/plain.tif',
+      type: 'image/tiff; application=geotiff',
+      roles: ['data'],
+    };
+    const WOZ = {
+      href: 'https://example.com/store.zarr',
+      type: 'application/vnd.zarr; version=3; profile=multiscales',
+      roles: ['overview'],
+    };
+    const GEOJSON = {
+      href: 'https://example.com/data.geojson',
+      type: 'application/geo+json',
+      roles: ['data'],
+    };
+    const PMTILES = {
+      rel: 'pmtiles',
+      href: 'https://example.com/tiles.pmtiles',
+      type: 'application/vnd.pmtiles',
+    };
+    const XYZ = {
+      rel: 'xyz',
+      href: 'https://example.com/{z}/{x}/{y}.png',
+      type: 'image/png',
+    };
+
+    let spies = [];
+    let calls;
+    let failing;
+    let throwing;
+
+    /**
+     * Replaces a method that adds a layer: it records the call and adds a layer,
+     * unless the data source is in `failing`. For data sources in `throwing`, it
+     * adds the layer and rejects then.
+     * @param {string} name The method name.
+     * @param {boolean} [list] Whether the method resolves with a list of layers.
+     */
+    function mock(name, list = false) {
+      spies.push(
+        vi
+          .spyOn(STAC.prototype, /** @type {*} */ (name))
+          .mockImplementation(async function (ref) {
+            const key = ref.isLink ? ref.rel : ref.getKey();
+            calls.push(key);
+            if (failing.includes(key)) {
+              return list ? [] : undefined;
+            }
+            const layer = new VectorLayer();
+            this.addLayer_(layer, ref);
+            if (throwing.includes(key)) {
+              throw new Error(`${key} failed`);
+            }
+            return list ? [layer] : layer;
+          }),
+      );
+    }
+
+    beforeEach(function () {
+      calls = [];
+      failing = [];
+      throwing = [];
+      mock('addLayerForLink_', true);
+      mock('addGeoTiff_');
+      mock('addGeoZarr_');
+      mock('addGeoJson_');
+      mock('addPreviewImage_');
+    });
+
+    afterEach(function () {
+      spies.forEach((spy) => spy.mockRestore());
+      spies = [];
+    });
+
+    /**
+     * @param {Object} assets The assets.
+     * @param {Array<Object>} [links] The links.
+     * @param {Object} [options] The options.
+     * @return {Promise<Array<string>>} The data sources that are shown, bottom first.
+     */
+    async function show(assets, links = [], options = {}) {
+      calls = [];
+      const group = new STAC(
+        Object.assign(
+          {
+            data: createItem(assets, links),
+            dataSources: [],
+            displayWebMapLink: true,
+          },
+          options,
+        ),
+      );
+      group.on('error', () => {});
+      // Wait for the initial update, which shows no data
+      await group.initialLayers_;
+      await group.setDataSources(null);
+      return group
+        .getLayersArray()
+        .map((layer) => layer.get('stac'))
+        .filter((stac) => stac?.isAsset || stac?.isLink)
+        .map((stac) => (stac.isLink ? stac.rel : stac.getKey()));
+    }
+
+    it('chooses PMTiles, optimized files, web map links and other data in this order', async function () {
+      const assets = {geojson: GEOJSON, cog: COG};
+      const links = [XYZ, PMTILES];
+      expect(await show(assets, links)).to.deep.equal(['pmtiles']);
+
+      failing = ['pmtiles'];
+      expect(await show(assets, links)).to.deep.equal(['cog', 'geojson']);
+
+      failing = ['pmtiles', 'cog'];
+      expect(await show(assets, links)).to.deep.equal(['xyz']);
+
+      failing = ['pmtiles', 'cog', 'xyz'];
+      expect(await show(assets, links)).to.deep.equal(['geojson']);
+    });
+
+    it('reports failing candidates and tries the next ones', async function () {
+      const errors = vi.spyOn(STAC.prototype, 'handleError_');
+      spies.push(errors);
+      errors.mockImplementation(() => {});
+      throwing = ['pmtiles', 'geojson'];
+      expect(await show({cog: COG, geojson: GEOJSON}, [PMTILES])).to.deep.equal(
+        ['cog'],
+      );
+      expect(calls).to.deep.equal(['pmtiles', 'cog', 'geojson']);
+      expect(errors.mock.calls.map(([error]) => error.message)).to.deep.equal([
+        'pmtiles failed',
+        'geojson failed',
+      ]);
+    });
+
+    it('ranks optimized GeoTIFF and Zarr assets together', async function () {
+      expect(await show({cog: COG, woz: WOZ})).to.deep.equal(['woz']);
+    });
+
+    it('shows web map links alone', async function () {
+      expect(await show({geojson: GEOJSON}, [XYZ])).to.deep.equal(['xyz']);
+    });
+
+    it('shows the raster data below the vector data', async function () {
+      const assets = {
+        tiff: TIFF,
+        geojson: Object.assign({}, GEOJSON, {roles: ['visual']}),
+      };
+      expect(
+        await show(assets, [], {displayGeoTiffByDefault: true}),
+      ).to.deep.equal(['tiff', 'geojson']);
+      expect(calls).to.deep.equal(['geojson', 'tiff']);
+    });
+
+    it('skips other data if displayOverview is disabled', async function () {
+      expect(
+        await show({cog: COG, geojson: GEOJSON}, [XYZ], {
+          displayOverview: false,
+        }),
+      ).to.deep.equal(['xyz']);
+    });
+
+    it('shows a preview only if nothing else can be shown', async function () {
+      const assets = {cog: COG, thumbnail: THUMBNAIL_ASSET};
+      expect(await show(assets, [], {displayPreview: true})).to.deep.equal([
+        'cog',
+      ]);
+      failing = ['cog'];
+      expect(await show(assets, [], {displayPreview: true})).to.deep.equal([
+        'thumbnail',
+      ]);
+    });
+  });
+
+  describe('GeoJSON size limit', function () {
+    let fetchStub;
+
+    afterEach(function () {
+      fetchStub?.mockRestore();
+      fetchStub = null;
+    });
+
+    const FEATURES = JSON.stringify({type: 'FeatureCollection', features: []});
+
+    const GEOJSON = {
+      href: 'https://example.com/data.geojson',
+      type: 'application/geo+json',
+    };
+
+    /**
+     * @param {Object} asset The GeoJSON asset.
+     * @param {Object} [options] The options.
+     * @return {Promise<number>} The number of asset layers shown by default.
+     */
+    async function show(asset, options = {}) {
+      const group = new STAC(
+        Object.assign(
+          {data: createItem({geojson: asset}), dataSources: []},
+          options,
+        ),
+      );
+      group.on('error', () => {});
+      // Wait for the initial update, which shows no data
+      await group.initialLayers_;
+      await group.setDataSources(null);
+      return group
+        .getLayersArray()
+        .filter((layer) => layer.get('stac')?.isAsset).length;
+    }
+
+    it('uses file:size', async function () {
+      fetchStub = vi
+        .spyOn(window, 'fetch')
+        .mockImplementation(() => Promise.resolve(new Response(FEATURES)));
+      const big = Object.assign({'file:size': 1000}, GEOJSON);
+      expect(await show(big, {limits: {bytes: 999}})).to.equal(0);
+      expect(fetchStub).not.toHaveBeenCalled();
+      expect(await show(big, {limits: {bytes: 1000}})).to.equal(1);
+    });
+
+    it('aborts downloads that exceed the limit', async function () {
+      const signals = [];
+      fetchStub = vi.spyOn(window, 'fetch').mockImplementation((url, init) => {
+        signals.push(init.signal);
+        return Promise.resolve(new Response(FEATURES));
+      });
+      const length = new TextEncoder().encode(FEATURES).byteLength;
+      expect(await show(GEOJSON, {limits: {bytes: length - 1}})).to.equal(0);
+      expect(signals[0].aborted).to.equal(true);
+      expect(await show(GEOJSON, {limits: {bytes: length}})).to.equal(1);
+    });
+
+    it('checks the Content-Length before the download', async function () {
+      fetchStub = vi
+        .spyOn(window, 'fetch')
+        .mockImplementation(() =>
+          Promise.resolve(
+            new Response(FEATURES, {headers: {'Content-Length': '1000000'}}),
+          ),
+        );
+      // The body itself is within the limit
+      expect(await show(GEOJSON, {limits: {bytes: 1000}})).to.equal(0);
+    });
+
+    it('checks the size also with a custom httpRequestFn', async function () {
+      fetchStub = vi
+        .spyOn(window, 'fetch')
+        .mockImplementation(() =>
+          Promise.resolve(
+            new Response(FEATURES, {headers: {'Content-Length': '1000000'}}),
+          ),
+        );
+      const httpRequestFn = vi.fn(() => Promise.resolve(JSON.parse(FEATURES)));
+      expect(
+        await show(GEOJSON, {httpRequestFn, limits: {bytes: 1000}}),
+      ).to.equal(0);
+      expect(await show(GEOJSON, {httpRequestFn})).to.equal(1);
+      expect(httpRequestFn).not.toHaveBeenCalled();
+    });
+
+    it('requests data and web map services with fetch, also with a custom httpRequestFn', async function () {
+      const tileJsonLink = {
+        rel: 'tilejson',
+        href: 'https://example.com/tiles.json',
+        type: 'application/json',
+      };
+      fetchStub = vi.spyOn(window, 'fetch').mockImplementation((url) =>
+        Promise.resolve(
+          new Response(
+            String(url).endsWith('tiles.json')
+              ? JSON.stringify({
+                  tilejson: '3.0.0',
+                  tiles: ['https://example.com/{z}/{x}/{y}.png'],
+                })
+              : FEATURES,
+          ),
+        ),
+      );
+      const httpRequestFn = vi.fn(() => Promise.resolve({}));
+      const group = new STAC({
+        data: createItem({geojson: GEOJSON}, [tileJsonLink]),
+        dataSources: ['geojson', tileJsonLink],
+        httpRequestFn,
+        getRequestHeaders: () => AUTH_HEADERS,
+      });
+      group.on('error', () => {});
+      await waitFor(() => fetchStub.mock.calls.length === 2);
+      const requests = fetchStub.mock.calls.map(([url, init]) => [
+        String(url),
+        init.headers,
+      ]);
+      expect(requests).to.have.deep.members([
+        [GEOJSON.href, AUTH_HEADERS],
+        [tileJsonLink.href, AUTH_HEADERS],
+      ]);
+      expect(httpRequestFn).not.toHaveBeenCalled();
+    });
+
+    it('applies no limit to requested GeoJSON assets', async function () {
+      fetchStub = vi
+        .spyOn(window, 'fetch')
+        .mockImplementation(() => Promise.resolve(new Response(FEATURES)));
+      const group = new STAC({
+        data: createItem({geojson: GEOJSON}),
+        dataSources: ['geojson'],
+        limits: {bytes: 1},
+      });
+      await waitFor(
+        () =>
+          group.getLayersArray().filter((layer) => layer.get('stac')?.isAsset)
+            .length === 1,
+      );
+    });
+  });
+
+  describe('limits', function () {
+    it('merges the given limits with the defaults', function () {
+      const group = new STAC({data: createItem(), limits: {bytes: 5}});
+      expect(group.limits_).to.deep.equal({
+        pixels: 16 * 1024 * 1024,
+        bytes: 5,
+      });
+    });
+
+    it('supports the deprecated maxDisplayPixels option', function () {
+      expect(
+        new STAC({data: createItem(), maxDisplayPixels: 10}).limits_.pixels,
+      ).to.equal(10);
+      expect(
+        new STAC({
+          data: createItem(),
+          maxDisplayPixels: 10,
+          limits: {pixels: 20},
+        }).limits_.pixels,
+      ).to.equal(20);
+    });
+
+    it('ignores undefined and null limits', function () {
+      expect(
+        new STAC({data: createItem(), limits: {pixels: null, bytes: undefined}})
+          .limits_,
+      ).to.deep.equal({pixels: 16 * 1024 * 1024, bytes: 20 * 1024 * 1024});
+    });
+
+    it('keeps the limits of the parent for undefined and null limits of the children', async function () {
+      const group = new STAC({
+        data: createCollection(),
+        children: [createItem()],
+        limits: {pixels: 100, bytes: 5},
+        childrenOptions: {limits: {pixels: undefined, bytes: null}},
+      });
+      await waitFor(() =>
+        group
+          .getLayers()
+          .getArray()
+          .some((layer) => layer instanceof STAC),
+      );
+      const child = group
+        .getLayers()
+        .getArray()
+        .find((layer) => layer instanceof STAC);
+      expect(child.limits_).to.deep.equal({pixels: 100, bytes: 5});
+    });
+
+    it('passes the limits to the children', async function () {
+      const group = new STAC({
+        data: createCollection(),
+        children: [createItem()],
+        limits: {bytes: 5},
+        childrenOptions: {maxDisplayPixels: 10},
+      });
+      await waitFor(() =>
+        group
+          .getLayers()
+          .getArray()
+          .some((layer) => layer instanceof STAC),
+      );
+      const child = group
+        .getLayers()
+        .getArray()
+        .find((layer) => layer instanceof STAC);
+      expect(child.limits_).to.deep.equal({pixels: 10, bytes: 5});
+    });
+  });
+
   describe('display limit', function () {
     let fetchStub;
     let map;
@@ -2450,6 +2839,81 @@ describe('ol/layer/STAC', function () {
       const [layer] = await getVectorTileLayers(group);
       expect(layer.getStyle()).not.to.equal(createDefaultStyle);
       expect(layer.get('mapbox-layers')).to.eql(['fill']);
+    });
+
+    it('skips automatic styles that exceed limits.bytes silently', async function () {
+      const group = new STAC({
+        data: createStyledCollection(),
+        url: COLLECTION_URL,
+        displayWebMapLink: true,
+        limits: {bytes: 10},
+      });
+      const errors = collectErrors(group);
+      const [layer] = await getVectorTileLayers(group);
+      await group.updateLayers();
+      expect(layer.get('mapbox-layers')).to.equal(undefined);
+      expect(errors).to.eql([]);
+    });
+
+    it('applies requested styles regardless of limits.bytes', async function () {
+      const collection = createStyledCollection();
+      const group = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        dataSources: ['style', collection.links.at(-1)],
+        limits: {bytes: 10},
+      });
+      const [layer] = await getStyledLayers(group);
+      expect(layer.get('stacStyle')).to.equal(
+        group.getData().getAsset('style'),
+      );
+    });
+
+    it('skips TileJSON links of the default visualization that exceed limits.bytes', async function () {
+      const link = {
+        rel: 'tilejson',
+        href: TILEJSON_URL,
+        type: 'application/json',
+      };
+      const collection = createCollection();
+      collection.links.push(link);
+      const automatic = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        displayWebMapLink: true,
+        limits: {bytes: 10},
+      });
+      await automatic.initialLayers_;
+      expect(
+        automatic.getLayersArray().filter((l) => l.get('stac')?.isLink),
+      ).to.have.length(0);
+      const requested = new STAC({
+        data: collection,
+        url: COLLECTION_URL,
+        dataSources: [link],
+        limits: {bytes: 10},
+      });
+      await requested.initialLayers_;
+      expect(
+        requested.getLayersArray().filter((l) => l.get('stac')?.isLink),
+      ).to.have.length(1);
+    });
+
+    it('skips WMTS capabilities that exceed the limit', async function () {
+      const capabilities =
+        '<Capabilities xmlns="http://www.opengis.net/wmts/1.0" version="1.0.0"></Capabilities>';
+      fetchStub.mockImplementation(() =>
+        Promise.resolve(new Response(capabilities, {status: 200})),
+      );
+      const link = {rel: 'wmts', href: 'https://example.com/wmts'};
+      const group = new STAC({data: createCollection()});
+      const url = 'https://example.com/wmts/WMTSCapabilities.xml';
+      expect(await group.getWmtsCapabilities_(url, link, 'rest', 10)).to.equal(
+        null,
+      );
+      expect(await group.getWmtsCapabilities_(url, link, 'rest')).not.to.equal(
+        null,
+      );
     });
 
     it('tries the style with the role default first', async function () {

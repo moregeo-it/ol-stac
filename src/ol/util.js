@@ -11,6 +11,7 @@ import Style from 'ol/style/Style.js';
 import {VERSION} from 'ol/util.js';
 import {
   cogMediaTypes,
+  geojsonMediaType,
   geotiffMediaTypes,
   wozMediaTypes,
   zarrMediaTypes,
@@ -1480,6 +1481,7 @@ export function getSpecificWebMapUrl(link) {
  * Returns all potential web map links for the given STAC entity,
  * based on the given value for `displayWebMapLink`.
  * See the STACLayer option of the same name for details.
+ * Unless given explicitly, the links are sorted by type: PMTiles, TileJSON, XYZ, WMTS, WMS.
  * If `httpOnly` is enabled, links that are not accessible via HTTP(S)
  * (e.g. `s3://`) are excluded, unless they are provided explicitly
  * through `displayWebMapLink`.
@@ -1502,7 +1504,7 @@ export function getWebMapLinks(
     return [];
   }
 
-  let types = ['xyz', 'tilejson', 'pmtiles', 'wmts', 'wms']; // This also defines the priority
+  let types = ['pmtiles', 'tilejson', 'xyz', 'wmts', 'wms']; // This also defines the priority
   if (typeof displayWebMapLink === 'string') {
     types = [displayWebMapLink];
   }
@@ -1769,6 +1771,7 @@ function getRenderedBandCount(asset, selected) {
 const geoFileTypes = new Map([
   ['geotiff', {mediaTypes: geotiffMediaTypes, optimized: cogMediaTypes}],
   ['geozarr', {mediaTypes: zarrMediaTypes, optimized: wozMediaTypes}],
+  ['geojson', {mediaTypes: [geojsonMediaType], optimized: []}],
 ]);
 
 /**
@@ -1778,38 +1781,40 @@ const geoFileTypes = new Map([
 const roleScores = {data: 1, visual: 2, thumbnail: 2, overview: 3};
 
 /**
- * Returns the asset of a file type to visualize by default: the one with the highest score,
- * the first one in the STAC entity if several have it. The score is the sum of:
- * - the highest score of the roles (and keys) of the asset:
- *   `overview` +3, `visual` and `thumbnail` +2, `data` +1
- * - +2 if the media type is optimized for visualization (e.g. COG), unless `optimizedOnly` is set
- * - +1 if the asset has RGB bands
- *
- * If an asset doesn't fulfill `httpOnly` or `optimizedOnly`, its first alternate asset that does
- * is used instead (merged with the metadata of the asset, see `Asset.getAlternates`).
+ * @typedef {Object} GeoFile
+ * @property {Asset} asset The asset.
+ * @property {string} type The file type, e.g. `geotiff`.
+ */
+
+/**
+ * Returns the assets of the given file types that can be visualized, best first,
+ * see `getDefaultGeoFile` for the order.
  * @param {STAC} stac The STAC entity.
- * @param {string} type The file type: `geotiff` or `geozarr`.
+ * @param {string|Array<string>} types The file types: `geotiff`, `geozarr` or `geojson`.
  * @param {boolean} [httpOnly] Only assets that can be accessed via HTTP(S).
  * @param {boolean} [optimizedOnly] Only files that are optimized for visualization.
- * @return {Asset|null} The asset, `null` if there's none.
- * @api
+ * @return {Array<GeoFile>} The assets with their file types.
  */
-export function getDefaultGeoFile(
+export function getGeoFiles(
   stac,
-  type,
+  types,
   httpOnly = true,
   optimizedOnly = false,
 ) {
-  const fileType = geoFileTypes.get(type);
-  if (!fileType) {
-    return null;
-  }
-  const isUsable = (asset) =>
-    (!httpOnly || asset.isHTTP) &&
-    (!optimizedOnly || asset.isType(fileType.optimized));
-  let best = null;
-  let bestScore = -Infinity;
-  for (const original of stac.getAssetsByTypes(fileType.mediaTypes)) {
+  const fileTypes = (Array.isArray(types) ? types : [types])
+    .filter((type) => geoFileTypes.has(type))
+    .map((type) => ({type, ...geoFileTypes.get(type)}));
+  const scored = [];
+  for (const original of stac.getAssets()) {
+    const fileType = fileTypes.find(({mediaTypes}) =>
+      original.isType(mediaTypes),
+    );
+    if (!fileType) {
+      continue;
+    }
+    const isUsable = (asset) =>
+      (!httpOnly || asset.isHTTP) &&
+      (!optimizedOnly || asset.isType(fileType.optimized));
     // see https://github.com/radiantearth/stac-browser/issues/910
     const asset = isUsable(original)
       ? original
@@ -1827,10 +1832,36 @@ export function getDefaultGeoFile(
     if (asset.findVisualBands()) {
       score += 1;
     }
-    if (score > bestScore) {
-      best = asset;
-      bestScore = score;
-    }
+    scored.push({asset, type: fileType.type, score});
   }
-  return best;
+  // The sort is stable, so the first asset wins a tie
+  return scored
+    .sort((a, b) => b.score - a.score)
+    .map(({asset, type}) => ({asset, type}));
+}
+
+/**
+ * Returns the asset to visualize by default: the one with the highest score,
+ * the first one in the STAC entity if several have it. The score is the sum of:
+ * - the highest score of the roles (and keys) of the asset:
+ *   `overview` +3, `visual` and `thumbnail` +2, `data` +1
+ * - +2 if the media type is optimized for visualization (e.g. COG), unless `optimizedOnly` is set
+ * - +1 if the asset has RGB bands
+ *
+ * If an asset doesn't fulfill `httpOnly` or `optimizedOnly`, its first alternate asset that does
+ * is used instead (merged with the metadata of the asset, see `Asset.getAlternates`).
+ * @param {STAC} stac The STAC entity.
+ * @param {string|Array<string>} type The file type(s): `geotiff`, `geozarr` or `geojson`.
+ * @param {boolean} [httpOnly] Only assets that can be accessed via HTTP(S).
+ * @param {boolean} [optimizedOnly] Only files that are optimized for visualization.
+ * @return {Asset|null} The asset, `null` if there's none.
+ * @api
+ */
+export function getDefaultGeoFile(
+  stac,
+  type,
+  httpOnly = true,
+  optimizedOnly = false,
+) {
+  return getGeoFiles(stac, type, httpOnly, optimizedOnly)[0]?.asset || null;
 }
