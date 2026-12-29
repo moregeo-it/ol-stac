@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Option `limits` for the limits of loading and displaying data: `pixels` (replaces `maxDisplayPixels`) and `bytes`
+- GeoJSON assets can be chosen for the default visualization if they are within `limits.bytes`
+
+### Changed
+
+- The default visualization prefers PMTiles web map links, then COG and Web-Optimized Zarr assets (ranked together),
+  then other web map links, then other data (GeoJSON, Zarr that declares what to render, GeoTiffs),
+  and tries the next one if one can't be shown
+- Raster data in the default visualization is shown together with the best vector data on top
+- Web map links are sorted by type: PMTiles, TileJSON, XYZ, WMTS, WMS
+
+### Deprecated
+
+- Option `maxDisplayPixels`, use `limits.pixels` instead
+
 ## [1.10.0] - 2026-12-27
 
 ### Added

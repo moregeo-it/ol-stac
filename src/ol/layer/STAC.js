@@ -50,12 +50,13 @@ import {getProjection} from '../proj.js';
 import SourceType from '../source/type.js';
 import {
   LABEL_EXTENSION,
+  MAX_DEFAULT_DISPLAY_PIXELS,
   defaultBoundsStyle,
   defaultCollectionStyle,
   exceedsDisplayLimit,
   getBoundsStyle,
-  getDefaultGeoFile,
   getDisplayPixels,
+  getGeoFiles,
   getGeoTiffSourceInfoFromAsset,
   getGeoTiffStyleFromAsset,
   getGeoZarrSourceOptionsFromAsset,
@@ -110,6 +111,19 @@ import LayerType from './type.js';
  */
 
 /**
+ * @typedef {Object} Limits
+ * @property {number} [pixels=16777216] The maximum number of pixels the coarsest resolution level
+ * of a GeoTIFF or Zarr asset may have to be displayed client-side, as displaying the full extent of an asset
+ * loads every tile of that level. Files without (sufficient) overviews can easily exceed this limit.
+ * Larger assets are not chosen for the default visualization, and selecting one explicitly through `dataSources`
+ * reports an error through the `error` event (or renders through the tile server if `buildTileUrlTemplate`
+ * and `useTileLayerAsFallback` are set). Set to `Infinity` to display assets of any size.
+ * @property {number} [bytes=20971520] The maximum number of bytes of a GeoJSON asset that is chosen for the default
+ * visualization, from `file:size` or the `Content-Length` of the response (the download is aborted once it exceeds
+ * the limit). With a custom `httpRequestFn`, only GeoJSON assets with `file:size` are chosen.
+ */
+
+/**
  * @typedef {Object} Options
  * @property {string} [url] The STAC URL. Any of `url` and `data` must be provided.
  * Can also be used as url for data, if it is absolute and doesn't contain a self link.
@@ -122,7 +136,7 @@ import LayerType from './type.js';
  * @property {Options} [childrenOptions={}] The the given children, apply the given options.
  * By default, the children inherit the following options from this layer: `crossOrigin`, `collectionStyle` (as `boundsStyle`),
  * `displayGeoTiffByDefault`, `displayOverview`, `displayPreview`, `displayFootprint`, `useTileLayerAsFallback`,
- * `buildTileUrlTemplate`, `maxDisplayPixels`, `applyStyles`, `styleWebfonts`, `getSourceOptions`, `getLayerOptions`,
+ * `buildTileUrlTemplate`, `limits`, `applyStyles`, `styleWebfonts`, `getSourceOptions`, `getLayerOptions`,
  * `getRequestHeaders`, `getRequestUrl` and `httpRequestFn`.
  * @property {Array<string|Asset|Link|Object>|null} [dataSources=null] The assets and web map links to be rendered.
  * This can be an array of Asset objects, Link objects, or strings corresponding to asset keys.
@@ -152,21 +166,19 @@ import LayerType from './type.js';
  * i.e. assets with any of the roles `thumbnail`, `overview`, or a link with relation type `preview`.
  * The previews are usually not covering the full extents and as such may be placed incorrectly on the map.
  * For performance reasons, it is recommended to enable this option if you pass in STAC API Items instead of `displayOverview`.
- * @property {boolean} [displayOverview=true] Allow to display COGs, Zarr and, if `displayGeoTiffByDefault` is enabled, GeoTiffs,
- * usually an asset with role `overview` or `visual`.
+ * @property {boolean} [displayOverview=true] Allow to display COGs, Zarr, GeoJSON and, if `displayGeoTiffByDefault`
+ * is enabled, GeoTiffs, usually an asset with role `overview` or `visual`.
  * Zarr assets other than Web-Optimized Zarr are only displayed if the STAC metadata declares what to render
- * (see the datacube extension) and the store is within the `maxDisplayPixels` limit.
- * @property {number} [maxDisplayPixels=16777216] The maximum number of pixels the coarsest resolution level
- * of a GeoTIFF or Zarr asset may have to be displayed client-side, as displaying the full extent of an asset
- * loads every tile of that level. Files without (sufficient) overviews can easily exceed this limit.
- * Larger assets are not chosen for the default visualization, and selecting one explicitly through `dataSources`
- * reports an error through the `error` event (or renders through the tile server if `buildTileUrlTemplate`
- * and `useTileLayerAsFallback` are set). Set to `Infinity` to display assets of any size.
+ * (see the datacube extension) and the store is within `limits.pixels`.
+ * GeoJSON assets are only displayed if they are within `limits.bytes`.
+ * @property {Limits} [limits] The limits for loading and displaying data, see `Limits`.
+ * Only the given limits change, the others keep their defaults.
+ * @property {number} [maxDisplayPixels] Deprecated, use `limits.pixels` instead.
  * @property {string|boolean|Array<Link|string>} [displayWebMapLink=false] Allow to display a layer
  * based on the information provided through the web map links extension.
  * If an array of links or link ids (property `id` in a Link Object) is provided, all corresponding layers will be shown.
  * If set to true or to a specific type of web map link (`pmtiles`, `tilejson`, `wms`, `wmts`, `xyz`),
- * it lets this library choose a web map link to show, but only if no other data is shown.
+ * it lets this library choose a web map link for the default visualization (see `STACLayer`).
  * To disable the functionality set this to `false`.
  * @property {boolean} [applyStyles=true] Applies Mapbox/MapLibre GL style assets (`application/vnd.mapbox.style+json`)
  * to the PMTiles and TileJSON web map links and GeoJSON assets that are shown, if a style source references
@@ -259,6 +271,17 @@ function isVectorTileJSON(tileJSON) {
  * @classdesc
  * Renders STAC entities such as STAC Items, Collections, Catalogs or lists of them as returned by APIs.
  * Catalogs have no spatial extent, so only their web map links and children can be shown.
+ *
+ * Without `dataSources`, a default visualization is chosen. The first of the following that can be shown is used:
+ * 1. PMTiles web map links (if `displayWebMapLink` allows them)
+ * 2. COG and Web-Optimized Zarr assets (if `displayOverview` is enabled), ranked together (see `getDefaultGeoFile`)
+ * 3. Other web map links: TileJSON, XYZ, WMTS, WMS
+ * 4. Other data (if `displayOverview` is enabled): GeoJSON within `limits.bytes`, Zarr that declares what to render
+ *    and, if `displayGeoTiffByDefault` is enabled, GeoTiffs, ranked together
+ * 5. A preview image (if `displayPreview` is enabled)
+ *
+ * If the chosen data is a raster (GeoTIFF, Zarr), the best vector data (GeoJSON) is shown on top of it, and the other
+ * way round. Web map links are shown alone. Vector labels of the label extension are shown instead of all of this.
  * The layers created by this LayerGroup all have a 'stac' value that can be retrieved using `layer.get('stac')`.
  * Layers that are drawn with a style asset also have a 'stacStyle' value with the style asset,
  * and a 'stacDefaultStyle' value with the style asset that is applied if no style is requested
@@ -386,10 +409,18 @@ class STACLayer extends LayerGroup {
     this.displayWebMapLink_ = options.displayWebMapLink || false;
 
     /**
-     * @type {number|undefined}
+     * @type {Required<Limits>}
      * @private
      */
-    this.maxDisplayPixels_ = options.maxDisplayPixels;
+    this.limits_ = {
+      pixels: options.maxDisplayPixels ?? MAX_DEFAULT_DISPLAY_PIXELS,
+      bytes: 20 * 1024 * 1024,
+    };
+    for (const [key, value] of Object.entries(options.limits || {})) {
+      if (value !== undefined) {
+        this.limits_[key] = value;
+      }
+    }
 
     /**
      * @type {function((Asset|Link)):Promise<string|null>|string|null}
@@ -666,6 +697,56 @@ class STACLayer extends LayerGroup {
   }
 
   /**
+   * Requests JSON with the default fetch function, unless it exceeds the given size.
+   * @param {string} url The URL to request.
+   * @param {Asset|Link|STACObject|null} ref The STAC Asset or Link the request is made for.
+   * @param {number} maxBytes The maximum size of the response body.
+   * @return {Promise<*>} The parsed response body, `null` if it exceeds `maxBytes`.
+   * @private
+   */
+  async fetchJsonWithin_(url, ref, maxBytes) {
+    const headers = this.getRequestHeadersFor_(url, ref);
+    const controller = new AbortController();
+    const response = await fetch(url, {
+      headers: headers || undefined,
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw new Error(`Unexpected response from ${url}: ${response.status}`);
+    }
+    const length = Number(response.headers.get('Content-Length'));
+    if (length > maxBytes) {
+      controller.abort();
+      return null;
+    }
+    if (!response.body) {
+      return await response.json();
+    }
+    const reader = response.body.getReader();
+    const chunks = [];
+    let total = 0;
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) {
+        break;
+      }
+      total += value.byteLength;
+      if (total > maxBytes) {
+        controller.abort();
+        return null;
+      }
+      chunks.push(value);
+    }
+    const body = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      body.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return JSON.parse(new TextDecoder().decode(body));
+  }
+
+  /**
    * Returns the vector layer that visualizes the bounds / footprint.
    * @return {VectorLayer|null} The vector layer for the bounds
    * @api
@@ -850,7 +931,6 @@ class STACLayer extends LayerGroup {
         displayFootprint: this.displayFootprint_,
         useTileLayerAsFallback: this.useTileLayerAsFallback_,
         buildTileUrlTemplate: this.buildTileUrlTemplate_,
-        maxDisplayPixels: this.maxDisplayPixels_,
         applyStyles: this.applyStyles_,
         styleWebfonts: this.styleWebfonts_,
         getSourceOptions: this.getSourceOptions_,
@@ -859,7 +939,18 @@ class STACLayer extends LayerGroup {
         getRequestUrl: this.getRequestUrl_,
         httpRequestFn: this.httpRequestFn_,
       };
-      const subgroup = new STACLayer(Object.assign(defaultOptions, options));
+      const limits = Object.assign(
+        {},
+        this.limits_,
+        // The deprecated option of the children takes precedence over the inherited limit
+        options.maxDisplayPixels !== undefined
+          ? {pixels: options.maxDisplayPixels}
+          : {},
+        options.limits,
+      );
+      const subgroup = new STACLayer(
+        Object.assign(defaultOptions, options, {limits}),
+      );
       // If no data is given, but items are provided, then we don't get a map from the
       // footprint layer so we need to get it from this new STAC Layer so that extent
       // calculations etc. work.
@@ -1558,12 +1649,20 @@ class STACLayer extends LayerGroup {
 
   /**
    * @param {Asset} [asset] A STAC Asset
+   * @param {boolean} [autoDisplay] Whether the asset was chosen automatically: skip it
+   * silently if it exceeds `limits.bytes` or its size can't be checked.
    * @return {Promise<Layer|undefined>} Resolves with a Layer or undefined when complete.
    * @private
    */
-  async addGeoJson_(asset) {
+  async addGeoJson_(asset, autoDisplay = false) {
     try {
-      const vectorOptions = await this.getGeoJsonAssetLayerOptions_(asset);
+      const vectorOptions = await this.getGeoJsonAssetLayerOptions_(
+        asset,
+        autoDisplay ? this.limits_.bytes : Infinity,
+      );
+      if (!vectorOptions) {
+        return;
+      }
       // getLayerOptions may change the options in place
       const defaultStyle = vectorOptions.style;
       const layerOptions = await this.updateLayerOptions_(
@@ -1588,15 +1687,29 @@ class STACLayer extends LayerGroup {
   /**
    * Loads a GeoJSON asset and creates the options for a vector layer.
    * @param {Asset} asset The GeoJSON asset.
-   * @return {Promise<import("ol/layer/Vector.js").Options>} The vector layer options.
+   * @param {number} [maxBytes] The maximum size of the file.
+   * @return {Promise<import("ol/layer/Vector.js").Options|null>} The vector layer options,
+   * `null` if the file exceeds `maxBytes` or its size can't be checked.
    * @private
    */
-  async getGeoJsonAssetLayerOptions_(asset) {
-    const geojson = await this.fetch_(
-      this.getRequestUrlFor_(asset.getAbsoluteUrl(), asset),
-      'json',
-      asset,
-    );
+  async getGeoJsonAssetLayerOptions_(asset, maxBytes = Infinity) {
+    const url = this.getRequestUrlFor_(asset.getAbsoluteUrl(), asset);
+    const size = asset.getMetadata('file:size');
+    let geojson;
+    if (maxBytes === Infinity || (typeof size === 'number' && size >= 0)) {
+      if (size > maxBytes) {
+        return null;
+      }
+      geojson = await this.fetch_(url, 'json', asset);
+    } else if (this.httpRequestFn_) {
+      // A custom request function doesn't tell the size before the download
+      return null;
+    } else {
+      geojson = await this.fetchJsonWithin_(url, asset, maxBytes);
+      if (geojson === null) {
+        return null;
+      }
+    }
     const vectorOptions = this.getGeoJsonLayerOptions_(geojson);
     vectorOptions.source.setAttributions(this.getAttributionFor_(asset));
     return vectorOptions;
@@ -1692,7 +1805,7 @@ class STACLayer extends LayerGroup {
   }
 
   /**
-   * Checks the `maxDisplayPixels` limit for the given source.
+   * Checks `limits.pixels` for the given source.
    * Returns `true` when the layer must not be added: automatically chosen
    * assets are limited silently, for explicitly requested assets an error
    * is thrown so that callers can fall back or report it.
@@ -1703,7 +1816,7 @@ class STACLayer extends LayerGroup {
    * @private
    */
   checkDisplayLimit_(source, asset, autoDisplay) {
-    if (!exceedsDisplayLimit(source, this.maxDisplayPixels_)) {
+    if (!exceedsDisplayLimit(source, this.limits_.pixels)) {
       return false;
     }
     if (!autoDisplay) {
@@ -1711,7 +1824,7 @@ class STACLayer extends LayerGroup {
       const error = new Error(
         `Asset ${asset.getKey()} is too large to display safely` +
           ` (~${megapixels} megapixels at the coarsest resolution);` +
-          ` set the maxDisplayPixels option to display it anyway`,
+          ` set limits.pixels to display it anyway`,
       );
       // The name allows applications to detect the error without matching the message,
       // the asset to find out which data source was rejected
@@ -2305,44 +2418,109 @@ class STACLayer extends LayerGroup {
           }
           return;
         }
-        let layer;
-        if (this.displayOverview_ && !layer) {
-          // Find a GeoTiff asset that we can visualize
-          const geotiff = getDefaultGeoFile(
-            data,
-            'geotiff',
-            true,
-            !this.displayGeoTiffByDefault_,
-          );
-          if (geotiff) {
-            layer = await this.addGeoTiff_(geotiff, true);
-          }
-        }
-        if (this.displayOverview_ && !layer) {
-          const geozarr = getDefaultGeoFile(data, 'geozarr', true, false);
-          if (geozarr) {
-            layer = await this.addGeoZarr_(geozarr, true);
-          }
-        }
-        // Show web map links if available
-        const links = this.getWebMapLinks();
-        if (!layer && links.length > 0) {
-          layer = await this.addLayerForLink(links[0]);
-        }
-        // If no other layer is available, try to visualize the default thumbnail
-        if (this.displayPreview_ && !layer) {
-          // This may return Links or Assets
-          const thumbnails = data.getThumbnails(true, 'overview');
-          if (thumbnails.length > 0) {
-            await this.addPreviewImage_(thumbnails[0]);
-          }
-        }
+        await this.addDefaultVisualization_(data);
       }
     }
     if (emit) {
       this.dispatch_('layersready');
     }
     this.flushIfEmpty_();
+  }
+
+  /**
+   * Returns the candidates for the default visualization, best first (see `STACLayer`).
+   * @param {STAC} data The STAC entity.
+   * @return {Array<{kind: ('raster'|'vector'|'alone'), add: function():Promise<Array<Layer>|null>}>} The candidates:
+   * `add` adds the layers and resolves with them, or with `null` if the candidate can't be shown.
+   * @private
+   */
+  getDefaultCandidates_(data) {
+    const links = this.getWebMapLinks().map((link) => ({
+      link,
+      kind: /** @type {'alone'} */ ('alone'),
+      add: async () => {
+        const layers = await this.addLayerForLink(link);
+        return layers && layers.length > 0 ? layers : null;
+      },
+    }));
+    const forAsset = ({asset, type}) => ({
+      kind: /** @type {'raster'|'vector'} */ (
+        type === 'geojson' ? 'vector' : 'raster'
+      ),
+      add: async () => {
+        let layer;
+        if (type === 'geotiff') {
+          layer = await this.addGeoTiff_(asset, true);
+        } else if (type === 'geozarr') {
+          layer = await this.addGeoZarr_(asset, true);
+        } else {
+          layer = await this.addGeoJson_(asset, true);
+        }
+        return layer ? [layer] : null;
+      },
+    });
+    let optimized = [];
+    let others = [];
+    if (this.displayOverview_) {
+      optimized = getGeoFiles(data, ['geotiff', 'geozarr'], true, true);
+      const urls = optimized.map(({asset}) => asset.getAbsoluteUrl());
+      const types = ['geozarr', 'geojson'];
+      if (this.displayGeoTiffByDefault_) {
+        types.unshift('geotiff');
+      }
+      others = getGeoFiles(data, types, true, false).filter(
+        ({asset}) => !urls.includes(asset.getAbsoluteUrl()),
+      );
+    }
+    return [
+      ...links.filter(({link}) => link.rel === 'pmtiles'),
+      ...optimized.map(forAsset),
+      ...links.filter(({link}) => link.rel !== 'pmtiles'),
+      ...others.map(forAsset),
+    ];
+  }
+
+  /**
+   * Adds the default visualization (see `STACLayer`).
+   * @param {STAC} data The STAC entity.
+   * @return {Promise} Resolves when complete.
+   * @private
+   */
+  async addDefaultVisualization_(data) {
+    const candidates = this.getDefaultCandidates_(data);
+    let chosen = null;
+    let layers = null;
+    for (const candidate of candidates) {
+      layers = await candidate.add();
+      if (layers) {
+        chosen = candidate;
+        break;
+      }
+    }
+    if (chosen && chosen.kind !== 'alone') {
+      // Rasters are shown below vector data
+      const kind = chosen.kind === 'raster' ? 'vector' : 'raster';
+      for (const candidate of candidates.filter((c) => c.kind === kind)) {
+        const added = await candidate.add();
+        if (added) {
+          const all = this.getLayers();
+          const index = all.getArray().indexOf(layers[0]);
+          if (kind === 'raster' && index >= 0) {
+            added.forEach((layer) => all.remove(layer));
+            added.forEach((layer, i) => all.insertAt(index + i, layer));
+          }
+          break;
+        }
+      }
+    }
+    // If no other layer is available, try to visualize the default thumbnail
+    if (!chosen && this.displayPreview_) {
+      // This may return Links or Assets
+      const thumbnails = data.getThumbnails(true, 'overview');
+      if (thumbnails.length > 0) {
+        await this.addPreviewImage_(thumbnails[0]);
+      }
+    }
   }
 
   /**

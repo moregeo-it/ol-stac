@@ -161,7 +161,7 @@ const presets = {
     // data than the layer loads by default. Select the asset explicitly and
     // raise the pixel limit to display it anyway.
     dataSources: ['data'],
-    maxDisplayPixels: Infinity,
+    limits: {pixels: Infinity},
     data: zarrCollection(
       'thwaites-ice-velocity',
       'Antarctic ice velocity subset for Thwaites Glacier (Zarr v2, EPSG:3031).',
@@ -309,7 +309,7 @@ function updateLayer() {
     data: preset.data,
     dataSources: preset.dataSources,
     bands: preset.bands,
-    maxDisplayPixels: preset.maxDisplayPixels,
+    limits: preset.limits,
     defaultColormap: colormaps[colormapSelect.value],
     getSourceOptions: (type, options) => {
       if (preset.sourceOptions) {
