@@ -175,7 +175,8 @@ import LayerType from './type.js';
  * (see the datacube extension) and the store is within `limits.pixels`.
  * GeoJSON assets are only displayed if they are within `limits.bytes`.
  * @property {Limits} [limits] The limits for loading and displaying data, see `Limits`.
- * Only the given limits change, the others keep their defaults.
+ * Only the given limits change, the others (also `undefined` or `null` ones) keep their defaults,
+ * or for children the limits of the parent.
  * @property {number} [maxDisplayPixels] Deprecated, use `limits.pixels` instead.
  * @property {string|boolean|Array<Link|string>} [displayWebMapLink=false] Allow to display a layer
  * based on the information provided through the web map links extension.
@@ -259,6 +260,22 @@ import LayerType from './type.js';
  * placeholders are filled.
  * The third argument `isTemplate` is deprecated and always `false`.
  */
+
+/**
+ * Copies the given limits that are set (not `undefined` or `null`).
+ * @template {Limits} T
+ * @param {T} target The limits to change.
+ * @param {Limits} [limits] The limits to copy.
+ * @return {T} The target.
+ */
+function assignLimits(target, limits) {
+  for (const [key, value] of Object.entries(limits || {})) {
+    if (value !== undefined && value !== null) {
+      target[key] = value;
+    }
+  }
+  return target;
+}
 
 /**
  * Checks whether the given TileJSON manifest describes vector tiles,
@@ -419,15 +436,13 @@ class STACLayer extends LayerGroup {
      * @type {Required<Limits>}
      * @private
      */
-    this.limits_ = {
-      pixels: options.maxDisplayPixels ?? MAX_DEFAULT_DISPLAY_PIXELS,
-      bytes: 20 * 1024 * 1024,
-    };
-    for (const [key, value] of Object.entries(options.limits || {})) {
-      if (value !== undefined) {
-        this.limits_[key] = value;
-      }
-    }
+    this.limits_ = assignLimits(
+      {
+        pixels: options.maxDisplayPixels ?? MAX_DEFAULT_DISPLAY_PIXELS,
+        bytes: 20 * 1024 * 1024,
+      },
+      options.limits,
+    );
 
     /**
      * @type {function((Asset|Link)):Promise<string|null>|string|null}
@@ -957,13 +972,11 @@ class STACLayer extends LayerGroup {
         getRequestUrl: this.getRequestUrl_,
         httpRequestFn: this.httpRequestFn_,
       };
-      const limits = Object.assign(
-        {},
-        this.limits_,
-        // The deprecated option of the children takes precedence over the inherited limit
-        options.maxDisplayPixels !== undefined
-          ? {pixels: options.maxDisplayPixels}
-          : {},
+      // The deprecated option of the children takes precedence over the inherited limit
+      const limits = assignLimits(
+        assignLimits(Object.assign({}, this.limits_), {
+          pixels: options.maxDisplayPixels,
+        }),
         options.limits,
       );
       const subgroup = new STACLayer(
@@ -2479,13 +2492,13 @@ class STACLayer extends LayerGroup {
   /**
    * Returns the candidates for the default visualization, best first (see `STACLayer`).
    * @param {STAC} data The STAC entity.
-   * @return {Array<{kind: ('raster'|'vector'|'alone'), add: function():Promise<Array<Layer>|null>}>} The candidates:
-   * `add` adds the layers and resolves with them, or with `null` if the candidate can't be shown.
+   * @return {Array<{ref: (Asset|Link), kind: ('raster'|'vector'|'alone'), add: function():Promise<Array<Layer>|null>}>}
+   * The candidates: `add` adds the layers and resolves with them, or with `null` if the candidate can't be shown.
    * @private
    */
   getDefaultCandidates_(data) {
     const links = this.getWebMapLinks().map((link) => ({
-      link,
+      ref: link,
       kind: /** @type {'alone'} */ ('alone'),
       add: async () => {
         const layers = await this.addLayerForLink_(link, true);
@@ -2493,6 +2506,7 @@ class STACLayer extends LayerGroup {
       },
     }));
     const forAsset = ({asset, type}) => ({
+      ref: asset,
       kind: /** @type {'raster'|'vector'} */ (
         type === 'geojson' ? 'vector' : 'raster'
       ),
@@ -2522,9 +2536,9 @@ class STACLayer extends LayerGroup {
       );
     }
     return [
-      ...links.filter(({link}) => link.rel === 'pmtiles'),
+      ...links.filter(({ref}) => ref.rel === 'pmtiles'),
       ...optimized.map(forAsset),
-      ...links.filter(({link}) => link.rel !== 'pmtiles'),
+      ...links.filter(({ref}) => ref.rel !== 'pmtiles'),
       ...others.map(forAsset),
     ];
   }
@@ -2537,10 +2551,20 @@ class STACLayer extends LayerGroup {
    */
   async addDefaultVisualization_(data) {
     const candidates = this.getDefaultCandidates_(data);
+    // A failing candidate (e.g. a rejected getSourceOptions) doesn't stop the others
+    const add = async (candidate) => {
+      try {
+        return await candidate.add();
+      } catch (error) {
+        this.removeLayers_((layer) => layer.get('stac') === candidate.ref);
+        this.handleError_(error);
+        return null;
+      }
+    };
     let chosen = null;
     let layers = null;
     for (const candidate of candidates) {
-      layers = await candidate.add();
+      layers = await add(candidate);
       if (layers) {
         chosen = candidate;
         break;
@@ -2550,7 +2574,7 @@ class STACLayer extends LayerGroup {
       // Rasters are shown below vector data
       const kind = chosen.kind === 'raster' ? 'vector' : 'raster';
       for (const candidate of candidates.filter((c) => c.kind === kind)) {
-        const added = await candidate.add();
+        const added = await add(candidate);
         if (added) {
           const all = this.getLayers();
           const index = all.getArray().indexOf(layers[0]);

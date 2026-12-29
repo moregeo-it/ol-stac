@@ -2266,10 +2266,12 @@ describe('ol/layer/STAC', function () {
     let spies = [];
     let calls;
     let failing;
+    let throwing;
 
     /**
      * Replaces a method that adds a layer: it records the call and adds a layer,
-     * unless the data source is in `failing`.
+     * unless the data source is in `failing`. For data sources in `throwing`, it
+     * adds the layer and rejects then.
      * @param {string} name The method name.
      * @param {boolean} [list] Whether the method resolves with a list of layers.
      */
@@ -2285,6 +2287,9 @@ describe('ol/layer/STAC', function () {
             }
             const layer = new VectorLayer();
             this.addLayer_(layer, ref);
+            if (throwing.includes(key)) {
+              throw new Error(`${key} failed`);
+            }
             return list ? [layer] : layer;
           }),
       );
@@ -2293,6 +2298,7 @@ describe('ol/layer/STAC', function () {
     beforeEach(function () {
       calls = [];
       failing = [];
+      throwing = [];
       mock('addLayerForLink_', true);
       mock('addGeoTiff_');
       mock('addGeoZarr_');
@@ -2347,6 +2353,21 @@ describe('ol/layer/STAC', function () {
 
       failing = ['pmtiles', 'cog', 'xyz'];
       expect(await show(assets, links)).to.deep.equal(['geojson']);
+    });
+
+    it('reports failing candidates and tries the next ones', async function () {
+      const errors = vi.spyOn(STAC.prototype, 'handleError_');
+      spies.push(errors);
+      errors.mockImplementation(() => {});
+      throwing = ['pmtiles', 'geojson'];
+      expect(await show({cog: COG, geojson: GEOJSON}, [PMTILES])).to.deep.equal(
+        ['cog'],
+      );
+      expect(calls).to.deep.equal(['pmtiles', 'cog', 'geojson']);
+      expect(errors.mock.calls.map(([error]) => error.message)).to.deep.equal([
+        'pmtiles failed',
+        'geojson failed',
+      ]);
     });
 
     it('ranks optimized GeoTIFF and Zarr assets together', async function () {
@@ -2549,6 +2570,33 @@ describe('ol/layer/STAC', function () {
           limits: {pixels: 20},
         }).limits_.pixels,
       ).to.equal(20);
+    });
+
+    it('ignores undefined and null limits', function () {
+      expect(
+        new STAC({data: createItem(), limits: {pixels: null, bytes: undefined}})
+          .limits_,
+      ).to.deep.equal({pixels: 16 * 1024 * 1024, bytes: 20 * 1024 * 1024});
+    });
+
+    it('keeps the limits of the parent for undefined and null limits of the children', async function () {
+      const group = new STAC({
+        data: createCollection(),
+        children: [createItem()],
+        limits: {pixels: 100, bytes: 5},
+        childrenOptions: {limits: {pixels: undefined, bytes: null}},
+      });
+      await waitFor(() =>
+        group
+          .getLayers()
+          .getArray()
+          .some((layer) => layer instanceof STAC),
+      );
+      const child = group
+        .getLayers()
+        .getArray()
+        .find((layer) => layer instanceof STAC);
+      expect(child.limits_).to.deep.equal({pixels: 100, bytes: 5});
     });
 
     it('passes the limits to the children', async function () {
