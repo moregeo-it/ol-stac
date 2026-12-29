@@ -1764,12 +1764,12 @@ function getRenderedBandCount(asset, selected) {
 /**
  * The media types of the files that `getDefaultGeoFile` chooses from, and of those that are
  * optimized for visualization (e.g. COG), by file type.
- * @type {Object<string, {mediaTypes: Array<string>, optimized: Array<string>}>}
+ * @type {Map<string, {mediaTypes: Array<string>, optimized: Array<string>}>}
  */
-const geoFileTypes = {
-  geotiff: {mediaTypes: geotiffMediaTypes, optimized: cogMediaTypes},
-  geozarr: {mediaTypes: zarrMediaTypes, optimized: wozMediaTypes},
-};
+const geoFileTypes = new Map([
+  ['geotiff', {mediaTypes: geotiffMediaTypes, optimized: cogMediaTypes}],
+  ['geozarr', {mediaTypes: zarrMediaTypes, optimized: wozMediaTypes}],
+]);
 
 /**
  * The scores of the roles (and asset keys), see `getDefaultGeoFile`.
@@ -1800,7 +1800,7 @@ export function getDefaultGeoFile(
   httpOnly = true,
   optimizedOnly = false,
 ) {
-  const fileType = geoFileTypes[type];
+  const fileType = geoFileTypes.get(type);
   if (!fileType) {
     return null;
   }

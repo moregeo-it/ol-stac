@@ -1423,6 +1423,9 @@ describe('ol/util', function () {
       expect(key(getDefaultGeoFile(item, 'geotiff', true, true))).to.equal(
         'data',
       );
+      expect(key(getDefaultGeoFile(item, 'geotiff', false, true))).to.equal(
+        'data',
+      );
     });
 
     it('uses only assets that are accessible via HTTP(S) or their alternates', function () {
@@ -1492,6 +1495,7 @@ describe('ol/util', function () {
       });
       expect(getDefaultGeoFile(item, 'geotiff')).to.equal(null);
       expect(getDefaultGeoFile(item, 'invalid')).to.equal(null);
+      expect(getDefaultGeoFile(item, 'constructor')).to.equal(null);
     });
   });
 });
